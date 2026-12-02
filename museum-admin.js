@@ -1211,10 +1211,16 @@ function rvCards() {
   const per = {}; order.forEach(({ x }) => { per[rvWho(x)] = (per[rvWho(x)] || 0) + 1; });
   let last = null;
   return (order.map(({ x, i }) => {
-    const head = rvSort === "user" && rvWho(x) !== last ? `<h3 class="me-rv-user" data-user="${esc(rvWho(x))}"><button class="ad-btn me-fold" data-act="rv-fold" data-user="${esc(rvWho(x))}" title="Fold away / open up" aria-label="Fold away or open up ${esc(rvWho(x))}">▾</button> <button class="ad-btn" data-act="rv-user" data-user="${esc(rvWho(x))}">${esc(rvWho(x))} (${per[rvWho(x)]})</button></h3>` : "";
+    const head = rvSort === "user" && rvWho(x) !== last ? `<h3 class="me-rv-user" data-user="${esc(rvWho(x))}"><button class="ad-btn me-fold" data-act="rv-fold" data-user="${esc(rvWho(x))}" title="Fold away / open up" aria-label="Fold away or open up ${esc(rvWho(x))}">▾</button> <button class="ad-btn" data-act="rv-user" data-user="${esc(rvWho(x))}">${esc(rvWho(x))} (${per[rvWho(x)]})</button> ${rvUserButtons(rvWho(x))}</h3>` : "";
     last = rvWho(x);
     return head + rvCard(x, i);
   }).join("") || `<p class="me-empty">Nothing waiting.</p>`);
+}
+// "Approve all decks (3)" next to a person's name: one button per kind of thing they have waiting
+function rvUserButtons(user) {
+  const n = {};
+  reviewItems.forEach((x) => { if (x && rvWho(x) === user) n[x.r.section] = (n[x.r.section] || 0) + 1; });
+  return ["decks", "trucks", "wheels", "obstacles", "misc"].filter((k) => n[k]).map((k) => `<button class="ad-btn" data-act="rv-user-sec" data-user="${esc(user)}" data-section="${k}">Approve all ${k} (${n[k]})</button>`).join(" ");
 }
 function rvCard(x, i) {
 
@@ -1385,6 +1391,32 @@ async function reviewAct(card, ok) {
   }
 }
 // "Add all obstacles": every waiting submission in one section goes into the museum, one at a time. Details can be filled in later from the editor.
+// "Approve all decks" for one person: their waiting collection items go live and their waiting museum submissions are added to the museum, one at a time.
+async function approveUserSection(user, section) {
+  const todo = reviewItems.map((x, i) => ({ x, i })).filter(({ x }) => x && rvWho(x) === user && x.r.section === section);
+  if (!todo.length) return;
+  const nSub = todo.filter(({ x }) => x.kind === "sub").length, nItem = todo.length - nSub;
+  const what = [nItem ? `${nItem} collection ${nItem === 1 ? "item" : "items"} go live` : "", nSub ? `${nSub} museum ${nSub === 1 ? "submission is" : "submissions are"} added to the museum` : ""].filter(Boolean).join(" and ");
+  if (!confirm(`Approve all ${todo.length} ${section} from ${user}? ${what[0].toUpperCase() + what.slice(1)} just as they are.`)) return;
+  document.querySelectorAll(".me-bulk button, .me-rv button, .me-rv-user button").forEach((b) => (b.disabled = true));
+  let done = 0; const failed = [];
+  for (const { x, i } of todo) {
+    setStatus(`Approving ${user}'s ${section}… ${done + 1} of ${todo.length}`);
+    try {
+      if (x.kind === "sub") await addSubmission(x);
+      else {
+        const image_path = await publishPhoto(x.r.image_path);
+        const { data, error } = await sb.from("collection_items").update({ status: "approved", image_path }).eq("id", x.r.id).select("id");
+        if (error || !data.length) throw error || { message: "not allowed" };
+      }
+      done++;
+      reviewItems[i] = null;
+      document.querySelector(`.me-rv[data-i="${i}"]`)?.remove();
+    } catch (err) { failed.push(`${(x.kind === "sub" ? x.r.fields?.name : x.r.name) || "(no name)"}: ${friendly(err)}`); console.error("approve all failed", x.r.id, err); }
+  }
+  await renderReview();
+  setStatus(`Approved ${done} of ${todo.length} ${section} from ${user}.` + (failed.length ? ` Couldn't approve: ${failed.join("; ")}` : ""), !!failed.length);
+}
 async function addAllSubmissions(section, btn) {
   const todo = reviewItems.map((x, i) => ({ x, i })).filter(({ x }) => x && x.kind === "sub" && x.r.section === section);
   if (!todo.length || !confirm(`Add all ${todo.length} waiting ${section} to the museum? Each one goes live as it is.`)) return;
@@ -1413,6 +1445,7 @@ app.addEventListener("click", (e) => {
   if (a === "rv-foldall") { const fold = e.target.closest("[data-act]").dataset.fold === "1"; document.querySelectorAll(".me-rv-user").forEach((h) => (fold ? rvFolded.add(h.dataset.user) : rvFolded.delete(h.dataset.user))); applyReviewFilter(); return; }
   if (a === "rv-user") { const u = e.target.closest("[data-act]").dataset.user; rvUser = rvUser === u ? "" : u; if (rvUser) rvFolded.delete(rvUser); applyReviewFilter(); return; }
   if (a === "rv-filter") { rvFilter = e.target.closest("[data-act]").dataset.sec; applyReviewFilter(); return; }
+  if (a === "rv-user-sec") { const d = e.target.closest("[data-act]").dataset; return approveUserSection(d.user, d.section).catch(fail("Couldn't approve them all")); }
   if (a === "rv-all") return addAllSubmissions(e.target.closest("[data-act]").dataset.section).catch(fail("Couldn't add them all"));
   if (a === "rv-ok" || a === "rv-no") reviewAct(e.target.closest(".me-rv"), a === "rv-ok");
 });
