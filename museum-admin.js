@@ -955,13 +955,55 @@ document.addEventListener("click", async (e) => {
 // (a flag on the item); it stays in its owner's collection and on its own page. The usual edit tools stay where they were: "Edit" opens the owner's
 // collection page, where you can change or hide their entries and photos.
 let featRows = [];
+// Your own hand-uploaded setups and decks that have extra empty space around the board look small next to everyone else's. This crops that space and
+// puts the board in the standard 530x1200 frame (board ~96% tall). Only photos you uploaded yourself (no automatic re-cut involved), only your own account; old files are kept.
+async function fitMySetups() {
+  const { data: { session } } = await sb.auth.getSession();
+  const me = session?.user?.id; if (!me) return setStatus("Sign in first.", true);
+  const mine = featRows.filter((r) => r.user_id === me && ["setups", "decks"].includes(r.section) && r.image_path && !r.source_path && !/^https?:/.test(r.image_path) && !/\.gif$/i.test(r.image_path));
+  setStatus(`Checking ${mine.length} of your photos…`);
+  const todo = [];
+  for (const r of mine) {
+    try {
+      const blob = (await sb.storage.from("uploads").download(r.image_path)).data; if (!blob) continue;
+      const bm = await createImageBitmap(blob);
+      const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bm, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      if (!hasTransparentEdges(d, c.width, c.height)) continue;
+      const b = visibleBox(d, c.width, c.height);
+      if (b.h / c.height < 0.9) todo.push({ r, bm, b });
+    } catch (e) { /* skip */ }
+  }
+  if (!todo.length) return setStatus("None of your setups or decks need enlarging.");
+  if (!confirm(`${todo.length} of your own setups/decks sit small in their picture (${todo.map((t) => t.r.name).slice(0, 4).join(", ")}${todo.length > 4 ? ", …" : ""}). Enlarge them to match the others? Old files are kept.`)) return setStatus("Nothing changed.");
+  let done = 0;
+  for (const { r, bm, b } of todo) {
+    setStatus(`Enlarging ${++done} of ${todo.length}…`);
+    try {
+      const W = 530, H = 1200, k = Math.min((W * 0.96) / b.w, (H * 0.96) / b.h);
+      const out = document.createElement("canvas"); out.width = W; out.height = H;
+      const o = out.getContext("2d"); o.imageSmoothingQuality = "high";
+      o.drawImage(bm, b.x, b.y, b.w, b.h, (W - b.w * k) / 2, (H - b.h * k) / 2, b.w * k, b.h * k);
+      const blob = await new Promise((res) => out.toBlob(res, "image/png"));
+      const path = `${me}/${crypto.randomUUID()}.png`;
+      const up = await sb.storage.from("uploads").upload(path, blob, { contentType: "image/png", cacheControl: "3600" });
+      if (up.error) throw up.error;
+      const { data, error } = await sb.from("collection_items").update({ image_path: path }).eq("id", r.id).select("id");
+      if (error || !data?.length) { sb.storage.from("uploads").remove([path]).catch(() => {}); throw error || new Error("not saved"); }
+      r.image_path = path;
+    } catch (e) { return setStatus(`Stopped at ${r.name}: ${friendly(e)}`, true); }
+  }
+  setStatus(`Done: enlarged ${todo.length}. They show on the Featured page and your collection after a refresh.`);
+}
 async function renderFeatured() {
   app.innerHTML = `<p class="me-count">Loading…</p>`;
-  featRows = await allRows(() => sb.from("collection_items").select("id,section,name,details,image_path,source_path,profiles(username)").eq("status", "approved").order("id"));
+  featRows = await allRows(() => sb.from("collection_items").select("id,user_id,section,name,details,image_path,source_path,profiles(username)").eq("status", "approved").order("id"));
   app.innerHTML = `<p class="me-count" id="feat-count"></p>
     <div class="me-feat-bar"><input id="feat-q" type="search" placeholder="Search name or username" autocomplete="off">
       <select id="feat-sec"><option value="">All sections</option><option value="setups">Setups</option><option value="decks">Decks</option><option value="obstacles">Obstacles</option><option value="wheels">Wheels</option><option value="trucks">Trucks</option><option value="misc">Misc.</option></select>
-      <label><input id="feat-hid" type="checkbox"> Hidden only</label></div>
+      <label><input id="feat-hid" type="checkbox"> Hidden only</label>
+      <button class="ad-btn" data-act="feat-fit" title="Finds your own hand-uploaded setups and decks that sit small in their picture and enlarges them to match everyone else's. Only yours; nobody else's photos are touched.">Enlarge my small setups</button></div>
     <div id="feat-list" class="me-feat"></div>`;
   drawFeatured();
 }
@@ -1445,6 +1487,7 @@ app.addEventListener("click", (e) => {
   if (a === "rv-foldall") { const fold = e.target.closest("[data-act]").dataset.fold === "1"; document.querySelectorAll(".me-rv-user").forEach((h) => (fold ? rvFolded.add(h.dataset.user) : rvFolded.delete(h.dataset.user))); applyReviewFilter(); return; }
   if (a === "rv-user") { const u = e.target.closest("[data-act]").dataset.user; rvUser = rvUser === u ? "" : u; if (rvUser) rvFolded.delete(rvUser); applyReviewFilter(); return; }
   if (a === "rv-filter") { rvFilter = e.target.closest("[data-act]").dataset.sec; applyReviewFilter(); return; }
+  if (a === "feat-fit") return fitMySetups().catch(fail("Couldn't enlarge them"));
   if (a === "rv-user-sec") { const d = e.target.closest("[data-act]").dataset; return approveUserSection(d.user, d.section).catch(fail("Couldn't approve them all")); }
   if (a === "rv-all") return addAllSubmissions(e.target.closest("[data-act]").dataset.section).catch(fail("Couldn't add them all"));
   if (a === "rv-ok" || a === "rv-no") reviewAct(e.target.closest(".me-rv"), a === "rv-ok");
