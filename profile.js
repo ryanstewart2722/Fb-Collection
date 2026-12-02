@@ -255,11 +255,26 @@ function renderGrid() {
   return sections().filter((s) => FEATURED || s.items.some((i) => i.url)).map((s) => `<section class="grid-section">
     <h2>${esc(s.title)}</h2>
     <div class="grid${TALL.has(s.id) ? "" : " square"}" data-s="${s.id}">
-      ${vis(s.id, s.items.filter((i) => i.url)).map((i) => `<div class="item" data-id="${esc(i.id)}"><img src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy"></div>`).join("")}
+      ${vis(s.id, s.items.filter((i) => i.url)).map((i) => `<div class="item" data-id="${esc(i.id)}"><img src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy"${FEATURED && (s.id === "setups" || s.id === "decks") ? ' crossorigin="anonymous"' : ""}></div>`).join("")}
       ${FEATURED && !s.items.some((i) => i.url) ? `<p class="p-empty">Nothing here yet.</p>` : ""}
       <div class="bar" style="--cols:${colsFor(SCHEMA[s.id].fields.length)}"></div>
     </div>${moreRow(s.id, s.items.filter((i) => i.url).length)}</section>`).join("");
 }
+// Featured thumbnails only: a board that sits small inside its picture (extra empty space around it) is scaled up on screen so every board looks the same size.
+// The photo itself is not changed, and the big hover picture stays as it is.
+if (FEATURED) document.addEventListener("load", (e) => {
+  const im = e.target;
+  if (!im || im.tagName !== "IMG" || !im.crossOrigin || !im.closest(".item") || im.style.scale) return;
+  try {
+    const w = 60, h = Math.max(1, Math.round(w * im.naturalHeight / im.naturalWidth));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data; let y0 = h, y1 = -1;
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 20) { if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    const fill = (y1 - y0 + 1) / h;
+    if (y1 >= 0 && fill > 0.5 && fill < 0.93) im.style.scale = Math.min(1.25, 0.96 / fill).toFixed(3);
+  } catch (err) { /* if the picture can't be read, it is shown as it is */ }
+}, true);
 function paintItems() {
   const box = $("#items");
   document.body.classList.remove("scrub"); scrubGrids = []; scrubEl = null; activeOpen = null;
