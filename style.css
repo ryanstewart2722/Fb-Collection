@@ -743,9 +743,10 @@ body:not(.has-refine) .controls { padding-right: 0; }
 
 /* Item pages: In Use (and More by, on wider screens) stay on one line and scroll sideways instead of wrapping */
 .board-info { min-width: 0; }
-.board-use-list { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; max-width: 100%; }
+.board-use-list { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: 100%; }
 .board-use-list > * { flex: 0 0 auto; }
 @media (min-width: 761px) {
-  .board-more { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; max-width: 100%; }
+  .board-more { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: 100%; }
   .board-more > * { flex: 0 0 auto; }
 }
+.board-use-list::-webkit-scrollbar, .board-more::-webkit-scrollbar { display: none; }
