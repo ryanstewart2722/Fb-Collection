@@ -216,6 +216,7 @@ async function loadInUse(r) {
   TIGHT = { quick: tight?.quick || {}, sizes: tight?.sizes || {} };
   const items = res.ok ? await res.json() : [];
   const withPhoto = (await Promise.all(items.map(async (i) => { const url = await itemPhoto(i).catch(() => ""); return { ...i, url }; }))).filter((i) => i.url);
+  for (let k = withPhoto.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [withPhoto[k], withPhoto[j]] = [withPhoto[j], withPhoto[k]]; }   // In Use is in a new random order every visit
   withPhoto.forEach((i) => { const p = new Image(); p.src = i.url; });   // photos start downloading now, before the row is drawn
   return withPhoto;
 }
