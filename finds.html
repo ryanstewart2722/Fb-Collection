@@ -28,6 +28,7 @@
   <span id="count">Loading…</span>
   <select id="shop"><option value="">All shops</option></select>
   <select id="sec"><option value="">All types (no tape / accessories)</option></select>
+  <select id="what"><option value="">Missing items</option><option value="new">New in the last week</option><option value="have">Same name as one you have</option></select>
   <input id="q" type="search" placeholder="Search">
   <button id="copy">Copy my crossed-out list</button>
   <textarea id="out" readonly></textarea>
@@ -49,13 +50,16 @@
   for (const s of [...new Set(data.map(o => o.section))].sort()) $('sec').append(el('option', {value: s, textContent: s}));
   function shown() {
     const s = $('shop').value, c = $('sec').value, q = $('q').value.trim().toLowerCase();
-    return data.filter(o => (!s || o.shop === s) && (c ? o.section === c : o.section !== 'accessory') && (!q || o.title.toLowerCase().includes(q)));
+    const w = $('what').value, week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    return data.filter(o => (w === 'have' ? o.have : !o.have) && (w !== 'new' || o.found >= week) && (!s || o.shop === s) && (c ? o.section === c : o.section !== 'accessory') && (!q || o.title.toLowerCase().includes(q)));
   }
   const count = () => { const l = shown(); $('count').textContent = l.length + ' showing · ' + data.length + ' found · ' + skip.size + ' crossed out'; };
   function card(o) {
     const c = el('div', {className: 'it' + (skip.has(id(o)) ? ' no' : '')});
     if (o.img) c.append(el('img', {src: small(o.img), loading: 'lazy', alt: '', referrerPolicy: 'no-referrer'}));
     c.append(el('b', {textContent: o.title}));
+    if (o.also) c.append(el('small', {textContent: 'Options: ' + o.also}));
+    if (o.shared) c.append(el('small', {textContent: 'Photo shows the whole listing; would be added without a picture'}));
     if (o.like) c.append(el('small', {className: 'q', textContent: 'Like: ' + o.like}));
     const link = el('a', {href: o.url, target: '_blank', rel: 'noopener noreferrer', textContent: o.src});
     link.onclick = e => e.stopPropagation();
@@ -78,7 +82,7 @@
     }
     count();
   }
-  $('shop').onchange = $('sec').onchange = $('q').oninput = draw;
+  $('shop').onchange = $('sec').onchange = $('what').onchange = $('q').oninput = draw;
   $('copy').onclick = () => {
     const text = 'Do not add:\n' + data.filter(o => skip.has(id(o))).map(o => o.shop + ' | ' + o.title).join('\n');
     $('out').value = text; $('out').style.display = 'block'; $('out').select();
