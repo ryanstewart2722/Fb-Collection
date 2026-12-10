@@ -30,7 +30,7 @@
 <header>
   <span id="count">Loading…</span>
   <select id="brand"><option value="">All brands</option></select>
-  <select id="sec"><option value="">All types (no tape / accessories)</option></select>
+  <select id="sec"><option value="">All types</option></select>
   <select id="what"><option value="">Missing items</option><option value="new">New in the last week</option><option value="have">Same name as one you have</option></select>
   <input id="q" type="search" placeholder="Search">
   <button id="copy">Copy my changes</button>
@@ -47,7 +47,7 @@
   try { skip = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...skip])); } catch (e) {} };
   const id = o => o.url + '|' + o.title;
-  const TYPES = ['decks', 'wheels', 'trucks', 'obstacles', 'misc', 'accessory', 'other'];
+  const TYPES = ['decks', 'wheels', 'trucks', 'obstacles', 'misc', 'other'];
   let moved = {};
   try { moved = JSON.parse(localStorage.getItem('findsMove') || '{}'); } catch (e) {}
   let rebrand = {};
@@ -88,7 +88,7 @@
   function shown() {
     const s = $('brand').value, c = $('sec').value, q = $('q').value.trim().toLowerCase();
     const w = $('what').value, week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-    return data.filter(o => (w === 'have' ? o.have : !o.have) && (w !== 'new' || o.found >= week) && (!s || o.brand === s || (o.with || []).includes(s)) && (c ? o.section === c : o.section !== 'accessory') && (!q || (o.title + ' ' + o.shop).toLowerCase().includes(q)));
+    return data.filter(o => (w === 'have' ? o.have : !o.have) && (w !== 'new' || o.found >= week) && (!s || o.brand === s || (o.with || []).includes(s)) && (!c || o.section === c) && (!q || (o.title + ' ' + o.shop).toLowerCase().includes(q)));
   }
   const count = () => { const l = shown(); $('count').textContent = l.length + ' showing · ' + data.length + ' found · ' + skip.size + ' crossed out'; };
   function card(o) {
