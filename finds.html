@@ -10,7 +10,7 @@
   header{position:sticky;top:0;background:#fff;border-bottom:1px solid #000;padding:10px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   select,input,button{font:inherit;padding:6px 8px;border:1px solid #000;background:#fff;color:#000;border-radius:0}
   button{cursor:pointer}
-  h2{font-size:12px;text-transform:uppercase;margin:24px 10px 8px;display:flex;gap:10px;align-items:center}
+  h2{font-size:12px;text-transform:uppercase;margin:24px 10px 8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 10px}
   .it{border:1px solid #ddd;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
   .it img{width:100%;aspect-ratio:1;object-fit:contain}
@@ -20,7 +20,8 @@
   .it small{color:#777;font-size:12px}
   .it .q{color:#c00}
   .it a{color:#777}
-  .it select{margin-top:auto;width:100%}
+  .it select{width:100%}
+  .it select:first-of-type{margin-top:auto}
   h2 select{text-transform:none}
   #out{width:100%;height:80px;display:none}
 </style>
@@ -28,14 +29,14 @@
 <body>
 <header>
   <span id="count">Loading…</span>
-  <select id="shop"><option value="">All shops</option></select>
+  <select id="brand"><option value="">All brands</option></select>
   <select id="sec"><option value="">All types (no tape / accessories)</option></select>
   <select id="what"><option value="">Missing items</option><option value="new">New in the last week</option><option value="have">Same name as one you have</option></select>
   <input id="q" type="search" placeholder="Search">
   <button id="copy">Copy my changes</button>
   <textarea id="out" readonly></textarea>
 </header>
-<p style="margin:10px">Nothing here is on the live site. Tap an item to cross it out if you do <b>not</b> want it added. Use <b>Move to</b> to change an item's type. When you're done, press <b>Copy my changes</b> and paste it to Claude. Red text means you might already have it.</p>
+<p style="margin:10px">Nothing here is on the live site. Tap an item to cross it out if you do <b>not</b> want it added. Use <b>Move to</b> to change an item's type and <b>Brand</b> to change who made it. When you're done, press <b>Copy my changes</b> and paste it to Claude. Red text means you might already have it.</p>
 <main id="main"></main>
 <script>
 (async () => {
@@ -49,7 +50,26 @@
   const TYPES = ['decks', 'wheels', 'trucks', 'obstacles', 'misc', 'accessory', 'other'];
   let moved = {};
   try { moved = JSON.parse(localStorage.getItem('findsMove') || '{}'); } catch (e) {}
-  data.forEach(o => { o.was = o.section; o.section = moved[id(o)] || o.section; });
+  let rebrand = {};
+  try { rebrand = JSON.parse(localStorage.getItem('findsBrand') || '{}'); } catch (e) {}
+  data.forEach(o => { o.was = o.section; o.section = moved[id(o)] || o.section; o.made = o.brand || o.shop; o.brand = rebrand[id(o)] || o.made; });
+  const brands = [...new Set(data.map(o => o.brand))].sort((a, b) => a.localeCompare(b));
+  const setBrand = (list, to) => {
+    list.forEach(o => { o.brand = to; to === o.made ? delete rebrand[id(o)] : rebrand[id(o)] = to; });
+    try { localStorage.setItem('findsBrand', JSON.stringify(rebrand)); } catch (e) {}
+    const y = scrollY; draw(); scrollTo(0, y);
+  };
+  const brandPicker = (first, current, list) => {
+    const other = 'Other…';
+    const s = el('select', {}, [el('option', {value: '', textContent: first}), ...[...brands.filter(b => b !== current), other].map(b => el('option', {value: b, textContent: b}))]);
+    s.onclick = e => e.stopPropagation();
+    s.onchange = () => {
+      const to = s.value === other ? (prompt('Brand name') || '').trim() : s.value;
+      if (to && !brands.includes(to)) brands.push(to);
+      to ? setBrand(list, to) : s.value = '';
+    };
+    return s;
+  };
   const move = (list, to) => {
     list.forEach(o => { o.section = to; to === o.was ? delete moved[id(o)] : moved[id(o)] = to; });
     try { localStorage.setItem('findsMove', JSON.stringify(moved)); } catch (e) {}
@@ -63,32 +83,34 @@
   };
   const small = u => !u ? '' : /bigcartel/.test(u) ? u.replace(/h=1000&w=1000/, 'h=400&w=400') : /cdn\.shopify/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'width=400' : u;
   const el = (tag, props, kids = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-  for (const s of [...new Set(data.map(o => o.shop))]) $('shop').append(el('option', {value: s, textContent: s}));
+  for (const s of brands) $('brand').append(el('option', {value: s, textContent: s}));
   for (const s of TYPES) $('sec').append(el('option', {value: s, textContent: s}));
   function shown() {
-    const s = $('shop').value, c = $('sec').value, q = $('q').value.trim().toLowerCase();
+    const s = $('brand').value, c = $('sec').value, q = $('q').value.trim().toLowerCase();
     const w = $('what').value, week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-    return data.filter(o => (w === 'have' ? o.have : !o.have) && (w !== 'new' || o.found >= week) && (!s || o.shop === s) && (c ? o.section === c : o.section !== 'accessory') && (!q || o.title.toLowerCase().includes(q)));
+    return data.filter(o => (w === 'have' ? o.have : !o.have) && (w !== 'new' || o.found >= week) && (!s || o.brand === s || (o.with || []).includes(s)) && (c ? o.section === c : o.section !== 'accessory') && (!q || (o.title + ' ' + o.shop).toLowerCase().includes(q)));
   }
   const count = () => { const l = shown(); $('count').textContent = l.length + ' showing · ' + data.length + ' found · ' + skip.size + ' crossed out'; };
   function card(o) {
     const c = el('div', {className: 'it' + (skip.has(id(o)) ? ' no' : '')});
     if (o.img) c.append(el('img', {src: small(o.img), loading: 'lazy', alt: '', referrerPolicy: 'no-referrer'}));
     c.append(el('b', {textContent: o.title}));
+    c.append(el('small', {textContent: 'Brand: ' + [o.brand, ...(o.with || [])].join(' x ')}));
     if (o.also) c.append(el('small', {textContent: 'Options: ' + o.also}));
     if (o.shared) c.append(el('small', {textContent: 'Photo shows the whole listing; would be added without a picture'}));
     if (o.like) c.append(el('small', {className: 'q', textContent: 'Like: ' + o.like}));
     const link = el('a', {href: o.url, target: '_blank', rel: 'noopener noreferrer', textContent: o.src});
     link.onclick = e => e.stopPropagation();
-    c.append(el('small', {}, [(o.date ? o.date + ' · ' : ''), link]));
+    c.append(el('small', {}, [(o.date ? o.date + ' · ' : ''), link, ' · found at ' + o.shop]));
     c.append(picker('Move to…', o.section, [o]));
+    c.append(brandPicker('Brand…', o.brand, [o]));
     c.onclick = () => { skip.has(id(o)) ? skip.delete(id(o)) : skip.add(id(o)); c.classList.toggle('no'); save(); count(); };
     return c;
   }
   function draw() {
     const groups = new Map();
-    for (const o of shown()) {
-      const k = o.shop + ' · ' + o.section;
+    for (const o of shown().sort((a, b) => (a.brand + a.section).localeCompare(b.brand + b.section))) {
+      const k = o.brand + ' · ' + o.section;
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(o);
     }
@@ -96,15 +118,16 @@
     for (const [name, list] of groups) {
       const all = el('button', {textContent: 'Cross out all / undo'});
       all.onclick = () => { const every = list.every(o => skip.has(id(o))); list.forEach(o => every ? skip.delete(id(o)) : skip.add(id(o))); save(); draw(); };
-      $('main').append(el('h2', {}, [name + ' (' + list.length + ')', all, picker('Move all to…', list[0].section, list)]), el('div', {className: 'grid'}, list.map(card)));
+      $('main').append(el('h2', {}, [name + ' (' + list.length + ')', all, picker('Move all to…', list[0].section, list), brandPicker('Brand for all…', list[0].brand, list)]), el('div', {className: 'grid'}, list.map(card)));
     }
     count();
   }
-  $('shop').onchange = $('sec').onchange = $('what').onchange = $('q').oninput = draw;
+  $('brand').onchange = $('sec').onchange = $('what').onchange = $('q').oninput = draw;
   $('copy').onclick = () => {
     const line = o => o.shop + ' | ' + o.title;
     const text = 'Do not add:\n' + data.filter(o => skip.has(id(o))).map(line).join('\n') +
-      '\n\nChange type:\n' + data.filter(o => moved[id(o)]).map(o => o.section + ' <- ' + line(o)).join('\n');
+      '\n\nChange type:\n' + data.filter(o => moved[id(o)]).map(o => o.section + ' <- ' + line(o)).join('\n') +
+      '\n\nChange brand:\n' + data.filter(o => rebrand[id(o)]).map(o => o.brand + ' <- ' + line(o)).join('\n');
     $('out').value = text; $('out').style.display = 'block'; $('out').select();
     navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
   };
