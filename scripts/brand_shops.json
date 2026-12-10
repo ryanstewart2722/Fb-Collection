@@ -1,0 +1,15 @@
+[
+  {"label": "FlatFace shop", "type": "shopify", "domain": "flatfacefingerboards.com", "split": ["size"]},
+  {"label": "CATFISHBBQ", "type": "shopify", "domain": "www.catfishbbq.com", "compare": "catfish|daytona", "reruns": true, "usual": "decks"},
+  {"label": "Dynamic", "type": "shopify", "domain": "www.dynamicfb.com", "compare": "^dynamic$|flatface"},
+  {"label": "Dr. M's Research Institute", "type": "shopify", "domain": "drmsresearchinstitute.org", "compare": "^dr\\.", "usual": "decks", "since": "2026-11-22", "ignore": ["drms", "dr", "m", "ms"]},
+  {"label": "Joycult", "type": "shopify", "domain": "joycult.com", "compare": "joycult"},
+  {"label": "Sausage Ramps", "type": "shopify", "domain": "sausageramps.com", "compare": "sausage", "usual": "obstacles"},
+  {"label": "Dum1 Technology", "type": "shopify", "domain": "www.dum1technology.com", "compare": "dum1", "usual": "decks", "ignore": ["dum1", "technology", "technologies"]},
+  {"label": "Cowply", "type": "shopify", "domain": "cowply.company", "compare": "cowply", "usual": "decks", "keep": ["shape"]},
+  {"label": "Berlinwood", "type": "shopware", "page": "https://www.blackriver-shop.com/us/fingerboard-hardware/fingerboards/berlinwood/", "compare": "berlinwood", "usual": "decks"},
+  {"label": "Foard", "type": "bigcartel", "domain": "foard20.bigcartel.com", "compare": "foard", "usual": "decks"},
+  {"label": "w0rm", "type": "bigcartel", "domain": "w0rmism.bigcartel.com", "compare": "w0rm", "usual": "decks", "ignore": ["w0rm", "worm"]},
+  {"label": "Jazzclub 2001", "type": "bigcartel", "domain": "jazzclub2001.bigcartel.com", "compare": "jazzclub", "usual": "decks"},
+  {"label": "Yarnbody", "type": "bigcartel", "domain": "www.yarnbody.shop", "compare": "yarnbody", "usual": "obstacles"}
+]
