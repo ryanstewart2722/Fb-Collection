@@ -169,6 +169,7 @@ def main():
     numbers = {n for row in rows if row["brand_id"] in drm for n in re.findall(r"\b\d{3,4}\b", row["name"])}
 
     items = {o["url"]: o for o in old}
+    cut = {o["from"] for o in old if o.get("from")}  # group photos already split into one entry per board
     problems = []
     for shop in SHOPS:
         try:
@@ -180,6 +181,9 @@ def main():
         for p in found:
             if p["date"] and p["date"] < shop.get("since", ""):
                 continue
+            if p["url"] in cut:
+                items.pop(p["url"], None)
+                continue
             before = items.get(p["url"], {})
             items[p["url"]] = {
                 "shop": shop["label"], "title": p["title"].strip(), "url": p["url"],
@@ -187,12 +191,14 @@ def main():
                 "section": section(p["title"], p["kind"], shop.get("usual", "other")), "src": "on sale shop",
                 "found": before.get("found", TODAY), "value": p.get("value", ""), "also": p.get("also", ""), "shared": p.get("shared", False),
             }
+            if before.get("fixed"):  # type or picture corrected by hand: keep it
+                items[p["url"]].update({k: before[k] for k in ("img", "section", "shared", "fixed") if k in before})
 
     # compare everything with the museum as it is today
     shops = {s["label"]: s for s in SHOPS}
     out = []
     for url, item in items.items():
-        handle = re.sub(r".*/", "", url.split("?")[0].rstrip("/"))
+        handle = re.sub(r".*/", "", url.split("?")[0].split("#")[0].rstrip("/"))
         value = item.get("value") or ""
         if url in skip:
             continue
