@@ -182,20 +182,25 @@ window.momsKeepScroll = function (box, fn, anchor) {
     setOpen(true); openedAt = Date.now() + 1100;   // let the bounce / wheel momentum finish before a scroll is allowed to close it again
   }
   var _set2 = setOpen; setOpen = function (v) { if (!v && isOpen) lastShut = Date.now(); _set2(v); };
+  // Only a deliberate pull counts: the swipe has to start with the page already at the top (so the momentum
+  // from scrolling back up never opens it), and then go a long way.
+  var fromTop = false;
   addEventListener("wheel", function (e) {
+    var now = Date.now();
+    if (now - pullT > 250) { pullSum = 0; fromTop = pageYOffset <= 0; }
+    pullT = now;
     if (isOpen) return;
-    if (e.deltaY < 0 && pageYOffset <= 0) {
-      if (Date.now() - pullT > 300) pullSum = 0;
-      pullT = Date.now(); pullSum += -e.deltaY;
-      if (pullSum > 240) { pullSum = 0; pullOpen(); }
+    if (e.deltaY < 0 && fromTop && pageYOffset <= 0) {
+      pullSum += -e.deltaY;
+      if (pullSum > 900) { pullSum = 0; pullOpen(); }
     } else if (e.deltaY >= 0) pullSum = 0;
   }, { passive: true });
-  addEventListener("touchstart", function (e) { startY = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchstart", function (e) { startY = e.touches[0].clientY; fromTop = pageYOffset <= 0; }, { passive: true });
   addEventListener("touchmove", function (e) {
-    if (isOpen || pageYOffset > 0) return;
-    if (e.touches[0].clientY - startY > 110) pullOpen();   // dragged down 110px while already at the top
+    if (isOpen || !fromTop || pageYOffset > 0) return;
+    if (e.touches[0].clientY - startY > 240) pullOpen();   // dragged down 240px while already at the top
   }, { passive: true });
-  addEventListener("scroll", function () { if (!isOpen && pageYOffset < -28) pullOpen(); }, { passive: true });   // Safari's rubber-band past the top after a fast flick
+  addEventListener("scroll", function () { if (!isOpen && fromTop && pageYOffset < -110) pullOpen(); }, { passive: true });   // Safari's rubber-band past the top after a hard pull
 })();
 
 // Shared bits on every page: the footer, and the sign-in link that says "Sign in" until you are signed in.
