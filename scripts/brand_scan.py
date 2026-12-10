@@ -67,8 +67,8 @@ def newer(listed, released):
 
 
 def section(title, kind, usual):
-    if ACCESSORY.search(title):
-        return "accessory"
+    if ACCESSORY.search(title):  # tape, stickers and other accessories live under misc
+        return "misc"
     if WEAR.search(f"{title} {kind}"):
         return "misc"
     if not re.search("deck", title, re.I) and OBSTACLE.search(f"{title} {kind}"):
