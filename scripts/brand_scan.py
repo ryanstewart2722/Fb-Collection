@@ -82,6 +82,28 @@ def section(title, kind, usual):
     return usual
 
 
+# A shop sells other people's things too, so the brand comes from the item's name; the shop is only the fallback.
+MAKERS = [(r"daytona records", "Daytona Records"), (r"duck deck|ducky tape", "Duck Decks"), (r"\bdynamic\b", "Dynamic"),
+          (r"blistered", "Blistered"), (r"dudeguy|dude guy", "Dude Guy"), (r"holywood", "Holywood"), (r"\bfbs\b", "FBS"),
+          (r"riptape", "Riptape"), (r"harrier", "Harrier"), (r"moon grip", "Moon"), (r"gorigrip", "Gorigrip"),
+          (r"\bzeg\b", "Zegheads"), (r"\bwera\b", "Wera"), (r"super bushings", "Super Bushings"), (r"static deck", "Static"),
+          (r"^loft\b", "Loft"), (r"anywhere side bag", "Anywhere"), (r"^cowply deck", "Cowply"),
+          (r"^(mystery deck - )?berlinwood", "Berlinwood"), (r"\+?blackriver\+? (fingerboard|organic|trucks)|mystery deck - blackriver", "Blackriver"),
+          (r"joycult", "Joycult")]
+PARTNERS = [(r"flat ?face", "Flatface"), (r"blackriver", "Blackriver"), (r"joycult", "Joycult"), (r"santa cruz", "Santa Cruz"),
+            (r"independent", "Independent"), (r"letter store", "Letter Store"), (r"brooskie", "Brooskie"), (r"cowply", "Cowply"),
+            (r"stoned obstacles", "Stoned Obstacles"), (r"foard x w0rm", "Foard"), (r"dr\. ?m x", "Dr. M's"),
+            (r"\bmob\b", "MOB")]
+HOME = {"FlatFace shop": "Flatface"}
+
+
+def brand_of(title, shop):
+    """(brand, [brands it was made with])"""
+    low = title.lower()
+    brand = next((name for pattern, name in MAKERS if re.search(pattern, low)), HOME.get(shop, shop))
+    return brand, [name for pattern, name in PARTNERS if re.search(pattern, low) and name != brand]
+
+
 # --- reading each kind of shop: every reader returns {title, url, imgs, date, kind}
 
 SPLIT = re.compile(r"colou?r|colorway|graphic|deck ?#|board ?#|deck choice|bag ?#|shape", re.I)
@@ -192,7 +214,7 @@ def main():
                 "found": before.get("found", TODAY), "value": p.get("value", ""), "also": p.get("also", ""), "shared": p.get("shared", False),
             }
             if before.get("fixed"):  # type or picture corrected by hand: keep it
-                items[p["url"]].update({k: before[k] for k in ("img", "section", "shared", "fixed") if k in before})
+                items[p["url"]].update({k: before[k] for k in ("img", "section", "shared", "fixed", "brand", "with", "brand_fixed") if k in before})
 
     # compare everything with the museum as it is today
     shops = {s["label"]: s for s in SHOPS}
@@ -228,6 +250,8 @@ def main():
             # same name and not a clearly newer release (shops reuse names for new runs)
             if score >= 0.999 and not (shop.get("reruns") and newer(item.get("date"), row.get("release_date"))):
                 have = True
+        if not item.get("brand_fixed"):  # corrected by hand
+            item["brand"], item["with"] = brand_of(item["title"], item["shop"])
         item.pop("have", None)
         item["like"] = like if best >= 0.6 else None
         if have:
