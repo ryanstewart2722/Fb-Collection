@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Found items to check</title>
+<style>
+  body{margin:0;background:#fff;color:#000;font:12px/1.35 Helvetica,Arial,sans-serif}
+  header{position:sticky;top:0;background:#fff;border-bottom:1px solid #000;padding:10px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  select,input,button{font:inherit;padding:6px 8px;border:1px solid #000;background:#fff;color:#000;border-radius:0}
+  button{cursor:pointer}
+  h2{font-size:12px;text-transform:uppercase;margin:24px 10px 8px;display:flex;gap:10px;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 10px}
+  .it{border:1px solid #ddd;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+  .it img{width:100%;aspect-ratio:1;object-fit:contain}
+  .it.no{opacity:.25}
+  .it.no b{text-decoration:line-through}
+  .it b{font-weight:400;overflow-wrap:anywhere}
+  .it small{color:#777;font-size:12px}
+  .it .q{color:#c00}
+  .it a{color:#777}
+  #out{width:100%;height:80px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <span id="count">Loading…</span>
+  <select id="shop"><option value="">All shops</option></select>
+  <select id="sec"><option value="">All types (no tape / accessories)</option></select>
+  <input id="q" type="search" placeholder="Search">
+  <button id="copy">Copy my crossed-out list</button>
+  <textarea id="out" readonly></textarea>
+</header>
+<p style="margin:10px">Nothing here is on the live site. Tap an item to cross it out if you do <b>not</b> want it added. Red text means you might already have it.</p>
+<main id="main"></main>
+<script>
+(async () => {
+  const data = await (await fetch('finds.json', {cache: 'no-store'})).json();
+  const $ = id => document.getElementById(id);
+  const KEY = 'findsSkip';
+  let skip = new Set();
+  try { skip = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...skip])); } catch (e) {} };
+  const id = o => o.url + '|' + o.title;
+  const small = u => !u ? '' : /bigcartel/.test(u) ? u.replace(/h=1000&w=1000/, 'h=400&w=400') : /cdn\.shopify/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'width=400' : u;
+  const el = (tag, props, kids = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  for (const s of [...new Set(data.map(o => o.shop))]) $('shop').append(el('option', {value: s, textContent: s}));
+  for (const s of [...new Set(data.map(o => o.section))].sort()) $('sec').append(el('option', {value: s, textContent: s}));
+  function shown() {
+    const s = $('shop').value, c = $('sec').value, q = $('q').value.trim().toLowerCase();
+    return data.filter(o => (!s || o.shop === s) && (c ? o.section === c : o.section !== 'accessory') && (!q || o.title.toLowerCase().includes(q)));
+  }
+  const count = () => { const l = shown(); $('count').textContent = l.length + ' showing · ' + data.length + ' found · ' + skip.size + ' crossed out'; };
+  function card(o) {
+    const c = el('div', {className: 'it' + (skip.has(id(o)) ? ' no' : '')});
+    if (o.img) c.append(el('img', {src: small(o.img), loading: 'lazy', alt: '', referrerPolicy: 'no-referrer'}));
+    c.append(el('b', {textContent: o.title}));
+    if (o.like) c.append(el('small', {className: 'q', textContent: 'Like: ' + o.like}));
+    const link = el('a', {href: o.url, target: '_blank', rel: 'noopener noreferrer', textContent: o.src});
+    link.onclick = e => e.stopPropagation();
+    c.append(el('small', {}, [(o.date ? o.date + ' · ' : ''), link]));
+    c.onclick = () => { skip.has(id(o)) ? skip.delete(id(o)) : skip.add(id(o)); c.classList.toggle('no'); save(); count(); };
+    return c;
+  }
+  function draw() {
+    const groups = new Map();
+    for (const o of shown()) {
+      const k = o.shop + ' · ' + o.section;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(o);
+    }
+    $('main').replaceChildren();
+    for (const [name, list] of groups) {
+      const all = el('button', {textContent: 'Cross out all / undo'});
+      all.onclick = () => { const every = list.every(o => skip.has(id(o))); list.forEach(o => every ? skip.delete(id(o)) : skip.add(id(o))); save(); draw(); };
+      $('main').append(el('h2', {}, [name + ' (' + list.length + ')', all]), el('div', {className: 'grid'}, list.map(card)));
+    }
+    count();
+  }
+  $('shop').onchange = $('sec').onchange = $('q').oninput = draw;
+  $('copy').onclick = () => {
+    const text = 'Do not add:\n' + data.filter(o => skip.has(id(o))).map(o => o.shop + ' | ' + o.title).join('\n');
+    $('out').value = text; $('out').style.display = 'block'; $('out').select();
+    navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
+  };
+  draw();
+})();
+</script>
+</body>
+</html>
