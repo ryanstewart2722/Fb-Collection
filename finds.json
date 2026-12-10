@@ -12048,14 +12048,14 @@
 },
 {
 "shop": "w0rm",
-"title": "w0rm - BOBism",
+"title": "w0rm - BOBism (maybe)",
 "url": "https://www.instagram.com/p/DP6pBaKDhbp/#6",
 "img": "ig/worm-065.jpg",
 "date": "2025-10-17",
 "section": "decks",
 "src": "Instagram",
 "found": "2026-12-09",
-"value": "w0rm - BOBism",
+"value": "w0rm - BOBism (maybe)",
 "also": "Many colors. Posted by w0rm, may be a collab",
 "shared": true,
 "like": null
@@ -12230,15 +12230,15 @@
 },
 {
 "shop": "w0rm",
-"title": "w0rm - Dr.M x w0rm stamped",
+"title": "w0rm - Dr.M x w0rm stamped (April 2024)",
 "url": "https://www.instagram.com/p/C5-L_p1Ak07/#19",
 "img": "ig/worm-158.jpg",
 "date": "2024-04-19",
 "section": "decks",
 "src": "Instagram",
 "found": "2026-12-09",
-"value": "w0rm - Dr.M x w0rm stamped",
-"also": "Many veneer colors. Check the Dr. M list first",
+"value": "w0rm - Dr.M x w0rm stamped (April 2024)",
+"also": "Many veneer colors. Not in your Dr. M boards: your Worm drops are all from 2026",
 "shared": true,
 "like": null
 },
@@ -12913,5 +12913,47 @@
 "also": "",
 "shared": true,
 "like": null
+},
+{
+"shop": "Jazzclub 2001",
+"title": "Jazzclub - Treble 1-of-1, second yellow-green board",
+"url": "https://www.instagram.com/p/DaltASfib21/#68",
+"img": "ig/jazz-treble-yellow.jpg",
+"date": "",
+"section": "decks",
+"src": "Instagram",
+"found": "2026-12-09",
+"value": "Jazzclub - Treble 1-of-1, second yellow-green board",
+"also": "",
+"shared": false,
+"like": "Treble Screen Print / Green"
+},
+{
+"shop": "Jazzclub 2001",
+"title": "Jazzclub - Treble 1-of-1, second black board, white print",
+"url": "https://www.instagram.com/p/DaltASfib21/#69",
+"img": "ig/jazz-treble-black.jpg",
+"date": "",
+"section": "decks",
+"src": "Instagram",
+"found": "2026-12-09",
+"value": "Jazzclub - Treble 1-of-1, second black board, white print",
+"also": "",
+"shared": false,
+"like": "Treble Screen Print / Black"
+},
+{
+"shop": "Jazzclub 2001",
+"title": "Jazzclub - Treble 1-of-1, second red board, black print",
+"url": "https://www.instagram.com/p/DaltASfib21/#70",
+"img": "ig/jazz-treble-red.jpg",
+"date": "",
+"section": "decks",
+"src": "Instagram",
+"found": "2026-12-09",
+"value": "Jazzclub - Treble 1-of-1, second red board, black print",
+"also": "",
+"shared": false,
+"like": "Treble Screen Print / Red"
 }
 ]
