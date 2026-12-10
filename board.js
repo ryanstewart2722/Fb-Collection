@@ -229,7 +229,7 @@ async function setupInUse(r, inUseP) {
     const who = i.profiles?.display_name || i.profiles?.username || "";
     const sized = i.size && i.size[0] && i.size[1];   // a finished, trimmed picture of known size: its exact space is held from the start
     const style = sized ? ` style="width:${Math.round(i.size[0] * SHOW_H / i.size[1])}px;height:${SHOW_H}px"` : "";
-    return `<a${i.section === "decks" || i.section === "setups" ? "" : ' class="sq"'} href="/u/${encodeURIComponent(i.profiles.username)}" title="${esc(who)}${i.name ? " \u00b7 " + esc(i.name) : ""}"><img${sized ? ' class="cut"' : ""}${style} src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy" decoding="async"></a>`;
+    return `<a${i.section === "decks" || i.section === "setups" ? "" : ' class="sq"'} href="/item.html?id=${encodeURIComponent(i.id)}" title="${esc(who)}${i.name ? " \u00b7 " + esc(i.name) : ""}"><img${sized ? ' class="cut"' : ""}${style} src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy" decoding="async"></a>`;
   }).join("");
   if (!withPhoto.length) list.innerHTML = "";   // nothing yet: no text, and the empty row folds away so In Use sits right above More by
   list.closest(".board-use")?.classList.toggle("use-none", !withPhoto.length);
