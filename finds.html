@@ -125,7 +125,9 @@
   $('brand').onchange = $('sec').onchange = $('what').onchange = $('q').oninput = draw;
   $('copy').onclick = () => {
     const line = o => o.shop + ' | ' + o.title;
+    const now = new Set(data.map(id)), gone = [...skip].filter(k => !now.has(k));
     const text = 'Do not add:\n' + data.filter(o => skip.has(id(o))).map(line).join('\n') +
+      (gone.length ? '\n\nCrossed out before the picture was split or changed:\n' + gone.join('\n') : '') +
       '\n\nChange type:\n' + data.filter(o => moved[id(o)]).map(o => o.section + ' <- ' + line(o)).join('\n') +
       '\n\nChange brand:\n' + data.filter(o => rebrand[id(o)]).map(o => o.brand + ' <- ' + line(o)).join('\n');
     $('out').value = text; $('out').style.display = 'block'; $('out').select();
