@@ -385,13 +385,14 @@
 "url": "https://www.catfishbbq.com/products/lover-3-toy",
 "img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/lover4.png?v=1745030929",
 "date": "2025-04-18",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "CATFISHBBQ",
@@ -610,13 +611,14 @@
 "url": "https://www.catfishbbq.com/products/gummi-cheezbal-model-kit",
 "img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/CHEEZBALLGUMMI.png?v=1772839488",
 "date": "2026-03-06",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "3D PRINT STL FILES, RESIN MODEL KIT, RESIN MODEL KIT (PREORDER-ALLOW 4 WEEKS FOR DELIVERY)",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "CATFISHBBQ",
@@ -654,13 +656,14 @@
 "url": "https://www.catfishbbq.com/products/hackey-sack",
 "img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/HACKEYSACK.png?v=1784397088",
 "date": "2026-07-18",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "CATFISHBBQ",
@@ -741,13 +744,14 @@
 "url": "https://www.catfishbbq.com/products/display-frame-10-board",
 "img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/10frame.png?v=1789171140",
 "date": "2026-09-11",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "CATFISHBBQ",
@@ -755,13 +759,14 @@
 "url": "https://www.catfishbbq.com/products/display-frame-3",
 "img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/3frame.png?v=1789171048",
 "date": "2026-09-11",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "CATFISHBBQ",
@@ -769,13 +774,14 @@
 "url": "https://www.catfishbbq.com/products/display-frame-5",
 "img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/5frame.png?v=1789170633",
 "date": "2026-09-11",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "CATFISHBBQ",
@@ -1164,13 +1170,14 @@
 "url": "https://cowply.company/products/2015-to-2018-graphic-history-copy",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/IMG_0742.heic?v=1795674242",
 "date": "2026-11-26",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "c1 32, c1 34, c2 29, c2 32, c2 34, c3 29, c3 32, c3 34, c3 deep 29, c3 deep 32, c3 deep 34",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1178,13 +1185,14 @@
 "url": "https://cowply.company/products/2021-to-2026-graphic-history",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/IMG_0743.heic?v=1795674241",
 "date": "2026-11-26",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "c1 32, c1 34, c2 29, c2 32, c2 34, c3 29, c3 32, c3 34, c3 deep 29, c3 deep 32, c3 deep 34",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1319,13 +1327,14 @@
 "url": "https://cowply.company/products/disco-barrier-copy",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/F44F3A96-68F2-45B5-A9F0-1114954B9F84.jpg?v=1787155431",
 "date": "2026-11-26",
-"section": "decks",
+"section": "obstacles",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1361,13 +1370,14 @@
 "url": "https://cowply.company/products/double-tup-wallie-rail-copy",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/library-593D19CE-6041-44CC-AA2F-3316BBE11D1B-L0-001.jpg?v=1795729734",
 "date": "2026-11-26",
-"section": "decks",
+"section": "obstacles",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1463,13 +1473,14 @@
 "url": "https://cowply.company/products/life-time-clear-copy-2",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/IMG_0741.heic?v=1795674242",
 "date": "2026-11-26",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "c1 32, c1 34, c2 29, c2 32, c2 34, c3 29, c3 32, c3 34, c3 deep 29, c3 deep 32, c3 deep 34",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1663,13 +1674,14 @@
 "url": "https://cowply.company/products/comfy-copy-1",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/library-D87E4C66-4B5F-44C9-9F30-A33B1270C625-L0-001.jpg?v=1795978523",
 "date": "2026-11-29",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "l, m, s, xl, xxl",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1677,13 +1689,14 @@
 "url": "https://cowply.company/products/comfy-copy-2",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/library-C8D3D3BF-B5CE-4E1C-9CE0-5765F6CDAC6C-L0-001.jpg?v=1795978826",
 "date": "2026-11-29",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "l, m, s, xl, xxl",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1691,13 +1704,14 @@
 "url": "https://cowply.company/products/cowphase-copy-3?variant=51249874829498",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/library-FFE175D6-E01E-45D1-99D3-F9DFA8787E69-L0-001.jpg?v=1795979654",
 "date": "2026-11-29",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "Cinamon",
 "also": "l, m, s, xl, xxl",
 "shared": true,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1705,13 +1719,14 @@
 "url": "https://cowply.company/products/cowphase-copy-3?variant=51249874862266",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/library-FFE175D6-E01E-45D1-99D3-F9DFA8787E69-L0-001.jpg?v=1795979654",
 "date": "2026-11-29",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "Warm grey",
 "also": "l, m, s, xl, xxl",
 "shared": true,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1761,13 +1776,14 @@
 "url": "https://cowply.company/products/relic-copy",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/library-7DFBCEC3-0475-4B5C-A54A-5EBFCBE480EE-L0-001.jpg?v=1795979091",
 "date": "2026-11-29",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "l, m, s, xl, xxl",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1775,13 +1791,14 @@
 "url": "https://cowply.company/products/snaked-copy",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/95E23C2B-C401-49E7-93FE-01B1D775E3F4.jpg?v=1784306767",
 "date": "2026-11-29",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "l, m, s, xl, xxl",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -1789,13 +1806,14 @@
 "url": "https://cowply.company/products/snaked-copy-1",
 "img": "https://cdn.shopify.com/s/files/1/2686/5274/files/library-2A22F140-D195-4F88-8DF0-964CBB559173-L0-001.jpg?v=1795979845",
 "date": "2026-11-29",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "l, m, s, xl, xxl",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Cowply",
@@ -2330,13 +2348,14 @@
 "url": "https://www.dum1technology.com/products/dexterity-copy",
 "img": "https://cdn.shopify.com/s/files/1/0852/9431/7846/files/Shirt1.jpg?v=1756765632",
 "date": "2025-09-08",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "2X-Large, Large, Medium, Small, X-Large",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Dum1 Technology",
@@ -2344,13 +2363,14 @@
 "url": "https://www.dum1technology.com/products/red-shirt",
 "img": "https://cdn.shopify.com/s/files/1/0852/9431/7846/files/Shirt3_91d78a83-edaf-4577-96b6-02386a227af9.jpg?v=1756766372",
 "date": "2025-09-08",
-"section": "decks",
+"section": "misc",
 "src": "on sale shop",
 "found": "2026-12-09",
 "value": "",
 "also": "2X-Large, Large, Medium, Small, X-Large",
 "shared": false,
-"like": null
+"like": null,
+"fixed": true
 },
 {
 "shop": "Dum1 Technology",

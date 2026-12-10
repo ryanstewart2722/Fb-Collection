@@ -20,6 +20,8 @@
   .it small{color:#777;font-size:12px}
   .it .q{color:#c00}
   .it a{color:#777}
+  .it select{margin-top:auto;width:100%}
+  h2 select{text-transform:none}
   #out{width:100%;height:80px;display:none}
 </style>
 </head>
@@ -30,10 +32,10 @@
   <select id="sec"><option value="">All types (no tape / accessories)</option></select>
   <select id="what"><option value="">Missing items</option><option value="new">New in the last week</option><option value="have">Same name as one you have</option></select>
   <input id="q" type="search" placeholder="Search">
-  <button id="copy">Copy my crossed-out list</button>
+  <button id="copy">Copy my changes</button>
   <textarea id="out" readonly></textarea>
 </header>
-<p style="margin:10px">Nothing here is on the live site. Tap an item to cross it out if you do <b>not</b> want it added. Red text means you might already have it.</p>
+<p style="margin:10px">Nothing here is on the live site. Tap an item to cross it out if you do <b>not</b> want it added. Use <b>Move to</b> to change an item's type. When you're done, press <b>Copy my changes</b> and paste it to Claude. Red text means you might already have it.</p>
 <main id="main"></main>
 <script>
 (async () => {
@@ -44,10 +46,25 @@
   try { skip = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...skip])); } catch (e) {} };
   const id = o => o.url + '|' + o.title;
+  const TYPES = ['decks', 'wheels', 'trucks', 'obstacles', 'misc', 'accessory', 'other'];
+  let moved = {};
+  try { moved = JSON.parse(localStorage.getItem('findsMove') || '{}'); } catch (e) {}
+  data.forEach(o => { o.was = o.section; o.section = moved[id(o)] || o.section; });
+  const move = (list, to) => {
+    list.forEach(o => { o.section = to; to === o.was ? delete moved[id(o)] : moved[id(o)] = to; });
+    try { localStorage.setItem('findsMove', JSON.stringify(moved)); } catch (e) {}
+    const y = scrollY; draw(); scrollTo(0, y);
+  };
+  const picker = (first, current, list) => {
+    const s = el('select', {}, [el('option', {value: '', textContent: first}), ...TYPES.filter(t => t !== current).map(t => el('option', {value: t, textContent: t}))]);
+    s.onclick = e => e.stopPropagation();
+    s.onchange = () => s.value && move(list, s.value);
+    return s;
+  };
   const small = u => !u ? '' : /bigcartel/.test(u) ? u.replace(/h=1000&w=1000/, 'h=400&w=400') : /cdn\.shopify/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'width=400' : u;
   const el = (tag, props, kids = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
   for (const s of [...new Set(data.map(o => o.shop))]) $('shop').append(el('option', {value: s, textContent: s}));
-  for (const s of [...new Set(data.map(o => o.section))].sort()) $('sec').append(el('option', {value: s, textContent: s}));
+  for (const s of TYPES) $('sec').append(el('option', {value: s, textContent: s}));
   function shown() {
     const s = $('shop').value, c = $('sec').value, q = $('q').value.trim().toLowerCase();
     const w = $('what').value, week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
@@ -64,6 +81,7 @@
     const link = el('a', {href: o.url, target: '_blank', rel: 'noopener noreferrer', textContent: o.src});
     link.onclick = e => e.stopPropagation();
     c.append(el('small', {}, [(o.date ? o.date + ' · ' : ''), link]));
+    c.append(picker('Move to…', o.section, [o]));
     c.onclick = () => { skip.has(id(o)) ? skip.delete(id(o)) : skip.add(id(o)); c.classList.toggle('no'); save(); count(); };
     return c;
   }
@@ -78,13 +96,15 @@
     for (const [name, list] of groups) {
       const all = el('button', {textContent: 'Cross out all / undo'});
       all.onclick = () => { const every = list.every(o => skip.has(id(o))); list.forEach(o => every ? skip.delete(id(o)) : skip.add(id(o))); save(); draw(); };
-      $('main').append(el('h2', {}, [name + ' (' + list.length + ')', all]), el('div', {className: 'grid'}, list.map(card)));
+      $('main').append(el('h2', {}, [name + ' (' + list.length + ')', all, picker('Move all to…', list[0].section, list)]), el('div', {className: 'grid'}, list.map(card)));
     }
     count();
   }
   $('shop').onchange = $('sec').onchange = $('what').onchange = $('q').oninput = draw;
   $('copy').onclick = () => {
-    const text = 'Do not add:\n' + data.filter(o => skip.has(id(o))).map(o => o.shop + ' | ' + o.title).join('\n');
+    const line = o => o.shop + ' | ' + o.title;
+    const text = 'Do not add:\n' + data.filter(o => skip.has(id(o))).map(line).join('\n') +
+      '\n\nChange type:\n' + data.filter(o => moved[id(o)]).map(o => o.section + ' <- ' + line(o)).join('\n');
     $('out').value = text; $('out').style.display = 'block'; $('out').select();
     navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
   };
