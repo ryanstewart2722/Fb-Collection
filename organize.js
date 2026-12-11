@@ -168,10 +168,8 @@ function group(s) {
 function render() {
   const y = scrollY, at = document.activeElement, focus = at?.dataset?.field && at.closest(".o-row") ? [at.closest(".o-row").dataset.id, at.dataset.field] : null;
   app.innerHTML = `<div class="o-bar">
-      <label class="o-btn dark">Add photos<input type="file" accept="image/*" multiple hidden id="o-files"></label>
       <button type="button" class="o-btn" data-act="undo" ${history.length ? "" : "disabled"}>Undo</button>
       <span class="o-views"><button type="button" data-act="view-images" class="${asList ? "" : "on"}">Images</button> / <button type="button" data-act="view-list" class="${asList ? "on" : ""}">List</button></span>
-      <span class="o-hint">Drop or paste photos anywhere. Drag to rearrange. On a phone, press and hold first.</span>
     </div>
     ${Object.entries(SECTIONS).map(([s, sec]) => `<section class="o-sec" data-section="${s}">
       <h2>${sec.title} <small>${inSection(s).length}</small></h2>
@@ -425,7 +423,6 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => {
   const t = e.target;
-  if (t.id === "o-files") return addPhotos(t.files, lastSection);
   if (t.id === "o-one") return addPhotos(t.files, items.get(openId).section, openId);
   const k = t.dataset.field, id = t.closest(".o-row")?.dataset.id || openId;
   if (!k || !items.has(id)) return;
