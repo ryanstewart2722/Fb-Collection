@@ -19,6 +19,8 @@ const COLS = ["section", "name", "details", "image_path", "source_path", "image_
 let uid = null, items = new Map(), links = new Map(), museum = {}, urls = new Map();
 const history = [];
 let asList = (() => { try { return localStorage.getItem("organize-view") === "list"; } catch { return false; } })();
+let admin = false, RECUTS = {};
+const okCuts = new Set();
 let selecting = false, picked = new Set(), openId = null, busy = Promise.resolve(), lastSection = "decks";
 
 /* ---------- loading ---------- */
@@ -26,6 +28,9 @@ async function load() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { app.innerHTML = `<p class="o-note">Sign in to organize your collection. <a href="/signin.html?next=organize.html">Sign in</a></p>`; return; }
   uid = session.user.id;
+  const me = await sb.from("profiles").select("role").eq("id", uid).maybeSingle();
+  admin = ["admin", "editor"].includes(me.data?.role);
+  try { const r = await fetch("/user-cuts/index.json", { cache: "no-cache" }); if (r.ok) RECUTS = await r.json(); } catch { /* none yet */ }
   await refresh();
 }
 async function refresh() {
@@ -37,7 +42,7 @@ async function refresh() {
     const res = await sb.from("collection_item_links").select("item_id,museum_type,museum_id,link_status").in("item_id", data.map((r) => r.id));
     (res.data || []).forEach((l) => links.get(l.item_id)?.push({ museum_type: l.museum_type, museum_id: l.museum_id, link_status: l.link_status }));
   }
-  await Promise.all([loadMuseum(), signPhotos()]);
+  await Promise.all([loadMuseum(), signPhotos(), loadCuts()]);
   render();
 }
 async function loadMuseum() {
@@ -48,11 +53,19 @@ async function loadMuseum() {
     (data || []).forEach((r) => (museum[t + ":" + r.id] = r));
   }));
 }
+// the same rule the public page uses for which cut of a photo is showing
+const recut = (i) => { const rc = RECUTS[i.id]; return rc && rc.file && i.source_path && rc.src === i.source_path ? rc : null; };
+const cutUrl = (rc) => "/" + rc.file + "?c=1";
+const usesRefined = (i) => { const rc = recut(i), pick = i.details?.cut; return !!rc && pick !== "quick" && (!rc.bad || pick === "refined"); };
+const shown = (i) => (usesRefined(i) && okCuts.has(RECUTS[i.id].file) ? cutUrl(RECUTS[i.id]) : src(i.image_path));
+async function loadCuts() {   // only use a re-cut once it really loads
+  await Promise.all([...items.values()].map((i) => { const rc = recut(i); if (!rc || okCuts.has(rc.file)) return; return new Promise((done) => { const im = new Image(); im.onload = () => { okCuts.add(rc.file); done(); }; im.onerror = done; im.src = cutUrl(rc); }); }));
+}
 const isUrl = (p) => /^(https?:|blob:|data:|\/)/.test(p || "");
 async function signPhotos() {
   const want = new Set();
   const add = (p) => { if (p && !isUrl(p) && !urls.has(p)) want.add(p); };
-  items.forEach((i) => { add(i.image_path); add(i.image_path_2); Object.values(i.details?.parts || {}).forEach((p) => add(p.image_path)); });
+  items.forEach((i) => { add(i.image_path); add(i.image_path_2); if (admin) { add(i.source_path); add(i.source_path_2); } Object.values(i.details?.parts || {}).forEach((p) => add(p.image_path)); });
   if (!want.size) return;
   const { data } = await sb.storage.from("uploads").createSignedUrls([...want], 3600);
   (data || []).forEach((d) => d.signedUrl && urls.set(d.path, d.signedUrl));
@@ -105,7 +118,9 @@ function commit(label, changes, { remember = true } = {}) {   // the screen chan
   return (busy = busy.then(async () => {
     try {
       await write(changes, before);
-      await Promise.all([loadMuseum(), signPhotos()]);
+      const had = okCuts.size;
+      await Promise.all([loadMuseum(), signPhotos(), loadCuts()]);
+      if (okCuts.size !== had) render();   // only when a new cut arrived, so typing is never interrupted
     } catch (e) {
       history.length = 0; await refresh(); say("That didn't save: " + e.message);
     }
@@ -143,7 +158,7 @@ function partTiles(i) {   // a setup's deck, trucks and wheels, shown in its sid
 }
 function card(i) {
   const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
-  const photo = src(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
+  const photo = shown(i) || (i.section !== "setups" && m?.image_path) || "";
   return `<article class="o-card${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${i.details?.hidden ? " is-hidden" : ""}" data-id="${i.id}">
     <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" decoding="sync" draggable="false">` : `<span>Drop a photo</span>`}${i.image_path_2 ? `<em class="o-two">2</em>` : ""}</div>
     <p class="o-name">${esc(i.name)}</p>
@@ -153,7 +168,7 @@ function card(i) {
 const fieldValue = (i, k) => (k === "name" ? i.name : i.details?.[k] ?? (k === "maker" ? i.details?.brand : "")) || "";
 function row(i) {   // list view: type in the boxes, drag by the dots or the picture
   const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
-  const own = (p) => (p ? src(p) : ""), photo = own(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
+  const own = (p) => (p ? src(p) : ""), photo = shown(i) || (i.section !== "setups" && m?.image_path) || "";
   const two = own(i.image_path_2) || (!i.image_path && i.section !== "setups" && m?.image_path_2) || "";
   return `<article class="o-card o-row${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${i.details?.hidden ? " is-hidden" : ""}" data-id="${i.id}">
     <span class="o-grip" aria-hidden="true">⠿</span>
@@ -177,6 +192,7 @@ function render() {
     </div>
     ${Object.entries(SECTIONS).map(([s, sec]) => `<section class="o-sec" data-section="${s}">
       <h2>${sec.title} <small>${inSection(s).length}</small></h2>
+      <button type="button" class="o-btn o-add" data-act="add" data-section="${s}">+ Add new</button>
       ${group(s)}
     </section>`).join("")}
     ${openId && items.has(openId) ? panel(items.get(openId)) : ""}`;
@@ -189,7 +205,7 @@ function photos(i) {   // both photos; an item without its own shows the museum'
   const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
   const own = i.image_path || i.image_path_2;
   const list = own ? [[i.image_path, "nophoto"], [i.image_path_2, "nophoto2"]] : i.section !== "setups" && m ? [[m.image_path], [m.image_path_2]] : [];
-  const figs = list.filter(([p]) => p).map(([p, act]) => `<figure><img src="${esc(src(p))}" alt="">${act ? `<button type="button" data-act="${act}">Remove</button>` : ""}</figure>`).join("");
+  const figs = list.filter(([p]) => p).map(([p, act]) => `<figure><img src="${esc(act === "nophoto" ? shown(i) : src(p))}" alt="">${act ? `<button type="button" data-act="${act}">Remove</button>` : ""}</figure>`).join("");
   return figs ? `<div class="o-panel-photos">${figs}</div>` : "";
 }
 function panel(i) {
@@ -200,8 +216,20 @@ function panel(i) {
     ${SECTIONS[i.section].fields.map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}"></label>`).join("")}
     ${i.image_path && i.image_path_2 ? `<button type="button" class="o-btn" data-act="swapphoto">Swap the two photos</button>` : ""}
     <label class="o-btn">${i.image_path ? "Add or replace photo 2" : "Add photo"}<input type="file" accept="image/*" hidden id="o-one"></label>
+    ${i.image_path ? `<button type="button" class="o-btn" data-act="main">${i.details?.main ? "Main photo ✓" : "Make this my main photo"}</button>` : ""}
+    ${admin ? cuts(i) : ""}
     <button type="button" class="o-btn" data-act="hide">${i.details?.hidden ? "Show on my page" : "Hide from my page"}</button>
     <button type="button" class="o-btn" data-act="delete">Remove from collection</button></aside>`;
+}
+
+// for the museum's owner: the photo as it was uploaded, and both cut-outs of it
+function cuts(i) {
+  const fig = (url, label, extra) => (url ? `<figure><a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${label}"></a><figcaption>${label}${extra || ""}</figcaption></figure>` : "");
+  const original = (p, label) => { const u = src(p); return fig(u, label, u ? ` · <a href="${esc(u + (u.includes("?") ? "&" : "?") + "download=")}" download>Download</a>` : ""); };
+  const rc = recut(i), now = usesRefined(i) ? "refined" : "quick";
+  const pick = (key) => (!rc ? "" : now === key ? " · Showing" : ` · <button type="button" data-act="cut" data-cut="${key}">Use this one</button>`);
+  const out = original(i.source_path, "Original") + (rc ? fig(src(i.image_path), "Quick cut", pick("quick")) + fig(cutUrl(rc), "Refined cut", pick("refined")) : "") + original(i.source_path_2, "Original 2");
+  return out ? `<div class="o-cuts">${out}</div>${rc?.bad ? `<p class="o-tip">The refined cut failed the quality check.</p>` : ""}` : "";
 }
 
 /* ---------- changing things ---------- */
@@ -418,6 +446,18 @@ document.addEventListener("click", (e) => {
   if (act === "hide-one") return hide([e.target.closest(".o-card").dataset.id]);
   if (act === "close") { openId = null; return render(); }
   if (act === "delete") return remove([openId]);
+  if (act === "add") {
+    const section = e.target.closest("[data-section]").dataset.section, id = crypto.randomUUID();
+    openId = id;
+    commit("Added", [[id, blank(id, section, "New item", nextPos(section))]]);
+    const name = app.querySelector('.o-panel [data-field="name"]'); name?.focus(); name?.select();
+    return;
+  }
+  if (act === "main") {   // one main photo per person: it shows when someone hovers your name on the Users page
+    const on = !items.get(openId).details?.main;
+    return commit(on ? "That's your main photo" : "Not your main photo any more", [...items.values()].filter((i) => i.id === openId || (on && i.details?.main)).map((i) => edit(i.id, (r) => setDetail(r, "main", i.id === openId && on ? true : null))));
+  }
+  if (act === "cut") { const key = e.target.closest("[data-cut]").dataset.cut; return commit("Showing the " + key + " cut", [edit(openId, (r) => setDetail(r, "cut", key))]); }
   if (act === "hide") return hide([openId]);
   if (act === "nophoto") return commit("Removed the photo", [edit(openId, (r) => { r.image_path = r.image_path_2; r.source_path = r.source_path_2; r.image_path_2 = r.source_path_2 = null; })]);
   if (act === "nophoto2") return commit("Removed the second photo", [edit(openId, (r) => { r.image_path_2 = r.source_path_2 = null; })]);
