@@ -99,6 +99,8 @@
     if (o.also) c.append(el('small', {textContent: 'Options: ' + o.also}));
     if (o.shared) c.append(el('small', {textContent: 'Photo shows the whole listing; would be added without a picture'}));
     if (o.like) c.append(el('small', {className: 'q', textContent: 'Like: ' + o.like}));
+    if (o.note) c.append(el('small', {className: 'q', textContent: o.note}));
+    if (o.was) c.append(el('small', {textContent: 'Listing: ' + o.was}));
     const link = el('a', {href: o.url, target: '_blank', rel: 'noopener noreferrer', textContent: o.src});
     link.onclick = e => e.stopPropagation();
     c.append(el('small', {}, [(o.date ? o.date + ' · ' : ''), link, ' · found at ' + o.shop]));
