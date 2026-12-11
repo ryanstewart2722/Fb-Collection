@@ -167,8 +167,7 @@ function ownerBar() {
     <p id="owner-msg" class="auth-note" aria-live="polite"></p>
   </div>`;
   return `<div class="p-owner">
-    <button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button> ·
-    <a class="auth-link" href="/organize.html">Organize</a> ·
+    ${state.items.length && !state.edit ? `<a class="auth-link" href="/organize.html">Edit</a>` : `<button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button>`} ·
     <button class="auth-link" data-act="private">${p.is_private ? "Make my collection public" : "Make my collection private"}</button> ·
     <button class="auth-link" data-act="signout">Sign out</button>
     <p id="owner-msg" class="auth-note" aria-live="polite"></p>
