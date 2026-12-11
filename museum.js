@@ -22,7 +22,7 @@ const SECTIONS = [
     cols: [["Manufacturer", (r) => r.name], ["Color", (r) => r.color], ["Size", (r) => r.size]] },
   { type: "wheels", title: "Wheels", square: true,
     select: "id,brand_id,name,slug,color,material,duro,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
-    cols: [["Wheel", (r) => r.name], ["Color", (r) => r.color], ["Manufacturer", brandName], ["Material", (r) => r.material]] },
+    cols: [["Wheel", (r) => r.name], ["Manufacturer", brandName], ["Color", (r) => r.color], ["Material", (r) => r.material]] },
   { type: "obstacles", title: "Obstacles", square: true,
     select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
     cols: [["Obstacle", (r) => r.name], ["Brand", brandName], ["Material", (r) => r.material], ["Year", (r) => momsYear(r.release_date)]] },
