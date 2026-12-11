@@ -168,6 +168,7 @@ function ownerBar() {
   </div>`;
   return `<div class="p-owner">
     <button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button> ·
+    <a class="auth-link" href="/organize.html">Organize</a> ·
     <button class="auth-link" data-act="private">${p.is_private ? "Make my collection public" : "Make my collection private"}</button> ·
     <button class="auth-link" data-act="signout">Sign out</button>
     <p id="owner-msg" class="auth-note" aria-live="polite"></p>
