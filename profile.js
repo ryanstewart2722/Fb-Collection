@@ -163,7 +163,7 @@ function fieldsHtml(sec) {
 function ownerBar() {
   const p = state.profile;
   if (state.staff) return `<div class="p-owner">
-    <button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button> · <span class="auth-note">Admin: you can change or hide ${esc(p.display_name || p.username)}'s entries and photos. Hidden ones are dimmed and nobody else sees them.</span>
+    <a class="auth-link" href="/organize.html?u=${encodeURIComponent(p.username)}">Edit</a> · <span class="auth-note">Admin: you can change or hide ${esc(p.display_name || p.username)}'s entries and photos. Hidden ones are dimmed and nobody else sees them.</span>
     <p id="owner-msg" class="auth-note" aria-live="polite"></p>
   </div>`;
   return `<div class="p-owner">
@@ -181,7 +181,7 @@ function renderList() {
     <div class="list-wrap"><div class="list${s.items.length ? "" : " is-empty"}" data-s="${s.id}" style="--cols:${colsFor(SCHEMA[s.id].fields.length)}">
       <div class="row head">${spans(SCHEMA[s.id].fields.map((f) => f[1]))}</div>
       ${vis(s.id, s.items).map((i, n) => `<div class="row${!FEATURED && n > 0 && brandOf(s.id, i) !== brandOf(s.id, s.items[n - 1]) ? " divide" : ""}" data-id="${esc(i.id)}">${spans(rowCells(s.id, i))}</div>`).join("")}
-      ${state.owner ? `<a class="add-new" href="#" data-act="add" data-section="${s.id}">+ Add new</a>` : ""}
+      ${state.owner && !state.staff ? `<a class="add-new" href="#" data-act="add" data-section="${s.id}">+ Add new</a>` : ""}
     </div>${moreRow(s.id, s.items.length)}</div></section>`).join("");
 }
 // Featured: each section starts with 25; "View more" adds 50 at a time, "Show all" opens the rest.
