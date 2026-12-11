@@ -111,7 +111,7 @@
   }
   function draw() {
     const groups = new Map();
-    for (const o of shown().sort((a, b) => (a.brand + a.section).localeCompare(b.brand + b.section))) {
+    for (const o of shown().sort((a, b) => ((a.shop === 'Tech Deck Archive' ? '0' : '1') + a.brand + a.section).localeCompare((b.shop === 'Tech Deck Archive' ? '0' : '1') + b.brand + b.section))) {
       const k = o.brand + ' · ' + o.section;
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(o);
