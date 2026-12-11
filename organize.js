@@ -134,8 +134,8 @@ function card(i) {
   const photo = src(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
   const parts = i.section === "setups" ? `<div class="o-parts">${Object.entries(PARTS).map(([k, label]) => {
     const p = partOf(i, k);
-    return p ? `<div class="o-part" data-part="${k}" data-id="${i.id}" title="${esc(p.name)}">${p.photo ? `<img src="${esc(p.photo)}" alt="" draggable="false">` : ""}<span><b>${label}</b> ${esc(p.name)}</span></div>`
-      : `<div class="o-part vacant" data-slot="${k}" data-id="${i.id}"><span><b>${label}</b> drag here</span></div>`;
+    return p ? `<div class="o-part" data-part="${k}" data-id="${i.id}" title="${label}: ${esc(p.name)}">${p.photo ? `<img src="${esc(p.photo)}" alt="${label}" draggable="false">` : `<span>${label}</span>`}</div>`
+      : `<div class="o-part vacant" data-slot="${k}" data-id="${i.id}" title="Drag ${label.toLowerCase()} here"><span>${label}</span></div>`;
   }).join("")}</div>` : "";
   return `<article class="o-card${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}" data-id="${i.id}">
     <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" draggable="false">` : `<span>Drop a photo</span>`}${i.image_path_2 ? `<em class="o-two">2</em>` : ""}</div>
