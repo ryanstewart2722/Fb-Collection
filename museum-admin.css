@@ -167,3 +167,33 @@
 .me-feat-pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .me-feat-pic img:not([src]) { visibility: hidden; }
 .me-keep { display: flex; gap: 8px; align-items: center; flex-basis: 100%; font-size: 12px; }
+
+/* list view you can type in */
+.me-q-wrap { overflow-x: auto; margin-bottom: 16px; }
+.me-q-list { min-width: 820px; border-top: 1px solid #000; }
+.me-q-head, .me-q-row { display: grid; grid-template-columns: 38px 28px var(--cols) 34px 34px 34px; gap: 4px; align-items: center; }
+.me-q-head { padding: 8px 0; border-bottom: 1px solid #000; font-size: 9px; text-transform: uppercase; color: #555; }
+.me-q-head span { padding-left: 7px; }
+.me-q { border-bottom: 1px solid #e6e6e6; }
+.me-q-row { min-height: 52px; }
+.me-q-thumb { display: flex; align-items: center; justify-content: center; height: 46px; cursor: pointer; color: #999; font-size: 12px; }
+.me-q-thumb span { display: contents; }
+.me-q-thumb img { max-width: 100%; max-height: 46px; object-fit: contain; }
+.me-q-thumb.two { height: 30px; border: 1px dashed #ccc; }
+.me-q-thumb.two img { max-height: 28px; }
+.me-q-in { box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid transparent; border-radius: 0; background: transparent; font: inherit; font-size: 12px; padding: 7px 6px; text-overflow: ellipsis; }
+.me-q-in:hover { border-color: #ccc; }
+.me-q-in:focus { outline: 0; border-color: #000; background: #fff; }
+.me-q .ad-link { font-size: 12px; }
+.me-q-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 10px; padding: 4px 0 14px 70px; }
+.me-q-more label { display: grid; gap: 2px; font-size: 9px; text-transform: uppercase; color: #777; }
+.me-q-more .wide { grid-column: 1 / -1; }
+.me-q-more .me-q-in { border-color: #ddd; text-transform: none; color: #000; }
+.me-q.saved { background: #eef8ee; }
+.me-q.over { background: #f0f0f0; outline: 1px solid #000; outline-offset: -1px; }
+.me-q.picked { background: #f1f1f1; outline: 2px solid #000; outline-offset: -2px; }
+.me-q-list.choosing .me-q { cursor: pointer; }
+.me-q-list.choosing .me-q > * { pointer-events: none; }
+.me-selbar input { border: 1px solid var(--line); border-radius: 0; padding: 8px 10px; font-size: 16px; min-width: 0; }
+@media (max-width: 760px) { .me-q-in { font-size: 16px; padding: 9px 6px; } .me-q-list { min-width: 940px; } }
+.me-q.is-hidden .me-q-thumb, .me-q.is-hidden .me-q-in, .me-card.is-hidden img { opacity: .35; }

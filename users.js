@@ -19,7 +19,7 @@
   const getAll = async (path) => { const all = []; for (;;) { const page = await get(`${path}&limit=1000&offset=${all.length}`); all.push(...page); if (page.length < 1000) return all; } };   // the database gives at most 1000 rows per request, so read page by page
   const [profiles, items, cuts] = await Promise.all([
     get("profiles?select=id,username&limit=2000"),
-    getAll("collection_items?select=id,user_id,section,image_path,source_path,details,position&status=eq.approved&image_path=not.is.null&order=position.asc,id.asc"),
+    getAll("collection_items?select=id,user_id,section,image_path,source_path,details,position&status=eq.approved&details->>hidden=is.null&image_path=not.is.null&order=position.asc,id.asc"),
     fetch("/user-cuts/index.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
   ]);
   const name = new Map(profiles.map((p) => [p.id, p.username]));

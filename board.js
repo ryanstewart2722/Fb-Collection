@@ -210,7 +210,7 @@ function trimEmpty(img, done) {
 
 async function loadInUse(r) {
   const secs = USE[type];
-  const q = `collection_items?select=id,section,name,image_path,source_path,details,profiles!inner(username,display_name),links:collection_item_links!inner(museum_type,museum_id,link_status)&links.museum_type=eq.${type}&links.museum_id=eq.${r.id}&links.link_status=eq.approved&status=eq.approved&section=in.(${secs.join(",")})&order=created_at.desc&limit=24`;
+  const q = `collection_items?select=id,section,name,image_path,source_path,details,profiles!inner(username,display_name),links:collection_item_links!inner(museum_type,museum_id,link_status)&links.museum_type=eq.${type}&links.museum_id=eq.${r.id}&links.link_status=eq.approved&status=eq.approved&details->>hidden=is.null&section=in.(${secs.join(",")})&order=created_at.desc&limit=24`;
   const [res, recuts, tight] = await Promise.all([fetch(`${MOMS.url}/rest/v1/${q}`, { headers: { apikey: MOMS.key } }), recutsP, tightP]);
   RECUTS = recuts || {};
   TIGHT = { quick: tight?.quick || {}, sizes: tight?.sizes || {} };

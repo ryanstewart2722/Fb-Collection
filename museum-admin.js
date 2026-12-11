@@ -111,19 +111,19 @@ function renderListNow() {
     </div>
     <p class="me-count">${list.total} ${list.total === 1 ? t.one : tab}${`<span class="me-views"><button class="ad-link${view === "list" ? " on" : ""}" data-act="view-list">List</button> / <button class="ad-link${view === "images" ? " on" : ""}" data-act="view-images">Images</button></span>`}</p>
     ${view === "images" ? `<div class="me-grid">
-      ${list.rows.map((r, i) => `<div class="me-card${sel.has(r.id) ? " picked" : ""}" data-i="${i}">
+      ${list.rows.map((r, i) => `<div class="me-card${sel.has(r.id) ? " picked" : ""}${r.hidden ? " is-hidden" : ""}" data-i="${i}">
         <button class="me-card-img${r.image_path ? "" : " none"}" data-act="open" title="Open ${esc(r.name)}">${r.image_path ? `<img src="${esc(r.image_path)}" alt="${esc(r.name)}" loading="lazy">` : `<span>No photo yet</span>`}</button>
         <span class="me-card-name">${esc(momsDeckName(r))}</span>
         ${r.image_path ? `<button class="ad-btn me-card-rot" data-act="rotate-card">Rotate 180°</button>` : `<button class="ad-btn me-card-rot" data-act="open">Add photo</button>`}
       </div>`).join("") || `<p class="me-empty">Nothing here.</p>`}
-    </div>` : `<div class="me-list">
+    </div>` : tab !== "brands" ? quickList() : `<div class="me-list">
       ${list.rows.map((r, i) => `<button class="me-item${sel.has(r.id) ? " picked" : ""}" data-i="${i}">
         ${`<span class="me-thumb">${r.image_path ? `<img src="${esc(r.image_path)}" alt="" loading="lazy">` : ""}</span>`}
         <span class="me-name">${esc(momsDeckName(r))}${r.color ? ` <em>${esc(r.color)}</em>` : ""}</span>
         <span class="me-meta">${esc(tab === "brands" ? r.made_in : [r.brands?.name, year(r), !r.image_path && "no photo: not on the site yet"].filter(Boolean).join(" · "))}</span>
       </button>`).join("") || `<p class="me-empty">Nothing here yet.</p>`}
     </div>`}
-    ${selMode && tab !== "brands" ? `<div class="me-selbar" id="me-selbar"><span id="me-selcount"></span> <button class="ad-btn" data-act="sel-all">Select all shown</button> <button class="ad-btn" data-act="sel-none">Clear</button> <select id="me-moveto" aria-label="Move to"><option value="">Move to…</option>${Object.keys(TYPES).filter((k) => k !== "brands" && k !== tab).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select> <button class="ad-btn" data-act="sel-move">Move</button> <button class="ad-btn me-danger" data-act="sel-delete">Delete</button></div>` : ""}
+    ${selMode && tab !== "brands" ? `<div class="me-selbar" id="me-selbar"><span id="me-selcount"></span> <button class="ad-btn" data-act="sel-all">Select all shown</button> <button class="ad-btn" data-act="sel-none">Clear</button> ${quickSetControls()} <select id="me-moveto" aria-label="Move to"><option value="">Move to…</option>${Object.keys(TYPES).filter((k) => k !== "brands" && k !== tab).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select> <button class="ad-btn" data-act="sel-move">Move</button> <button class="ad-btn me-danger" data-act="sel-delete">Delete</button></div>` : ""}
     ${list.rows.length < list.total ? `<button class="ad-btn" data-act="more">Show more</button> <button class="ad-btn" data-act="all">View all (${list.total - list.rows.length} more)</button>` : ""}`;
 
   paintSel();
@@ -793,7 +793,7 @@ app.addEventListener("input", (e) => {
 });
 app.addEventListener("click", async (e) => {
   if (selMode && tab !== "brands" && !editing && !e.target.closest("#me-selbar, .me-toolbar, .me-views, [data-act='more'], [data-act='all']")) {   // quick select: a click ticks the entry instead of opening it
-    const c = e.target.closest(".me-item, .me-card");
+    const c = e.target.closest(".me-item, .me-card, .me-q");
     if (c) { e.preventDefault(); const id = list.rows[c.dataset.i]?.id; if (id != null) { sel.has(id) ? sel.delete(id) : sel.add(id); c.classList.toggle("picked", sel.has(id)); paintSel(); } return; }
   }
   {
