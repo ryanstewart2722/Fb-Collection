@@ -84,10 +84,11 @@ function filterParams(s) {
 // An explicit choice in Refine ("New to old" / "Old to new") wins over both.
 const releaseDir = () => (F.order === "old" ? "asc" : F.order === "new" ? "desc" : F.year.length ? "asc" : "desc");
 const chronological = () => releaseDir() === "asc";
-const orderBy = () => {
-  if (F.order === "added") return "created_at.desc,id.desc";   // Refine > "Recently uploaded": newest uploads first, in every section
+const orderBy = (type) => {
+  const rank = (dir) => (type === "decks" ? `sort_rank.${dir}.nullslast,` : "");   // decks that share a day: drop and board number order
+  if (F.order === "added") return `created_at.desc,${rank("desc")}id.desc`;   // Refine > "Recently uploaded": newest uploads first, in every section
   const dir = releaseDir();
-  return (sort === "brand" ? "brands(name).asc," : "") + `release_date.${dir}.nullslast,id.${dir}`;
+  return (sort === "brand" ? "brands(name).asc," : "") + `release_date.${dir}.nullslast,${rank(dir)}id.${dir}`;
 };
 // A line goes between two rows only when the brand changes (in both Newest and Brand order).
 const groupKey = (r) => r.brands?.slug;   // a line goes between boards of different brands, in every order (Newest, Brand, Shuffle, upload order)   // no brand dividers when ordered by upload or shuffled   // no brand dividers when ordered by upload
@@ -149,7 +150,7 @@ async function loadSection(s, reset) {
     return;
   }
   const { rows, total } = await momsFetch(
-    `${s.type}?select=${s.select}&order=${orderBy()}&limit=${take}&offset=${s.rows.length}${fp ? "&" + fp : ""}`, { count: true });
+    `${s.type}?select=${s.select}&order=${orderBy(s.type)}&limit=${take}&offset=${s.rows.length}${fp ? "&" + fp : ""}`, { count: true });
   if (s.tok !== my) return;
   s.rows.push(...rows);
   s.total = total;
