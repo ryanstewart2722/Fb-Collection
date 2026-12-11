@@ -319,8 +319,9 @@ const stopWatching = () => { gridWatchers.forEach((w) => w.disconnect()); gridWa
 
 const warmed = new Set();   // photos already requested, so a hover never waits on the network
 const warm = (src) => { if (src && !warmed.has(src)) { warmed.add(src); new Image().src = src; measureGif(src); } };
-function showPreview(src) {
+function showPreview(src, type) {
   if (!src) return hidePreview();
+  preview.classList.toggle("even", type === "misc");   // Misc: every hover preview is the same height, whatever the photo's own size
   preview.src = src;
   measureGif(src);
   applyGifScale(src);   // the big preview gets the same GIF correction as the grid
@@ -403,7 +404,7 @@ function renderList() {
       bindItem(row, boardUrl(s, r), () => {
         clearActive();
         row.classList.add("on");
-        showPreview(photoFor(s, r));
+        showPreview(photoFor(s, r), s.type);
         const i = +row.dataset.i;   // fetch the neighbours now so scrolling down or up never waits
         for (let k = -3; k <= 6; k++) if (s.rows[i + k]) warm(photoFor(s, s.rows[i + k]));
       });
@@ -453,7 +454,7 @@ function renderGrid() {
       bar.innerHTML = spans(s.cols.map((c) => c[1](r)));
       bar.classList.add("show");
       activeUrl = boardUrl(s, r);
-      showPreview(photoFor(s, r));
+      showPreview(photoFor(s, r), s.type);
     };
 
     if (mobile) {
