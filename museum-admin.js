@@ -1264,19 +1264,46 @@ function rvUserButtons(user) {
   reviewItems.forEach((x) => { if (x && rvWho(x) === user) n[x.r.section] = (n[x.r.section] || 0) + 1; });
   return ["decks", "trucks", "wheels", "obstacles", "misc"].filter((k) => n[k]).map((k) => `<button class="ad-btn" data-act="rv-user-sec" data-user="${esc(user)}" data-section="${k}">Approve all ${k} (${n[k]})</button>`).join(" ");
 }
+// What can be typed on a waiting row. A submission keeps these in "fields"; a collection item in its name and "details".
+const RV_COMMON = [["name", "Name"], ["brand", "Brand"], ["color", "Color"]];
+const RV_FIELDS = { decks: [["size", "Size"], ["mold", "Mold"], ["shape", "Shape"], ["year", "Year"], ["description", "Description"]],
+  trucks: [["size", "Size"], ["year", "Year"], ["description", "Description"]], wheels: [["material", "Material"], ["duro", "Duro"], ["year", "Year"], ["description", "Description"]],
+  obstacles: [["size", "Size"], ["material", "Material"], ["year", "Year"], ["description", "Description"]], misc: [["size", "Size"], ["material", "Material"], ["year", "Year"], ["description", "Description"]] };
+const rvKey = (x, k) => (x.kind === "item" && k === "brand" ? "maker" : k);
+const rvValue = (x, k) => (x.kind === "item" ? (k === "name" ? x.r.name : x.r.details?.[rvKey(x, k)]) : x.r.fields?.[k]) || "";
 function rvCard(x, i) {
-
-    const r = x.r, who = r.profiles?.username || "someone";
-    const f = x.kind === "item" ? { section: r.section, name: r.name, ...r.details } : { section: r.section, ...r.fields };
-    return `<div class="me-rv" data-i="${i}" data-sec="${esc(r.section)}" data-user="${esc(who)}">
-      <div class="me-rv-img">${x.url ? `<img src="${esc(x.url)}" alt="">` : `<span>No photo</span>`}${x.url2 ? `<img src="${esc(x.url2)}" alt="" title="Second photo">` : ""}</div>
-      <div class="me-rv-info">
-        <b>${esc(f.name || "(no name)")}</b> <em>${x.kind === "item" ? "collection · " + esc(r.section) : "museum submission · " + esc(r.section)}</em>
-        <span>by <a href="/u/${esc(who)}" target="_blank" rel="noopener">${esc(who)}</a></span>
-        <span>${Object.entries(f).filter(([k, v]) => v && !["name", "section"].includes(k)).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(" · ")}</span>
-        <div class="me-rv-act"><button class="ad-btn ad-btn-dark" data-act="rv-ok">${x.kind === "sub" ? "Add to museum" : "Approve"}</button> <button class="ad-btn me-danger" data-act="rv-no">Reject</button></div>
-      </div></div>`;
+  const r = x.r, who = rvWho(x);
+  const box = ([k, label]) => `<label class="me-rv-f me-rv-${k}"><span>${label}</span><input class="me-q-in" data-rv="${k}" value="${esc(rvValue(x, k))}" aria-label="${label}" autocomplete="off"${k === "brand" ? ' list="rv-brands"' : ""}></label>`;
+  return `<div class="me-rv" data-i="${i}" data-sec="${esc(r.section)}" data-user="${esc(who)}">
+    <div class="me-rv-img">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : `<span>No photo</span>`}${x.url2 ? `<img src="${esc(x.url2)}" alt="" title="Second photo" loading="lazy">` : ""}</div>
+    <div class="me-rv-info">
+      <div class="me-rv-fields">${[...RV_COMMON, ...(RV_FIELDS[r.section] || [])].map(box).join("")}</div>
+      <em>${x.kind === "item" ? "collection" : "museum submission"} · ${esc(r.section)} · by <a href="/u/${esc(who)}" target="_blank" rel="noopener">${esc(who)}</a>${r.fields?.notes ? ` · ${esc(r.fields.notes)}` : ""}</em>
+    </div>
+    <div class="me-rv-act"><button class="ad-btn ad-btn-dark" data-act="rv-ok">${x.kind === "sub" ? "Add to museum" : "Approve"}</button> <button class="ad-btn me-danger" data-act="rv-no">Reject</button></div>
+  </div>`;
 }
+// Typing saves by itself. The row's own data changes at once, so pressing Add straight after typing uses the new words.
+let rvSaving = Promise.resolve();
+app.addEventListener("change", (e) => {
+  const input = e.target.closest("[data-rv]");
+  if (!input) return;
+  const x = reviewItems[input.closest(".me-rv").dataset.i], k = input.dataset.rv, v = input.value.trim();
+  if (!x) return;
+  if (k === "name" && !v) { input.value = rvValue(x, k); return setStatus("It needs a name.", true); }
+  let patch;
+  if (x.kind === "item" && k === "name") patch = { name: (x.r.name = v.slice(0, 120)) };
+  else {
+    const col = x.kind === "item" ? "details" : "fields", next = { ...(x.r[col] || {}) };
+    if (v) next[rvKey(x, k)] = v; else delete next[rvKey(x, k)];
+    patch = { [col]: (x.r[col] = next) };
+  }
+  rvSaving = rvSaving.then(async () => {
+    const { data, error } = await sb.from(x.kind === "item" ? "collection_items" : "submissions").update(patch).eq("id", x.r.id).select("id");
+    if (error || !data?.length) throw error || { message: "not allowed" };
+    setStatus("Saved ✓");
+  }).catch((err) => setStatus("Couldn't save: " + friendly(err), true));
+});
 async function renderReview() {
   app.innerHTML = `<p class="me-count">Loading…</p>`;
   const [ci, sub] = await Promise.all([
@@ -1298,7 +1325,7 @@ async function renderReview() {
   const kinds = [["all", "All"], ["decks", "Decks"], ["trucks", "Trucks"], ["wheels", "Wheels"], ["obstacles", "Obstacles"], ["misc", "Misc."]];
   const filterBar = `<p class="me-filter">` + kinds.map(([k, label]) => `<button class="ad-btn" data-act="rv-filter" data-sec="${k}">${label}${k === "all" ? ` (${reviewItems.length})` : secCounts[k] ? ` (${secCounts[k]})` : ""}</button>`).join(" ") + `</p>`;
   const sortBar = `<p class="me-filter me-sort">Sort: ` + [["oldest", "Oldest first"], ["newest", "Newest first"], ["user", "By user"]].map(([k, label]) => `<button class="ad-btn" data-act="rv-sort" data-s="${k}">${label}</button>`).join(" ") + `<span id="rv-foldall" hidden> <button class="ad-btn" data-act="rv-foldall" data-fold="1">Collapse all</button> <button class="ad-btn" data-act="rv-foldall" data-fold="0">Expand all</button></span><span class="me-userpick" id="rv-userpick"></span></p>`;
-  app.innerHTML = `<p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div>`;
+  app.innerHTML = `<p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist>`;
   applyReviewFilter();
 }
 // A museum submission that came from someone's collection should show (and publish) the better re-cut of that photo, not the first quick one.
@@ -1358,9 +1385,9 @@ async function addSubmission(x, setStep = () => {}) {
   setStep("finding or making the brand");
   const brand_id = await brandIdFor(f.brand || "Unknown");
   setStep("copying the photo");
-  const row = { brand_id, name: f.name, color: f.color || null, image_path: await reviewPhoto(x) };
+  const row = { brand_id, name: f.name, color: f.color || null, description: f.description || null, image_path: await reviewPhoto(x) };
   if (table === "decks") { row.size = f.size || null; row.molds = f.mold ? f.mold.split(",").map((m) => m.trim()).filter(Boolean) : []; row.shape = f.shape || null; row.attributes = { source: "Museum submission", submitted_by: r.profiles?.username || null }; }
-  if (table === "trucks" || table === "obstacles") row.size = f.size || null;
+  if (table === "trucks" || table === "obstacles" || table === "misc") row.size = f.size || null;
   if (table === "obstacles" || table === "misc") row.material = f.material || null;
   const yr = parseInt(String(f.year || "").slice(0, 4), 10);
   const ym = String(f.year || "").match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);   // 2022-09 or 2022-09-06 keeps the month (or day)
@@ -1391,6 +1418,7 @@ async function reviewAct(card, ok) {
   card.querySelectorAll("button").forEach((b) => (b.disabled = true));
   let step = "starting";
   try {
+    await rvSaving;
     if (x.kind === "item") {
       if (ok) {
         const image_path = await publishPhoto(r.image_path);
@@ -1402,15 +1430,7 @@ async function reviewAct(card, ok) {
         if (r.image_path && !/^https?:/.test(r.image_path)) await sb.storage.from("uploads").remove([r.image_path]).catch(() => {});
       }
     } else if (ok) {
-      const table = r.section;
-      const made = await addSubmission(x, (t) => (step = t));
-      // straight into the editor for the new board, so the rest can be filled in
-      reviewItems[card.dataset.i] = null;
-      setReviewBadge(reviewItems.filter(Boolean).length);
-      tab = table; editing = made; photo = null; photo2 = null; drop2 = false; fromReview = true;
-      document.querySelectorAll(".ad-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === table));
-      renderForm();
-      return setStatus("Added to the museum. Fill in the rest and press Save changes.");
+      await addSubmission(x, (t) => (step = t));
     } else {
       const { error } = await sb.from("submissions").update({ status: "rejected" }).eq("id", r.id);
       if (error) throw error;
@@ -1425,7 +1445,7 @@ async function reviewAct(card, ok) {
     const left = reviewItems.filter(Boolean).length;
     setReviewBadge(left);
     $(".me-count").textContent = `${left} waiting for review`;
-    setStatus(ok ? (x.kind === "sub" ? "Added to the museum. Find it in the editor to fill in more details." : "Approved. It's visible now.") : "Rejected.");
+    setStatus(ok ? (x.kind === "sub" ? "Added to the museum." : "Approved. It's visible now.") : "Rejected.");
   } catch (err) {
     card.querySelectorAll("button").forEach((b) => (b.disabled = false));
     setStatus(`Couldn't do that (while ${step}): ` + friendly(err), true);
