@@ -241,7 +241,9 @@ function normalizeSquare(img) {
     for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return;
     const bw = (x1 - x0 + 1) / n, bh = (y1 - y0 + 1) / n;
-    const k = 0.78 / Math.max(bw, bh);
+    // Misc: figures on wide boards would shrink to fit their width, so let them use more of the width and match by height
+    const misc = SECTIONS[img.closest(".grid")?.dataset.s]?.type === "misc";
+    const k = misc ? Math.min(0.78 / bh, 0.98 / bw) : 0.78 / Math.max(bw, bh);
     const tx = (0.5 - (x0 + x1 + 1) / 2 / n) * 100, ty = (0.5 - (y0 + y1 + 1) / 2 / n) * 100;
     img.style.transform = `scale(${k.toFixed(3)}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`;
   } catch (e) { /* tainted canvas: leave the CSS default */ }
