@@ -217,7 +217,7 @@ async function loadAll() {
 function fitItem(item) {
   const img = item.querySelector("img");
   if (!img || !img.naturalHeight) return;
-  if (img.dataset.gifFit) { item.classList.remove("wide"); item.style.gridColumn = ""; return; }   // a GIF keeps one cell like every other deck
+  if (img.dataset.gifFit || item.parentElement.classList.contains("grid-misc")) { item.classList.remove("wide"); item.style.gridColumn = ""; return; }   // a GIF, and every Misc photo, keeps one square cell   // a GIF keeps one cell like every other deck
   const grid = item.parentElement, cs = getComputedStyle(grid);
   const tracks = cs.gridTemplateColumns.split(" ").map(parseFloat);
   const cols = tracks.length, cell = tracks[0];
@@ -241,9 +241,15 @@ function normalizeSquare(img) {
     for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return;
     const bw = (x1 - x0 + 1) / n, bh = (y1 - y0 + 1) / n;
-    // Misc: figures on wide boards would shrink to fit their width, so let them use more of the width and match by height
-    const misc = SECTIONS[img.closest(".grid")?.dataset.s]?.type === "misc";
-    const k = misc ? Math.min(0.78 / bh, 0.98 / bw) : 0.78 / Math.max(bw, bh);
+    if (img.closest(".grid-misc")) {
+      // Misc: every photo sits in the same square cell. Size the object by its height (what's too wide is cropped by the cell).
+      const a = img.naturalWidth / img.naturalHeight, dw = a >= 1 ? 1 : a, dh = a >= 1 ? 1 / a : 1;
+      const sw = bw * dw, sh = bh * dh, k = Math.min(0.8 / sh, 1 / sw);
+      const cx = 0.5 + ((x0 + x1 + 1) / 2 / n - 0.5) * dw, cy = 0.5 + ((y0 + y1 + 1) / 2 / n - 0.5) * dh;
+      img.style.transform = `scale(${k.toFixed(3)}) translate(${((0.5 - cx) * 100).toFixed(2)}%, ${((0.5 - cy) * 100).toFixed(2)}%)`;
+      return;
+    }
+    const k = 0.78 / Math.max(bw, bh);
     const tx = (0.5 - (x0 + x1 + 1) / 2 / n) * 100, ty = (0.5 - (y0 + y1 + 1) / 2 / n) * 100;
     img.style.transform = `scale(${k.toFixed(3)}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`;
   } catch (e) { /* tainted canvas: leave the CSS default */ }
@@ -413,7 +419,7 @@ function renderGrid() {
     if (!rows.length) return "";
     return `<section class="grid-section">
       <h2>${esc(s.title)}</h2>
-      <div class="grid${s.square ? " square" : ""}" data-s="${si}">
+      <div class="grid${s.square ? " square" : ""}${s.type === "misc" ? " grid-misc" : ""}" data-s="${si}">
         ${rows.map((r) => `<div class="item link" data-i="${s.rows.indexOf(r)}"><img src="${esc(photoFor(s, r))}" alt="${esc(r.name)}" loading="lazy"${s.square ? ' crossorigin="anonymous"' : ""} onload="markWide(this)"></div>`).join("")}
         <div class="bar"></div>
       </div>
