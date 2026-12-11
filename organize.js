@@ -18,6 +18,7 @@ const COLS = ["section", "name", "details", "image_path", "source_path", "image_
 
 let uid = null, items = new Map(), links = new Map(), museum = {}, urls = new Map();
 const history = [];
+let asList = (() => { try { return localStorage.getItem("organize-view") === "list"; } catch { return false; } })();
 let selecting = false, picked = new Set(), openId = null, busy = Promise.resolve(), lastSection = "decks";
 
 /* ---------- loading ---------- */
@@ -43,7 +44,7 @@ async function loadMuseum() {
   const want = {};
   links.forEach((list) => list.forEach((l) => { if (!museum[l.museum_type + ":" + l.museum_id]) (want[l.museum_type] ||= new Set()).add(l.museum_id); }));
   await Promise.all(Object.entries(want).map(async ([t, ids]) => {
-    const { data } = await sb.from(t).select("id,name,image_path").in("id", [...ids]);
+    const { data } = await sb.from(t).select("id,name,image_path,image_path_2").in("id", [...ids]);
     (data || []).forEach((r) => (museum[t + ":" + r.id] = r));
   }));
 }
@@ -129,49 +130,75 @@ function partOf(setup, kind) {   // what a setup has in one of its three places
   if (!name && !link) return null;
   return { name: name || m?.name || "", link, stash, photo: src(stash?.image_path) || m?.image_path || "" };
 }
-function card(i) {
-  const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
-  const photo = src(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
-  const parts = i.section === "setups" ? `<div class="o-parts">${Object.entries(PARTS).map(([k, label]) => {
+function partTiles(i) {   // a setup's deck, trucks and wheels, shown in its side panel and dragged from there
+  return `<div class="o-parts">${Object.entries(PARTS).map(([k, label]) => {
     const p = partOf(i, k);
     return p ? `<div class="o-part" data-part="${k}" data-id="${i.id}" title="${label}: ${esc(p.name)}">${p.photo ? `<img src="${esc(p.photo)}" alt="${label}" draggable="false">` : `<span>${label}</span>`}</div>`
       : `<div class="o-part vacant" data-slot="${k}" data-id="${i.id}" title="Drag ${label.toLowerCase()} here"><span>${label}</span></div>`;
-  }).join("")}</div>` : "";
-  return `<article class="o-card${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}" data-id="${i.id}">
+  }).join("")}</div><p class="o-tip">Drag a part onto another setup, or into a section.</p>`;
+}
+function card(i) {
+  const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
+  const photo = src(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
+  return `<article class="o-card${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${i.details?.hidden ? " is-hidden" : ""}" data-id="${i.id}">
     <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" draggable="false">` : `<span>Drop a photo</span>`}${i.image_path_2 ? `<em class="o-two">2</em>` : ""}</div>
     <p class="o-name">${esc(i.name)}</p>
-    ${i.details?.photo_stale ? `<p class="o-flag">Photo out of date</p>` : ""}${i.status === "pending" ? `<p class="o-flag">Waiting for review</p>` : ""}
-    ${parts}
+    ${i.details?.hidden ? `<p class="o-flag">Hidden</p>` : ""}${i.details?.photo_stale ? `<p class="o-flag">Photo out of date</p>` : ""}${i.status === "pending" ? `<p class="o-flag">Waiting for review</p>` : ""}
   </article>`;
 }
+const fieldValue = (i, k) => (k === "name" ? i.name : i.details?.[k] ?? (k === "maker" ? i.details?.brand : "")) || "";
+function row(i) {   // list view: type in the boxes, drag by the dots or the picture
+  const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
+  const own = (p) => (p ? src(p) : ""), photo = own(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
+  const two = own(i.image_path_2) || (!i.image_path && i.section !== "setups" && m?.image_path_2) || "";
+  return `<article class="o-card o-row${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${i.details?.hidden ? " is-hidden" : ""}" data-id="${i.id}">
+    <span class="o-grip" aria-hidden="true">⠿</span>
+    <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" draggable="false">` : `<span>+</span>`}</div>
+    <div class="o-pic">${two ? `<img src="${esc(two)}" alt="" draggable="false">` : ""}</div>
+    ${SECTIONS[i.section].fields.map(([k, label]) => `<input data-field="${k}" value="${esc(fieldValue(i, k))}" placeholder="${label}" aria-label="${label}" autocomplete="off">`).join("")}
+    ${i.section === "setups" ? partRow(i) : ""}
+    <button type="button" data-act="more">More</button><button type="button" data-act="hide-one">${i.details?.hidden ? "Show" : "Hide"}</button>
+  </article>`;
+}
+function group(s) {
+  const all = inSection(s), empty = `<p class="o-empty">Drop something here</p>`;
+  if (!asList) return `<div class="o-grid ${s}">${all.map(card).join("") || empty}</div>`;
+  return `<div class="o-listwrap"><div class="o-list ${s}">${all.length ? `<div class="o-listhead"><span></span><span></span><span></span>${SECTIONS[s].fields.map((f) => `<span>${f[1]}</span>`).join("")}${s === "setups" ? "<span>Drag a part</span>" : ""}<span></span><span></span></div>` + all.map(row).join("") : empty}</div></div>`;
+}
 function render() {
-  const y = scrollY;
+  const y = scrollY, at = document.activeElement, focus = at?.dataset?.field && at.closest(".o-row") ? [at.closest(".o-row").dataset.id, at.dataset.field] : null;
   app.innerHTML = `<div class="o-bar">
       <label class="o-btn dark">Add photos<input type="file" accept="image/*" multiple hidden id="o-files"></label>
-      <button type="button" class="o-btn" data-act="select">${selecting ? "Done selecting" : "Select"}</button>
       <button type="button" class="o-btn" data-act="undo" ${history.length ? "" : "disabled"}>Undo</button>
+      <span class="o-views"><button type="button" data-act="view-images" class="${asList ? "" : "on"}">Images</button> / <button type="button" data-act="view-list" class="${asList ? "on" : ""}">List</button></span>
       <span class="o-hint">Drop or paste photos anywhere. Drag to rearrange. On a phone, press and hold first.</span>
     </div>
     ${Object.entries(SECTIONS).map(([s, sec]) => `<section class="o-sec" data-section="${s}">
       <h2>${sec.title} <small>${inSection(s).length}</small></h2>
-      <div class="o-grid ${s}">${inSection(s).map(card).join("") || `<p class="o-empty">Drop something here</p>`}</div>
+      ${group(s)}
     </section>`).join("")}
-    ${selecting ? `<div class="o-selbar"><span>${picked.size} selected</span>
-      <select id="o-field" aria-label="What to change"><option value="maker">Maker</option><option value="mold">Mold</option><option value="size">Size</option><option value="color">Color</option><option value="material">Material</option><option value="duro">Duro</option></select>
-      <input id="o-value" placeholder="New value">
-      <button type="button" class="o-btn" data-act="apply">Set for all</button>
-      <button type="button" class="o-btn" data-act="delete-picked">Remove</button></div>` : ""}
     ${openId && items.has(openId) ? panel(items.get(openId)) : ""}`;
   document.body.classList.toggle("selecting", selecting);
   scrollTo(0, y);
+  if (focus) app.querySelector(`.o-row[data-id="${focus[0]}"] [data-field="${focus[1]}"]`)?.focus({ preventScroll: true });
+}
+function partRow(i) { return partTiles(i).split('<p class="o-tip">')[0]; }
+function photos(i) {   // both photos; an item without its own shows the museum's
+  const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
+  const own = i.image_path || i.image_path_2;
+  const list = own ? [[i.image_path, "nophoto"], [i.image_path_2, "nophoto2"]] : i.section !== "setups" && m ? [[m.image_path], [m.image_path_2]] : [];
+  const figs = list.filter(([p]) => p).map(([p, act]) => `<figure><img src="${esc(src(p))}" alt="">${act ? `<button type="button" data-act="${act}">Remove</button>` : ""}</figure>`).join("");
+  return figs ? `<div class="o-panel-photos">${figs}</div>` : "";
 }
 function panel(i) {
   const val = (k) => (k === "name" ? i.name : i.details?.[k] ?? (k === "maker" ? i.details?.brand : "")) || "";
   return `<aside class="o-panel"><p class="o-panel-head"><b>${SECTIONS[i.section].title.replace(/s$/, "")}</b><button type="button" data-act="close">Close</button></p>
+    ${photos(i)}
+    ${i.section === "setups" ? partTiles(i) : ""}
     ${SECTIONS[i.section].fields.map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}"></label>`).join("")}
-    <div class="o-panel-photos">${i.image_path ? `<figure><img src="${esc(src(i.image_path))}" alt=""><button type="button" data-act="nophoto">Remove</button></figure>` : ""}${i.image_path_2 ? `<figure><img src="${esc(src(i.image_path_2))}" alt=""><button type="button" data-act="nophoto2">Remove</button></figure>` : ""}</div>
     ${i.image_path && i.image_path_2 ? `<button type="button" class="o-btn" data-act="swapphoto">Swap the two photos</button>` : ""}
     <label class="o-btn">${i.image_path ? "Add or replace photo 2" : "Add photo"}<input type="file" accept="image/*" hidden id="o-one"></label>
+    <button type="button" class="o-btn" data-act="hide">${i.details?.hidden ? "Show on my page" : "Hide from my page"}</button>
     <button type="button" class="o-btn" data-act="delete">Remove from collection</button></aside>`;
 }
 
@@ -230,6 +257,12 @@ function putOn(itemId, setupId) {   // a loose deck, trucks or wheels goes onto 
 }
 const remove = (ids) => { if (ids.length && confirm(`Remove ${ids.length === 1 ? "this item" : ids.length + " items"} from your collection?`)) { picked.clear(); openId = null; commit("Removed", ids.map((id) => [id, null])); } };
 
+function hide(ids) {   // stays in the collection, just not on the public page; all hidden already = show them again
+  if (!ids.length) return;
+  const to = !ids.every((id) => items.get(id).details?.hidden);
+  commit(`${to ? "Hidden" : "Showing"}${ids.length > 1 ? " " + ids.length : ""}`, ids.map((id) => edit(id, (r) => setDetail(r, "hidden", to || null))));
+}
+
 /* ---------- photos ---------- */
 async function upload(file, section) {
   const p = await window.momsPreparePhoto(file, section), id = crypto.randomUUID();
@@ -266,7 +299,7 @@ async function addPhotos(files, section, ontoId) {
 /* ---------- dragging (mouse and finger) ---------- */
 let drag = null, suppressClick = false;
 document.addEventListener("pointerdown", (e) => {
-  if (e.button || e.target.closest("button, input, select, label, a, .o-panel, .o-selbar")) return;
+  if (e.button || e.target.closest("button, input, select, label, a, .o-selbar") || (e.target.closest(".o-panel") && !e.target.closest(".o-part"))) return;
   const el = e.target.closest(".o-part:not(.vacant), .o-card");
   if (!el) return;
   const d = (drag = { el, part: el.dataset.part || null, id: el.dataset.id, x: e.clientX, y: e.clientY, live: false, pointer: e.pointerType, ghost: null });
@@ -276,6 +309,7 @@ function start(x, y) {
   drag.live = true;
   const r = drag.el.getBoundingClientRect(), g = drag.el.cloneNode(true);
   g.className += " o-ghost"; g.style.width = Math.min(r.width, 180) + "px";
+  if (drag.part) document.body.classList.add("moving-part");   // the panel gets out of the way
   const n = !drag.part && picked.has(drag.id) ? picked.size : 1;
   if (n > 1) g.insertAdjacentHTML("beforeend", `<em class="o-count">${n}</em>`);
   document.body.append(g); drag.ghost = g; drag.el.classList.add("lifting");
@@ -292,7 +326,7 @@ function whereWouldItGo(x, y) {   // what letting go here would do: { el, run }
   const sec = t.sec?.dataset.section;
   if (drag.part) {
     const other = t.card?.dataset.id;
-    if (other && items.get(other).section === "setups") return other === drag.id ? null : { el: t.card.querySelector(`[data-slot="${drag.part}"], [data-part="${drag.part}"]`), run: () => swapParts(drag.id, other, drag.part) };
+    if (other && items.get(other).section === "setups") return other === drag.id ? null : { el: t.card, run: () => swapParts(drag.id, other, drag.part) };
     if (sec && sec !== "setups") return { el: t.sec, run: () => takeOff(drag.id, drag.part, drag.part) };   // anywhere outside Setups: it goes to its own section
     return null;
   }
@@ -300,7 +334,7 @@ function whereWouldItGo(x, y) {   // what letting go here would do: { el, run }
   if (t.card && t.card.dataset.id !== drag.id) {
     const over = items.get(t.card.dataset.id);
     if (over.section === "setups" && PARTS[me.section] && ids.length === 1) return { el: t.card, run: () => putOn(me.id, over.id) };
-    const r = t.card.getBoundingClientRect(), after = x > r.left + r.width / 2;
+    const r = t.card.getBoundingClientRect(), after = asList ? y > r.top + r.height / 2 : x > r.left + r.width / 2;
     const list = inSection(over.section).map((i) => i.id).filter((id) => !ids.includes(id));
     const before = after ? list[list.indexOf(over.id) + 1] : over.id;
     return ids.includes(over.id) ? null : { el: t.card, side: after ? "after" : "before", run: () => reorder(ids, over.section, before) };
@@ -341,7 +375,7 @@ function end(e) {
   clearTimeout(d.hold);
   if (d.live) {
     const w = e.type === "pointerup" ? whereWouldItGo(e.clientX, e.clientY) : null;
-    d.ghost.remove(); d.el.classList.remove("lifting"); clearMarks();
+    d.ghost.remove(); d.el.classList.remove("lifting"); document.body.classList.remove("moving-part"); clearMarks();
     suppressClick = true; setTimeout(() => (suppressClick = false), 50);
     drag = d; w?.run();
   }
@@ -350,7 +384,7 @@ function end(e) {
 document.addEventListener("pointerup", end);
 document.addEventListener("pointercancel", end);
 document.addEventListener("touchmove", (e) => { if (drag?.live) e.preventDefault(); }, { passive: false });
-document.addEventListener("contextmenu", (e) => { if (e.target.closest(".o-card")) e.preventDefault(); });
+document.addEventListener("contextmenu", (e) => { if (e.target.closest(".o-card, .o-part")) e.preventDefault(); });
 
 /* photo files dragged in from the computer, or pasted */
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
@@ -374,22 +408,17 @@ document.addEventListener("click", (e) => {
   if (suppressClick) { e.preventDefault(); return; }
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "undo") return undo();
-  if (act === "select") { selecting = !selecting; picked.clear(); openId = null; return render(); }
+  if (act === "view-list" || act === "view-images") { asList = act === "view-list"; try { localStorage.setItem("organize-view", asList ? "list" : "images"); } catch {} return render(); }
+  if (act === "more") { openId = e.target.closest(".o-card").dataset.id; return render(); }
+  if (act === "hide-one") return hide([e.target.closest(".o-card").dataset.id]);
   if (act === "close") { openId = null; return render(); }
   if (act === "delete") return remove([openId]);
-  if (act === "delete-picked") return remove([...picked]);
+  if (act === "hide") return hide([openId]);
   if (act === "nophoto") return commit("Removed the photo", [edit(openId, (r) => { r.image_path = r.image_path_2; r.source_path = r.source_path_2; r.image_path_2 = r.source_path_2 = null; })]);
   if (act === "nophoto2") return commit("Removed the second photo", [edit(openId, (r) => { r.image_path_2 = r.source_path_2 = null; })]);
   if (act === "swapphoto") return commit("Swapped the photos", [edit(openId, (r) => { [r.image_path, r.image_path_2] = [r.image_path_2, r.image_path]; [r.source_path, r.source_path_2] = [r.source_path_2, r.source_path]; })]);
-  if (act === "apply") {
-    const k = document.getElementById("o-field").value, v = document.getElementById("o-value").value.trim();
-    const ids = [...picked].filter((id) => SECTIONS[items.get(id).section].fields.some(([f]) => f === k));
-    if (!ids.length) return say("None of the selected items have a " + k + ".");
-    if (!v) return say("Type the new value first.");
-    return commit(`Set ${k} on ${ids.length}`, ids.map((id) => edit(id, (r) => setDetail(r, k, v))));
-  }
   const c = e.target.closest(".o-card");
-  if (!c) return;
+  if (!c || (!selecting && (e.target.closest("input, button, label") || (asList && !e.target.closest(".o-pic"))))) return;
   const id = c.dataset.id;
   if (selecting) picked.has(id) ? picked.delete(id) : picked.add(id); else openId = id;
   render();
@@ -398,11 +427,11 @@ document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "o-files") return addPhotos(t.files, lastSection);
   if (t.id === "o-one") return addPhotos(t.files, items.get(openId).section, openId);
-  const k = t.dataset.field;
-  if (!k || !items.has(openId)) return;
+  const k = t.dataset.field, id = t.closest(".o-row")?.dataset.id || openId;
+  if (!k || !items.has(id)) return;
   const v = t.value.trim();
   if (k === "name" && !v) return render();
-  commit("Saved", [edit(openId, (r) => { if (k === "name") r.name = v.slice(0, 120); else setDetail(r, k, v); })]);
+  commit("Saved", [edit(id, (r) => { if (k === "name") r.name = v.slice(0, 120); else setDetail(r, k, v); })]);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.dataset?.field) e.target.blur();

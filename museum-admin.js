@@ -106,23 +106,24 @@ function renderListNow() {
       ${tab === "brands" ? "" : `<select id="brand-filter" aria-label="Filter by brand"><option value="">All brands</option>${brands.map((b) => `<option value="${b.id}" ${String(b.id) === String(list.brand) ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select>`}
       <select id="sort-by" aria-label="Sort"><option value="release" ${list.sort === "release" ? "selected" : ""}>${tab === "brands" ? "A to Z" : "By release date"}</option><option value="added" ${list.sort === "added" ? "selected" : ""}>Recently added</option></select>
       ${tab === "brands" ? "" : `<button class="ad-btn${selMode ? " ad-btn-dark" : ""}" data-act="sel-toggle">${selMode ? "Done selecting" : "Select"}</button>`}
+      ${tab === "misc" ? `<button class="ad-btn" data-act="fit-misc" title="Make every misc photo the same size as the FBcon tee (same area as the FBcon tee). Photos already that size are left alone.">Same size for all</button>` : ""}
       <button class="ad-btn ad-btn-dark" data-act="new">+ Add ${t.one}</button>
     </div>
     <p class="me-count">${list.total} ${list.total === 1 ? t.one : tab}${`<span class="me-views"><button class="ad-link${view === "list" ? " on" : ""}" data-act="view-list">List</button> / <button class="ad-link${view === "images" ? " on" : ""}" data-act="view-images">Images</button></span>`}</p>
     ${view === "images" ? `<div class="me-grid">
-      ${list.rows.map((r, i) => `<div class="me-card${sel.has(r.id) ? " picked" : ""}" data-i="${i}">
+      ${list.rows.map((r, i) => `<div class="me-card${sel.has(r.id) ? " picked" : ""}${r.hidden ? " is-hidden" : ""}" data-i="${i}">
         <button class="me-card-img${r.image_path ? "" : " none"}" data-act="open" title="Open ${esc(r.name)}">${r.image_path ? `<img src="${esc(r.image_path)}" alt="${esc(r.name)}" loading="lazy">` : `<span>No photo yet</span>`}</button>
         <span class="me-card-name">${esc(momsDeckName(r))}</span>
         ${r.image_path ? `<button class="ad-btn me-card-rot" data-act="rotate-card">Rotate 180°</button>` : `<button class="ad-btn me-card-rot" data-act="open">Add photo</button>`}
       </div>`).join("") || `<p class="me-empty">Nothing here.</p>`}
-    </div>` : `<div class="me-list">
+    </div>` : tab !== "brands" ? quickList() : `<div class="me-list">
       ${list.rows.map((r, i) => `<button class="me-item${sel.has(r.id) ? " picked" : ""}" data-i="${i}">
         ${`<span class="me-thumb">${r.image_path ? `<img src="${esc(r.image_path)}" alt="" loading="lazy">` : ""}</span>`}
         <span class="me-name">${esc(momsDeckName(r))}${r.color ? ` <em>${esc(r.color)}</em>` : ""}</span>
         <span class="me-meta">${esc(tab === "brands" ? r.made_in : [r.brands?.name, year(r), !r.image_path && "no photo: not on the site yet"].filter(Boolean).join(" · "))}</span>
       </button>`).join("") || `<p class="me-empty">Nothing here yet.</p>`}
     </div>`}
-    ${selMode && tab !== "brands" ? `<div class="me-selbar" id="me-selbar"><span id="me-selcount"></span> <button class="ad-btn" data-act="sel-all">Select all shown</button> <button class="ad-btn" data-act="sel-none">Clear</button> <select id="me-moveto" aria-label="Move to"><option value="">Move to…</option>${Object.keys(TYPES).filter((k) => k !== "brands" && k !== tab).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select> <button class="ad-btn" data-act="sel-move">Move</button> <button class="ad-btn me-danger" data-act="sel-delete">Delete</button></div>` : ""}
+    ${selMode && tab !== "brands" ? `<div class="me-selbar" id="me-selbar"><span id="me-selcount"></span> <button class="ad-btn" data-act="sel-all">Select all shown</button> <button class="ad-btn" data-act="sel-none">Clear</button> ${quickSetControls()} <select id="me-moveto" aria-label="Move to"><option value="">Move to…</option>${Object.keys(TYPES).filter((k) => k !== "brands" && k !== tab).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select> <button class="ad-btn" data-act="sel-move">Move</button> <button class="ad-btn me-danger" data-act="sel-delete">Delete</button></div>` : ""}
     ${list.rows.length < list.total ? `<button class="ad-btn" data-act="more">Show more</button> <button class="ad-btn" data-act="all">View all (${list.total - list.rows.length} more)</button>` : ""}`;
 
   paintSel();
@@ -216,6 +217,7 @@ function renderForm() {
       ${`<div class="me-photo">
         <div class="me-photo-box">${img ? `<img src="${esc(img)}" alt="">` : `<span>No photo yet</span>`}</div>
         <button class="ad-btn" data-act="photo">${img ? "Replace photo" : "Add photo"}</button>
+        ${img && tab !== "decks" && tab !== "brands" ? `<button class="ad-btn" data-act="fill" title="Trim the photo and scale it up to fill the frame (90%). Save afterwards to put it on the site.">Make bigger</button>` : ""}
         ${img ? `<button class="ad-btn" data-act="rotate" title="Turn the photo upside down">Rotate 180°</button>` : ""}
         ${r.id && r.image_path ? `<button class="ad-btn" data-act="dl-photo" title="Download the photo that is on the site now, to edit it and put it back with Replace photo">Download photo</button>` : ""}
         ${tab === "brands" ? "" : `        <div class="me-photo2">
@@ -481,7 +483,9 @@ function friendly(err) {
 // Transparent PNGs are kept as they are; a solid backdrop (white sheet, grey card) is removed.
 const PHOTO_SIZE = { decks: [529, 1200], trucks: [800, 800], wheels: [800, 800], obstacles: [800, 800], misc: [800, 800] };
 
-async function preparePhoto(file) {
+// Misc things are sized so they take up the same AREA as the FBcon tee (about 71% of the frame): a tall hoodie fills a bit more of the height than a wide tee, a tiny keychain is capped at 97%.
+function miscFill(w, h) { const r = Math.min(w, h) / Math.max(w, h); return Math.min(0.97, Math.sqrt(0.71 / r)); }
+async function preparePhoto(file, fillOverride) {
   const head = new TextDecoder("latin1").decode(await file.slice(0, 6).arrayBuffer());
   if (file.type === "image/gif" || /\.gif$/i.test(file.name) || head.startsWith("GIF8")) return { blob: file.type === "image/gif" ? file : new Blob([file], { type: "image/gif" }), ext: "gif", preview: URL.createObjectURL(file) };   // GIFs are kept as they are so they keep playing
   const bitmap = await createImageBitmap(file);
@@ -503,7 +507,8 @@ async function preparePhoto(file) {
   const [W, H] = PHOTO_SIZE[tab] || PHOTO_SIZE.decks;
   // Trucks and wheels keep breathing room (the longest side fills 68% of the square) so they sit at the size
   // in the design instead of being zoomed to the edges; decks fill their tall frame.
-  const fill = tab === "decks" ? 1 : 0.68;
+  // Misc (shirts, hoodies, bags) is wide and flat, so it fills 90% of the frame like the FBcon tee; trucks, wheels and the rest keep 68%.
+  const fill = fillOverride || (tab === "decks" ? 1 : tab === "misc" ? miscFill(box.w, box.h) : 0.68);
   const scale = Math.min(W / box.w, H / box.h) * fill;
   const dw = Math.round(box.w * scale), dh = Math.round(box.h * scale);
   const out = document.createElement("canvas");
@@ -628,6 +633,58 @@ async function downloadPhoto(url, suffix) {   // the photo as it is on the site 
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch { window.open(url, "_blank", "noopener"); }   // if the browser won't fetch it, open it so it can be saved from there
 }
+// Every misc photo gets the same size: longest side fills 90% of the frame. Ones already there are skipped; old files are kept.
+async function fitAllMisc() {
+  if (tab !== "misc") return;
+  const { data: rows, error } = await sb.from("misc").select("id,slug,image_path").not("image_path", "is", null).order("id");
+  if (error) return setStatus(friendly(error), true);
+  const todo = [];
+  setStatus(`Checking ${rows.length} photos…`);
+  for (const r of rows) {
+    if (/\.gif($|\?)/i.test(r.image_path)) continue;
+    try {
+      const blob = await (await fetch(r.image_path, { cache: "no-store" })).blob();
+      const bmp = await createImageBitmap(blob);
+      const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      if (!hasTransparentEdges(d, c.width, c.height)) continue;   // a photo with a backdrop: leave it, it needs a person to look at it
+      const b = visibleBox(d, c.width, c.height);
+      const fill = Math.max(b.w / c.width, b.h / c.height);
+      if (Math.abs(fill - miscFill(b.w, b.h)) > 0.02) todo.push({ r, blob });
+    } catch (e) { /* skip anything that will not load */ }
+  }
+  if (!todo.length) return setStatus("All misc photos are already the same size.");
+  if (!confirm(`${todo.length} misc ${todo.length === 1 ? "photo is" : "photos are"} not the standard size. Resize ${todo.length === 1 ? "it" : "them"} now? The old files are kept.`)) return setStatus("Nothing changed.");
+  let done = 0;
+  for (const { r, blob } of todo) {
+    setStatus(`Resizing ${++done} of ${todo.length}…`);
+    try {
+      const p = await preparePhoto(new File([blob], "photo.png", { type: blob.type || "image/png" }));
+      const path = `misc/${r.slug}-${Date.now().toString(36)}.${p.ext}`;
+      const up = await sb.storage.from(BUCKET).upload(path, p.blob, { contentType: p.blob.type, cacheControl: "31536000" });
+      if (up.error) throw up.error;
+      const url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      const { error: e2 } = await sb.from("misc").update({ image_path: url }).eq("id", r.id);
+      if (e2) throw e2;
+    } catch (e) { return setStatus(`Stopped at ${r.slug}: ${friendly(e)}`, true); }
+  }
+  setStatus(`Done: ${todo.length} resized. Refresh the museum to see them.`);
+}
+async function fillPhoto() {
+  const src = photo?.preview || editing?.image_path;
+  if (!src) return;
+  setStatus("Scaling up…");
+  try {
+    const blob = await (await fetch(src, { cache: "no-store" })).blob();
+    const p = await preparePhoto(new File([blob], "photo.png", { type: blob.type || "image/png" }));
+    if (photo?.preview) URL.revokeObjectURL(photo.preview);
+    photo = p;
+    app.querySelector(".me-photo-box").innerHTML = `<img src="${photo.preview}" alt="">`;
+    formDirty = true;
+    setStatus("Scaled up. Save to put it on the site.");
+  } catch (err) { setStatus("Couldn't scale that photo: " + err.message, true); }
+}
 async function rotatePhoto() {
   const src = photo?.preview || editing?.image_path;
   if (!src) return;
@@ -736,7 +793,7 @@ app.addEventListener("input", (e) => {
 });
 app.addEventListener("click", async (e) => {
   if (selMode && tab !== "brands" && !editing && !e.target.closest("#me-selbar, .me-toolbar, .me-views, [data-act='more'], [data-act='all']")) {   // quick select: a click ticks the entry instead of opening it
-    const c = e.target.closest(".me-item, .me-card");
+    const c = e.target.closest(".me-item, .me-card, .me-q");
     if (c) { e.preventDefault(); const id = list.rows[c.dataset.i]?.id; if (id != null) { sel.has(id) ? sel.delete(id) : sel.add(id); c.classList.toggle("picked", sel.has(id)); paintSel(); } return; }
   }
   {
@@ -789,6 +846,8 @@ app.addEventListener("click", async (e) => {
   if (act === "photo2") { target = 2; fileInput.value = ""; fileInput.click(); }
   if (act === "rm-photo2") { photo2 = null; drop2 = true; renderForm2(); }
   if (act === "rotate") rotatePhoto();
+  if (act === "fill") fillPhoto();
+  if (act === "fit-misc") fitAllMisc();
   if (act === "swap-photos") swapPhotos();
   if (act === "dl-photo") downloadPhoto(editing.image_path, "");
   if (act === "dl-photo2") downloadPhoto(editing.image_path_2, "-photo2");
@@ -896,13 +955,55 @@ document.addEventListener("click", async (e) => {
 // (a flag on the item); it stays in its owner's collection and on its own page. The usual edit tools stay where they were: "Edit" opens the owner's
 // collection page, where you can change or hide their entries and photos.
 let featRows = [];
+// Your own hand-uploaded setups and decks that have extra empty space around the board look small next to everyone else's. This crops that space and
+// puts the board in the standard 530x1200 frame (board ~96% tall). Only photos you uploaded yourself (no automatic re-cut involved), only your own account; old files are kept.
+async function fitMySetups() {
+  const { data: { session } } = await sb.auth.getSession();
+  const me = session?.user?.id; if (!me) return setStatus("Sign in first.", true);
+  const mine = featRows.filter((r) => r.user_id === me && ["setups", "decks"].includes(r.section) && r.image_path && !r.source_path && !/^https?:/.test(r.image_path) && !/\.gif$/i.test(r.image_path));
+  setStatus(`Checking ${mine.length} of your photos…`);
+  const todo = [];
+  for (const r of mine) {
+    try {
+      const blob = (await sb.storage.from("uploads").download(r.image_path)).data; if (!blob) continue;
+      const bm = await createImageBitmap(blob);
+      const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bm, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      if (!hasTransparentEdges(d, c.width, c.height)) continue;
+      const b = visibleBox(d, c.width, c.height);
+      if (b.h / c.height < 0.9) todo.push({ r, bm, b });
+    } catch (e) { /* skip */ }
+  }
+  if (!todo.length) return setStatus("None of your setups or decks need enlarging.");
+  if (!confirm(`${todo.length} of your own setups/decks sit small in their picture (${todo.map((t) => t.r.name).slice(0, 4).join(", ")}${todo.length > 4 ? ", …" : ""}). Enlarge them to match the others? Old files are kept.`)) return setStatus("Nothing changed.");
+  let done = 0;
+  for (const { r, bm, b } of todo) {
+    setStatus(`Enlarging ${++done} of ${todo.length}…`);
+    try {
+      const W = 530, H = 1200, k = Math.min((W * 0.96) / b.w, (H * 0.96) / b.h);
+      const out = document.createElement("canvas"); out.width = W; out.height = H;
+      const o = out.getContext("2d"); o.imageSmoothingQuality = "high";
+      o.drawImage(bm, b.x, b.y, b.w, b.h, (W - b.w * k) / 2, (H - b.h * k) / 2, b.w * k, b.h * k);
+      const blob = await new Promise((res) => out.toBlob(res, "image/png"));
+      const path = `${me}/${crypto.randomUUID()}.png`;
+      const up = await sb.storage.from("uploads").upload(path, blob, { contentType: "image/png", cacheControl: "3600" });
+      if (up.error) throw up.error;
+      const { data, error } = await sb.from("collection_items").update({ image_path: path }).eq("id", r.id).select("id");
+      if (error || !data?.length) { sb.storage.from("uploads").remove([path]).catch(() => {}); throw error || new Error("not saved"); }
+      r.image_path = path;
+    } catch (e) { return setStatus(`Stopped at ${r.name}: ${friendly(e)}`, true); }
+  }
+  setStatus(`Done: enlarged ${todo.length}. They show on the Featured page and your collection after a refresh.`);
+}
 async function renderFeatured() {
   app.innerHTML = `<p class="me-count">Loading…</p>`;
-  featRows = await allRows(() => sb.from("collection_items").select("id,section,name,details,profiles(username)").eq("status", "approved").order("id"));
+  featRows = await allRows(() => sb.from("collection_items").select("id,user_id,section,name,details,image_path,source_path,profiles(username)").eq("status", "approved").order("id"));
   app.innerHTML = `<p class="me-count" id="feat-count"></p>
     <div class="me-feat-bar"><input id="feat-q" type="search" placeholder="Search name or username" autocomplete="off">
       <select id="feat-sec"><option value="">All sections</option><option value="setups">Setups</option><option value="decks">Decks</option><option value="obstacles">Obstacles</option><option value="wheels">Wheels</option><option value="trucks">Trucks</option><option value="misc">Misc.</option></select>
-      <label><input id="feat-hid" type="checkbox"> Hidden only</label></div>
+      <label><input id="feat-hid" type="checkbox"> Hidden only</label>
+      <button class="ad-btn" data-act="feat-fit" title="Finds your own hand-uploaded setups and decks that sit small in their picture and enlarges them to match everyone else's. Only yours; nobody else's photos are touched.">Enlarge my small setups</button></div>
     <div id="feat-list" class="me-feat"></div>`;
   drawFeatured();
 }
@@ -910,11 +1011,31 @@ function drawFeatured() {
   const q = ($("#feat-q")?.value || "").trim().toLowerCase(), sec = $("#feat-sec")?.value || "", only = $("#feat-hid")?.checked;
   const list = $("#feat-list"); if (!list) return;
   const hid = featRows.filter((r) => r.details?.featured_hidden).length;
-  $("#feat-count").textContent = `${featRows.length} items on the Featured Setups page, ${hid} hidden.`;
+  $("#feat-count").textContent = `${featRows.length} items in collections, ${hid} hidden from the Featured page. (The Featured page shows setups, decks, obstacles and misc.; wheels and trucks are off for now.)`;
   const rows = featRows.filter((r) => (!sec || r.section === sec) && (!only || r.details?.featured_hidden) && (!q || (r.name || "").toLowerCase().includes(q) || (r.profiles?.username || "").toLowerCase().includes(q))).slice(0, 300);
   list.innerHTML = rows.map((r) => { const h = !!r.details?.featured_hidden, u = r.profiles?.username || "";
-    return `<div class="me-feat-row${h ? " is-hidden" : ""}" data-id="${esc(r.id)}"><span><b>${esc(r.name || "(no name)")}</b></span><span class="me-meta">${esc(r.section)} · ${esc(u)}</span>
-      <span class="me-feat-act"><a class="ad-btn" href="/u/${esc(u)}" target="_blank" rel="noopener">Edit ↗</a> <button class="ad-btn${h ? "" : " me-danger"}" data-act="feat-toggle">${h ? "Show" : "Hide"}</button></span></div>`; }).join("") || `<p class="me-empty">Nothing matches.</p>`;
+    return `<div class="me-feat-row${h ? " is-hidden" : ""}" data-id="${esc(r.id)}"><span class="me-feat-pic"><img alt="" data-pic="${esc(r.id)}"></span><span><b>${esc(r.name || "(no name)")}</b></span><span class="me-meta">${esc(r.section)} · ${esc(u)}</span>
+      <span class="me-feat-act"><button class="ad-btn" data-act="feat-photo">Photo</button> <a class="ad-btn" href="/u/${esc(u)}" target="_blank" rel="noopener">Edit ↗</a> <button class="ad-btn${h ? "" : " me-danger"}" data-act="feat-toggle">${h ? "Show" : "Hide"}</button></span></div>`; }).join("") || `<p class="me-empty">Nothing matches.</p>`;
+  fillFeatPics(rows);
+}
+// a small picture on each row: the one the pages show right now (the re-cut when it is the active one, otherwise the photo as saved)
+const featPic = {};
+async function fillFeatPics(rows) {
+  const cuts = await loadFeatCuts();
+  const need = [];
+  rows.forEach((r) => {
+    if (featPic[r.id]) return;
+    const rc = featRefined(r, cuts);
+    if (rc && featNow(r, rc) === "refined") featPic[r.id] = "/" + rc.file + "?c=1";
+    else if (/^https?:/.test(r.image_path || "")) featPic[r.id] = r.image_path;
+    else if (r.image_path) need.push(r);
+  });
+  for (let k = 0; k < need.length; k += 200) {
+    const part = need.slice(k, k + 200);
+    const { data } = await sb.storage.from("uploads").createSignedUrls(part.map((r) => r.image_path), 3600);
+    (data || []).forEach((u) => { const r = part.find((x) => x.image_path === u.path); if (r && u.signedUrl) featPic[r.id] = u.signedUrl; });
+  }
+  document.querySelectorAll("#feat-list img[data-pic]").forEach((im) => { const u = featPic[im.dataset.pic]; if (u && im.getAttribute("src") !== u) im.src = u; });
 }
 document.addEventListener("input", (e) => { if (tab === "featured" && ["feat-q"].includes(e.target.id)) drawFeatured(); });
 document.addEventListener("change", (e) => { if (tab === "featured" && ["feat-sec", "feat-hid"].includes(e.target.id)) drawFeatured(); });
@@ -931,6 +1052,85 @@ document.addEventListener("click", async (e) => {
   row.details = details;
   setStatus(details.featured_hidden ? "Hidden from Featured Setups." : "Showing on Featured Setups again.");
   drawFeatured();
+});
+
+
+/* ---- Photo tools for one item: see both cuts and pick one, download the original, replace the photo ---- */
+let featCuts = null;
+async function loadFeatCuts() { if (featCuts) return featCuts; try { const r = await fetch("/user-cuts/index.json", { cache: "no-cache" }); featCuts = r.ok ? await r.json() : {}; } catch { featCuts = {}; } return featCuts; }
+const signedUpload = async (p, opts) => (!p ? "" : /^https?:/.test(p) ? p : (await sb.storage.from("uploads").createSignedUrl(p, 3600, opts)).data?.signedUrl || "");
+const featRefined = (row, cuts) => { const rc = cuts[row.id]; return rc && rc.file && row.source_path && rc.src === row.source_path ? rc : null; };
+// which one the pages show: the stronger re-cut unless it failed its check or the first cut was chosen
+const featNow = (row, rc) => rc && row.details?.cut !== "quick" && (!rc.bad || row.details?.cut === "refined") ? "refined" : "quick";
+async function openFeatPhoto(row) {
+  const cuts = await loadFeatCuts();
+  document.getElementById("me-photo-modal")?.remove();
+  const box = document.createElement("div"); box.id = "me-photo-modal"; box.className = "me-modal";
+  const draw = async (note) => {
+    const rc = featRefined(row, cuts), now = featNow(row, rc), quick = await signedUpload(row.image_path);
+    const col = (key, title, url, sub) => `<div class="me-cut"><div class="me-cut-img">${url ? `<img src="${esc(url)}" alt="${esc(title)}">` : "<span>No image</span>"}</div><b>${title}</b><span class="me-meta">${esc(sub)}</span>
+      ${rc ? `<button class="ad-btn${now === key ? "" : " ad-btn-dark"}" data-cut="${key}"${now === key ? " disabled" : ""}>${now === key ? "Showing" : "Use this one"}</button>` : ""}</div>`;
+    box.innerHTML = `<div class="me-modal-panel" role="dialog" aria-label="Photo tools">
+      <p class="me-modal-head"><b>${esc(row.name || "(no name)")}</b> <span class="me-meta">${esc(row.section)} · ${esc(row.profiles?.username || "")}</span> <button class="ad-btn" data-close>Close</button></p>
+      <div class="me-cuts">${col("quick", rc ? "Quick cut" : "Photo", quick, rc ? "Made on upload, in the browser" : "The only version saved")}${rc ? col("refined", "Refined cut", "/" + rc.file + "?c=1", rc.bad ? "Failed the quality check, so it isn't shown unless you pick it" : "Stronger model" + (rc.q ? " · shape score " + rc.q : "")) : ""}</div>
+      <div class="me-modal-actions"><button class="ad-btn" data-dl>Download original photo</button>
+        <label class="ad-btn ad-btn-dark">Replace photo<input type="file" accept="image/*" hidden data-replace></label>
+        <label class="me-keep"><input type="checkbox" data-keep checked> Keep the image exactly as uploaded (no cut-out, trimming, resizing or filled-in holes)</label></div>
+      <p class="me-modal-msg" aria-live="polite">${esc(note || "")}</p></div>`;
+  };
+  const say = (t) => { const m = box.querySelector(".me-modal-msg"); if (m) m.textContent = t; };
+  const close = () => { box.remove(); document.removeEventListener("keydown", onKey); drawFeatured(); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  box.addEventListener("click", async (e) => {
+    if (e.target === box || e.target.closest("[data-close]")) return close();
+    const pick = e.target.closest("[data-cut]")?.dataset.cut;
+    if (pick) {
+      const details = { ...(row.details || {}), cut: pick };
+      const { error } = await sb.from("collection_items").update({ details }).eq("id", row.id);
+      if (error) return say("Couldn't save that: " + error.message);
+      row.details = details; await draw((pick === "quick" ? "Quick" : "Refined") + " cut is showing now."); return;
+    }
+    if (e.target.closest("[data-dl]")) {
+      const p = row.source_path || row.image_path; if (!p) return say("There's no photo saved for this item.");
+      const ext = (p.split(".").pop() || "jpg").toLowerCase(), nm = ((row.profiles?.username || "") + "-" + (row.name || "photo")).replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 80) + "." + ext;
+      const url = await signedUpload(p, { download: nm }); if (!url) return say("Couldn't get the original.");
+      const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.download = ""; document.body.appendChild(a); a.click(); a.remove();
+    }
+  });
+  box.addEventListener("change", async (e) => {
+    const file = e.target.matches("[data-replace]") && e.target.files[0]; if (!file) return;
+    try {
+      say("Uploading…");
+      const keep = box.querySelector("[data-keep]")?.checked;
+      let p;
+      if (keep) {   // your file goes in untouched: nothing is cut, trimmed, resized or filled in
+        const ext = { "image/png": "png", "image/webp": "webp", "image/jpeg": "jpg", "image/gif": "gif" }[file.type];
+        if (!ext) throw new Error("Keep-as-uploaded works with PNG, WebP, JPG or GIF files.");
+        if (file.size > 10 * 1024 * 1024) throw new Error("That file is over 10 MB. Make it smaller and try again.");
+        p = { blob: file, ext, type: file.type };
+      } else {
+        if (!window.momsPreparePhoto) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/photo.js"; s.onload = ok; s.onerror = () => no(new Error("couldn't load the photo tool")); document.head.appendChild(s); });
+        p = await window.momsPreparePhoto(file, row.section);
+      }
+      const { data: { session } } = await sb.auth.getSession();
+      const path = `${session.user.id}/${crypto.randomUUID()}.${p.ext}`;   // an admin's uploads go in the admin's own folder
+      const up = await sb.storage.from("uploads").upload(path, p.blob, { contentType: p.type, cacheControl: "3600" });
+      if (up.error) throw up.error;
+      // source_path is cleared on purpose: a photo you replace is final, so no automatic re-cut can replace it later. The old files are kept.
+      const { data, error } = await sb.from("collection_items").update({ image_path: path, source_path: null }).eq("id", row.id).select("id");
+      if (error || !data?.length) { sb.storage.from("uploads").remove([path]).catch(() => {}); throw error || new Error("not saved"); }
+      row.image_path = path; row.source_path = null;
+      await draw(keep ? "Photo replaced, exactly as you uploaded it. No automatic re-cut will change it." : "Photo replaced. It's final: no automatic re-cut will change it.");
+    } catch (err) { say("Couldn't replace the photo: " + (err.message || err)); }
+  });
+  await draw();
+  document.body.appendChild(box);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act='feat-photo']");
+  if (!b || tab !== "featured") return;
+  const row = featRows.find((r) => r.id === b.closest(".me-feat-row").dataset.id); if (row) openFeatPhoto(row).catch(fail("Couldn't open the photo tools"));
 });
 
 /* ---------- Molds: every mold name in use, to rename or merge ---------- */
@@ -1053,10 +1253,16 @@ function rvCards() {
   const per = {}; order.forEach(({ x }) => { per[rvWho(x)] = (per[rvWho(x)] || 0) + 1; });
   let last = null;
   return (order.map(({ x, i }) => {
-    const head = rvSort === "user" && rvWho(x) !== last ? `<h3 class="me-rv-user" data-user="${esc(rvWho(x))}"><button class="ad-btn me-fold" data-act="rv-fold" data-user="${esc(rvWho(x))}" title="Fold away / open up" aria-label="Fold away or open up ${esc(rvWho(x))}">▾</button> <button class="ad-btn" data-act="rv-user" data-user="${esc(rvWho(x))}">${esc(rvWho(x))} (${per[rvWho(x)]})</button></h3>` : "";
+    const head = rvSort === "user" && rvWho(x) !== last ? `<h3 class="me-rv-user" data-user="${esc(rvWho(x))}"><button class="ad-btn me-fold" data-act="rv-fold" data-user="${esc(rvWho(x))}" title="Fold away / open up" aria-label="Fold away or open up ${esc(rvWho(x))}">▾</button> <button class="ad-btn" data-act="rv-user" data-user="${esc(rvWho(x))}">${esc(rvWho(x))} (${per[rvWho(x)]})</button> ${rvUserButtons(rvWho(x))}</h3>` : "";
     last = rvWho(x);
     return head + rvCard(x, i);
   }).join("") || `<p class="me-empty">Nothing waiting.</p>`);
+}
+// "Approve all decks (3)" next to a person's name: one button per kind of thing they have waiting
+function rvUserButtons(user) {
+  const n = {};
+  reviewItems.forEach((x) => { if (x && rvWho(x) === user) n[x.r.section] = (n[x.r.section] || 0) + 1; });
+  return ["decks", "trucks", "wheels", "obstacles", "misc"].filter((k) => n[k]).map((k) => `<button class="ad-btn" data-act="rv-user-sec" data-user="${esc(user)}" data-section="${k}">Approve all ${k} (${n[k]})</button>`).join(" ");
 }
 function rvCard(x, i) {
 
@@ -1227,6 +1433,32 @@ async function reviewAct(card, ok) {
   }
 }
 // "Add all obstacles": every waiting submission in one section goes into the museum, one at a time. Details can be filled in later from the editor.
+// "Approve all decks" for one person: their waiting collection items go live and their waiting museum submissions are added to the museum, one at a time.
+async function approveUserSection(user, section) {
+  const todo = reviewItems.map((x, i) => ({ x, i })).filter(({ x }) => x && rvWho(x) === user && x.r.section === section);
+  if (!todo.length) return;
+  const nSub = todo.filter(({ x }) => x.kind === "sub").length, nItem = todo.length - nSub;
+  const what = [nItem ? `${nItem} collection ${nItem === 1 ? "item" : "items"} go live` : "", nSub ? `${nSub} museum ${nSub === 1 ? "submission is" : "submissions are"} added to the museum` : ""].filter(Boolean).join(" and ");
+  if (!confirm(`Approve all ${todo.length} ${section} from ${user}? ${what[0].toUpperCase() + what.slice(1)} just as they are.`)) return;
+  document.querySelectorAll(".me-bulk button, .me-rv button, .me-rv-user button").forEach((b) => (b.disabled = true));
+  let done = 0; const failed = [];
+  for (const { x, i } of todo) {
+    setStatus(`Approving ${user}'s ${section}… ${done + 1} of ${todo.length}`);
+    try {
+      if (x.kind === "sub") await addSubmission(x);
+      else {
+        const image_path = await publishPhoto(x.r.image_path);
+        const { data, error } = await sb.from("collection_items").update({ status: "approved", image_path }).eq("id", x.r.id).select("id");
+        if (error || !data.length) throw error || { message: "not allowed" };
+      }
+      done++;
+      reviewItems[i] = null;
+      document.querySelector(`.me-rv[data-i="${i}"]`)?.remove();
+    } catch (err) { failed.push(`${(x.kind === "sub" ? x.r.fields?.name : x.r.name) || "(no name)"}: ${friendly(err)}`); console.error("approve all failed", x.r.id, err); }
+  }
+  await renderReview();
+  setStatus(`Approved ${done} of ${todo.length} ${section} from ${user}.` + (failed.length ? ` Couldn't approve: ${failed.join("; ")}` : ""), !!failed.length);
+}
 async function addAllSubmissions(section, btn) {
   const todo = reviewItems.map((x, i) => ({ x, i })).filter(({ x }) => x && x.kind === "sub" && x.r.section === section);
   if (!todo.length || !confirm(`Add all ${todo.length} waiting ${section} to the museum? Each one goes live as it is.`)) return;
@@ -1255,6 +1487,8 @@ app.addEventListener("click", (e) => {
   if (a === "rv-foldall") { const fold = e.target.closest("[data-act]").dataset.fold === "1"; document.querySelectorAll(".me-rv-user").forEach((h) => (fold ? rvFolded.add(h.dataset.user) : rvFolded.delete(h.dataset.user))); applyReviewFilter(); return; }
   if (a === "rv-user") { const u = e.target.closest("[data-act]").dataset.user; rvUser = rvUser === u ? "" : u; if (rvUser) rvFolded.delete(rvUser); applyReviewFilter(); return; }
   if (a === "rv-filter") { rvFilter = e.target.closest("[data-act]").dataset.sec; applyReviewFilter(); return; }
+  if (a === "feat-fit") return fitMySetups().catch(fail("Couldn't enlarge them"));
+  if (a === "rv-user-sec") { const d = e.target.closest("[data-act]").dataset; return approveUserSection(d.user, d.section).catch(fail("Couldn't approve them all")); }
   if (a === "rv-all") return addAllSubmissions(e.target.closest("[data-act]").dataset.section).catch(fail("Couldn't add them all"));
   if (a === "rv-ok" || a === "rv-no") reviewAct(e.target.closest(".me-rv"), a === "rv-ok");
 });

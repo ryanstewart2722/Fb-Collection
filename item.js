@@ -109,7 +109,7 @@ async function load() {
   // everything is asked for at the same moment, so the photo, In Museum and More in Collection land together
   const linksP = sb.from("collection_item_links").select("museum_type,museum_id,link_status").eq("item_id", i.id).then((r) => r.data || []);
   const moreP = loadMore(i);
-  const siblingsP = sb.from("collection_items").select("id,position").eq("user_id", i.user_id).eq("section", i.section).eq("status", "approved").order("position", { ascending: true, nullsFirst: false }).limit(2000).then((r) => r.data || []);
+  const siblingsP = sb.from("collection_items").select("id,position").eq("user_id", i.user_id).eq("section", i.section).eq("status", "approved").is("details->>hidden", null).order("position", { ascending: true, nullsFirst: false }).limit(2000).then((r) => r.data || []);
   const [photo, photo2, links, more, sibs] = await Promise.all([cutsP.then(() => bigPhoto(i)), secondPhoto(i), linksP, moreP, siblingsP]);
   const museum = await loadMuseum(links);
 
@@ -196,7 +196,7 @@ const linksP2 = (itemId) => sb.from("collection_item_links").select("museum_type
 
 // other things in the same person's collection, a random handful
 async function loadMore(i) {
-  const { data } = await sb.from("collection_items").select("id,section,name,image_path,source_path,details").eq("user_id", i.user_id).eq("status", "approved").neq("id", i.id).not("image_path", "is", null).limit(300);
+  const { data } = await sb.from("collection_items").select("id,section,name,image_path,source_path,details").eq("user_id", i.user_id).eq("status", "approved").is("details->>hidden", null).neq("id", i.id).not("image_path", "is", null).limit(300);
   const rows = (data || []).slice();
   for (let k = rows.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [rows[k], rows[j]] = [rows[j], rows[k]]; }
   await cutsP;

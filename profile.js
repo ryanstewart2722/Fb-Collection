@@ -141,7 +141,7 @@ async function photoUrl(item) {
 
 function sections() {
   const by = {};
-  state.items.forEach((i) => { if (i.status !== "removed" || (state.staff && state.edit)) (by[i.section] ||= []).push(i); });   // hidden entries show only while an admin is editing
+  state.items.forEach((i) => { if ((i.status !== "removed" || (state.staff && state.edit)) && (!i.details?.hidden || (state.owner && state.edit))) (by[i.section] ||= []).push(i); });   // hidden entries show only while an admin is editing
   return (FEATURED ? ["setups", "decks", "trucks", "wheels", "obstacles", "misc"] : ORDER).filter((s) => by[s] || state.owner || FEATURED).map((s) => ({ id: s, title: SCHEMA[s].title, items: by[s] || [] }));
 }
 
@@ -349,7 +349,7 @@ async function loadLikes() {   // the collection items this person has liked (th
   try {
     const { data: lk } = await sb.from("item_likes").select("item_id,created_at").eq("user_id", state.profile.id).order("created_at", { ascending: false });
     if (!lk || !lk.length) return;
-    const { data: rows } = await sb.from("collection_items").select("*").in("id", lk.map((l) => l.item_id)).eq("status", "approved");
+    const { data: rows } = await sb.from("collection_items").select("*").in("id", lk.map((l) => l.item_id)).eq("status", "approved").is("details->>hidden", null);
     const out = rows || [];
     await Promise.all(out.map(async (i) => { i.url = await photoUrl(i); i.url2 = i.image_path_2 ? await photoUrl2(i) : ""; i.link = "/item.html?id=" + encodeURIComponent(i.id); i.at = (lk.find((l) => l.item_id === i.id) || {}).created_at || ""; }));
     out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -760,7 +760,7 @@ async function loadFeatured() {
     pages(() => fsb.from("collection_items").select("*, profiles!inner(username,display_name)").eq("status", "approved").order("created_at", { ascending: false }).order("id")),
     pages(() => fsb.from("item_likes").select("item_id").order("item_id")).catch(() => []),
   ]);
-  for (let n = rows.length - 1; n >= 0; n--) if (rows[n].details?.featured_hidden) rows.splice(n, 1);   // hidden from this page by the museum (Featured tab in the admin)
+  for (let n = rows.length - 1; n >= 0; n--) if (rows[n].details?.featured_hidden || rows[n].details?.hidden) rows.splice(n, 1);   // hidden from this page by the museum (Featured tab in the admin)
   const pick = (i) => {   // the photo exactly as the owner saved it: no automatic re-cut swapped in, and an uncut photo stays uncut
     const p = i.image_path;
     return !p ? {} : /^https?:/.test(p) ? { url: p } : { path: p };
@@ -804,7 +804,7 @@ async function load() {
   const staff = isAdmin && !self;
   const owner = self || staff;
   const { data: items } = await sb.from("collection_items").select("*").eq("user_id", profile.id).order("section").order("position").order("created_at");
-  const rows = (items || []).filter((i) => staff || i.status !== "removed");   // hidden entries show only to the museum's owner
+  const rows = (items || []).filter((i) => (staff || i.status !== "removed") && (owner || !i.details?.hidden));   // hidden entries show only to the museum's owner
   await loadRecuts();
   await Promise.all(rows.map(async (i) => { i.url = await photoUrl(i); i.url2 = i.image_path_2 ? await photoUrl2(i) : ""; }));
   state = { profile, items: rows, owner, staff, isAdmin, self, viewer: session?.user.id };
