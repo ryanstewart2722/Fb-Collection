@@ -62,48 +62,52 @@ const src = (p) => (!p ? "" : isUrl(p) ? p : urls.get(p) || "");
 /* ---------- one way to change things, so everything can be undone ---------- */
 // A change is a list of [id, itemAfter | null]; itemAfter = { row, links }.
 const snap = (id) => (items.has(id) ? structuredClone({ row: items.get(id), links: links.get(id) || [] }) : null);
-async function write(changes) {
-  const must = (r) => { if (r.error) throw new Error(r.error.message); return r; };
-  for (const [id, after] of [...changes].sort((a, b) => (a[1] ? 0 : 1) - (b[1] ? 0 : 1))) {   // additions and edits first, removals last
-    const had = items.get(id);
-    if (!after) {
-      if (!had) continue;
-      const r = must(await sb.from("collection_items").delete().eq("id", id).select("id"));
-      if (!r.data?.length) throw new Error("Not allowed to remove that.");
-      items.delete(id); links.delete(id); continue;
-    }
-    const fields = Object.fromEntries(COLS.map((k) => [k, after.row[k] ?? null]));
-    fields.details ||= {};
-    if (!had) {
-      const r = must(await sb.from("collection_items").insert({ id, ...fields }).select());
-      items.set(id, r.data[0]); links.set(id, []);
-    } else if (COLS.some((k) => JSON.stringify(had[k] ?? null) !== JSON.stringify(fields[k] ?? null))) {
-      const r = must(await sb.from("collection_items").update(fields).eq("id", id).select());
-      if (!r.data?.length) throw new Error("Not allowed to change that.");
-      items.set(id, r.data[0]);
-    }
-    // links: read them back first, because renaming an item makes the database drop its links
-    const now = must(await sb.from("collection_item_links").select("museum_type,museum_id").eq("item_id", id)).data || [];
-    const key = (l) => l.museum_type + ":" + l.museum_id;
-    const want = new Map((after.links || []).map((l) => [key(l), l])), have = new Set(now.map(key));
-    for (const l of now) if (!want.has(key(l))) must(await sb.from("collection_item_links").delete().eq("item_id", id).eq("museum_type", l.museum_type).eq("museum_id", l.museum_id));
-    const add = [...want.values()].filter((l) => !have.has(key(l)));
-    if (add.length) must(await sb.from("collection_item_links").insert(add.map((l) => ({ item_id: id, museum_type: l.museum_type, museum_id: l.museum_id, link_status: l.link_status || "pending" }))));
-    links.set(id, [...want.values()]);
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const must = (r) => { if (r.error) throw new Error(r.error.message); return r; };
+async function save(id, had, after) {   // put one item in the database; `had` is how it was before
+  if (!after) {
+    const r = must(await sb.from("collection_items").delete().eq("id", id).select("id"));
+    if (!r.data?.length) throw new Error("Not allowed to remove that.");
+    return;
   }
+  const fields = Object.fromEntries(COLS.map((k) => [k, after.row[k] ?? null]));
+  fields.details ||= {};
+  let r = null;
+  if (!had) r = must(await sb.from("collection_items").insert({ id, ...fields }).select());
+  else if (COLS.some((k) => !same(had.row[k], fields[k]))) {
+    r = must(await sb.from("collection_items").update(fields).eq("id", id).select());
+    if (!r.data?.length) throw new Error("Not allowed to change that.");
+  }
+  if (r && items.has(id)) items.set(id, { ...items.get(id), status: r.data[0].status, created_at: r.data[0].created_at });
+  // museum links only need looking at when they changed, or on a rename (the database drops them then)
+  if (had ? same(had.links, after.links) && had.row.name === fields.name : !after.links?.length) return;
+  const now = must(await sb.from("collection_item_links").select("museum_type,museum_id").eq("item_id", id)).data || [];
+  const key = (l) => l.museum_type + ":" + l.museum_id;
+  const want = new Map((after.links || []).map((l) => [key(l), l])), have = new Set(now.map(key));
+  for (const l of now) if (!want.has(key(l))) must(await sb.from("collection_item_links").delete().eq("item_id", id).eq("museum_type", l.museum_type).eq("museum_id", l.museum_id));
+  const add = [...want.values()].filter((l) => !have.has(key(l)));
+  if (add.length) must(await sb.from("collection_item_links").insert(add.map((l) => ({ item_id: id, museum_type: l.museum_type, museum_id: l.museum_id, link_status: l.link_status || "pending" }))));
 }
-function commit(label, changes, { remember = true } = {}) {
+async function write(changes, before) {   // many at once; removals last, so nothing is lost if something fails
+  const had = new Map(before);
+  await Promise.all(changes.filter(([, a]) => a).map(([id, a]) => save(id, had.get(id), a)));
+  await Promise.all(changes.filter(([id, a]) => !a && had.get(id)).map(([id]) => save(id, had.get(id), null)));
+}
+function commit(label, changes, { remember = true } = {}) {   // the screen changes at once; saving follows behind
   if (!changes.length) return busy;
+  const before = changes.map(([id]) => [id, snap(id)]);
+  for (const [id, after] of changes) {
+    if (after) { items.set(id, structuredClone({ ...(items.get(id) || {}), ...after.row })); links.set(id, structuredClone(after.links || [])); }
+    else { items.delete(id); links.delete(id); }
+  }
+  if (remember) history.push({ label, before });
+  render(); say(label, remember);
   return (busy = busy.then(async () => {
-    const before = changes.map(([id]) => [id, snap(id)]);
-    say(label + "…");
     try {
-      await write(changes);
-      if (remember) history.push({ label, before });
+      await write(changes, before);
       await Promise.all([loadMuseum(), signPhotos()]);
-      render(); say(label, remember);
     } catch (e) {
-      await refresh(); say("That didn't work: " + e.message);
+      history.length = 0; await refresh(); say("That didn't save: " + e.message);
     }
   }));
 }
@@ -141,7 +145,7 @@ function card(i) {
   const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
   const photo = src(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
   return `<article class="o-card${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${i.details?.hidden ? " is-hidden" : ""}" data-id="${i.id}">
-    <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" draggable="false">` : `<span>Drop a photo</span>`}${i.image_path_2 ? `<em class="o-two">2</em>` : ""}</div>
+    <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" decoding="sync" draggable="false">` : `<span>Drop a photo</span>`}${i.image_path_2 ? `<em class="o-two">2</em>` : ""}</div>
     <p class="o-name">${esc(i.name)}</p>
     ${i.details?.hidden ? `<p class="o-flag">Hidden</p>` : ""}${i.details?.photo_stale ? `<p class="o-flag">Photo out of date</p>` : ""}${i.status === "pending" ? `<p class="o-flag">Waiting for review</p>` : ""}
   </article>`;
@@ -153,8 +157,8 @@ function row(i) {   // list view: type in the boxes, drag by the dots or the pic
   const two = own(i.image_path_2) || (!i.image_path && i.section !== "setups" && m?.image_path_2) || "";
   return `<article class="o-card o-row${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${i.details?.hidden ? " is-hidden" : ""}" data-id="${i.id}">
     <span class="o-grip" aria-hidden="true">⠿</span>
-    <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" draggable="false">` : `<span>+</span>`}</div>
-    <div class="o-pic">${two ? `<img src="${esc(two)}" alt="" draggable="false">` : ""}</div>
+    <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" decoding="sync" draggable="false">` : `<span>+</span>`}</div>
+    <div class="o-pic">${two ? `<img src="${esc(two)}" alt="" decoding="sync" draggable="false">` : ""}</div>
     ${SECTIONS[i.section].fields.map(([k, label]) => `<input data-field="${k}" value="${esc(fieldValue(i, k))}" placeholder="${label}" aria-label="${label}" autocomplete="off">`).join("")}
     ${i.section === "setups" ? partRow(i) : ""}
     <button type="button" data-act="more">More</button><button type="button" data-act="hide-one">${i.details?.hidden ? "Show" : "Hide"}</button>
@@ -300,6 +304,7 @@ document.addEventListener("pointerdown", (e) => {
   if (e.button || e.target.closest("button, input, select, label, a, .o-selbar") || (e.target.closest(".o-panel") && !e.target.closest(".o-part"))) return;
   const el = e.target.closest(".o-part:not(.vacant), .o-card");
   if (!el) return;
+  if (e.pointerType === "mouse") e.preventDefault();   // no text selecting or native dragging
   const d = (drag = { el, part: el.dataset.part || null, id: el.dataset.id, x: e.clientX, y: e.clientY, live: false, pointer: e.pointerType, ghost: null });
   if (e.pointerType !== "mouse") d.hold = setTimeout(() => drag === d && start(d.x, d.y), 350);   // a finger holds first, so swiping still scrolls
 });
@@ -361,10 +366,11 @@ document.addEventListener("pointermove", (e) => {
   move(e.clientX, e.clientY);
   if (!edge) edge = requestAnimationFrame(scrollEdge);
 });
-function scrollEdge() {   // near the top or bottom of the screen the page scrolls along
+function scrollEdge() {   // near the top or bottom of the screen the page scrolls along, faster the closer you get
   edge = 0;
   if (!drag?.live) return;
-  const v = drag.y < 90 ? -12 : drag.y > innerHeight - 90 ? 12 : 0;
+  const top = (document.querySelector(".o-bar")?.getBoundingClientRect().bottom || 0) + 90, bottom = innerHeight - 120;
+  const v = drag.y < top ? -Math.min(36, 6 + (top - drag.y) / 4) : drag.y > bottom ? Math.min(36, 6 + (drag.y - bottom) / 4) : 0;
   if (v) { scrollBy(0, v); move(drag.x, drag.y); edge = requestAnimationFrame(scrollEdge); }
 }
 function end(e) {
@@ -380,6 +386,7 @@ function end(e) {
   drag = null;
 }
 document.addEventListener("pointerup", end);
+document.addEventListener("dragstart", (e) => e.preventDefault());   // stop the browser dragging the picture itself (Firefox)
 document.addEventListener("pointercancel", end);
 document.addEventListener("touchmove", (e) => { if (drag?.live) e.preventDefault(); }, { passive: false });
 document.addEventListener("contextmenu", (e) => { if (e.target.closest(".o-card, .o-part")) e.preventDefault(); });
