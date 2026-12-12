@@ -278,8 +278,9 @@ h2 {
      details are held at the bottom of the screen. Once the second photo has gone by, the details carry on scrolling
      from that same spot, so nothing jumps. site.js sets --pin-hide so only the name and Add to Favorites show while held. */
   .board-img:has(img.second) { gap: 40px; padding-bottom: 12px; }
-  .board:has(img.second) .board-info { position: sticky; top: auto; bottom: calc(-1 * var(--pin-hide, 0px)); align-self: auto; height: auto; z-index: 3; background: #fff; padding-top: 18px; }
-  .board:has(img.second) .board-info::before { content: ""; position: absolute; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); bottom: 100%; height: 36px; background: linear-gradient(rgba(255,255,255,0), #fff); pointer-events: none; }
+  .board.pin .board-img { min-height: var(--pin-img-h, 0px); box-sizing: border-box; }   /* one photo: centred in the space above the held name */
+  .board:has(img.second) .board-info, .board.pin .board-info { position: sticky; top: auto; bottom: calc(-1 * var(--pin-hide, 0px)); align-self: auto; height: auto; z-index: 3; background: #fff; padding-top: 18px; }
+  .board:has(img.second) .board-info::before, .board.pin .board-info::before { content: ""; position: absolute; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); bottom: 100%; height: 36px; background: linear-gradient(rgba(255,255,255,0), #fff); pointer-events: none; }
   .board-info { padding-top: 28px; }
   .board-info h1 { font-size: 30px; margin-bottom: 18px; }
   .board-specs { grid-template-columns: 1fr; font-size: 15px; gap: 10px; }
