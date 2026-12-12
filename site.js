@@ -277,3 +277,32 @@ window.momsKeepScroll = function (box, fn, anchor) {
   }
   addEventListener("scroll", save, { passive: true });
 })();
+
+// Board and collection item pages with two photos, on phones: the name and specs are held at the bottom of the screen
+// while the photos scroll by (see .board-info in style.css). This works out how much of the details to hide below
+// the screen edge while held, so only the name, the like button and the specs show. Kept up to date as the
+// details grow (In Use and More load a moment later) and when the phone turns.
+(function () {
+  var board = document.getElementById("board");
+  if (!board || !window.ResizeObserver) return;
+  var narrow = matchMedia("(max-width: 760px)"), info = null, ro = new ResizeObserver(fit);
+  function fit() {
+    if (!info || !info.isConnected) return;
+    if (!narrow.matches || !board.querySelector(".board-img img.second")) { board.style.removeProperty("--pin-hide"); return; }
+    var specs = info.querySelector(".board-specs");
+    var show = specs ? specs.getBoundingClientRect().bottom - info.getBoundingClientRect().top + 22 : 160;
+    show = Math.min(show, innerHeight * 0.42);
+    board.style.setProperty("--pin-hide", Math.max(0, info.offsetHeight - show) + "px");
+  }
+  function watch() {
+    var n = board.querySelector(".board-info");
+    if (n === info) return fit();
+    if (info) ro.unobserve(info);
+    info = n;
+    if (info) { ro.observe(info); fit(); }
+  }
+  new MutationObserver(watch).observe(board, { childList: true });
+  if (narrow.addEventListener) narrow.addEventListener("change", fit);
+  addEventListener("resize", fit);
+  watch();
+})();
