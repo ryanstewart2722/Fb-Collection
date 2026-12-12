@@ -12,6 +12,15 @@ const SECTIONS = {
   obstacles: { title: "Obstacles", fields: [["name", "Name"], ["maker", "Maker"], ["material", "Material"]] },
   misc:      { title: "Misc.",     fields: [["name", "Name"], ["maker", "Brand"], ["material", "Material"], ["year", "Year"]] },
 };
+// more details, all optional: shown in the side panel under the main boxes (not in the list, so it stays readable)
+const EXTRA = {
+  setups:    [["deck_size", "Deck size"], ["deck_mold", "Deck mold"], ["deck_shape", "Deck shape"], ["truck_maker", "Truck maker"], ["truck_size", "Truck size"], ["truck_color", "Truck color"], ["wheel_maker", "Wheel maker"], ["wheel_color", "Wheel color"], ["wheel_material", "Wheel material"], ["wheel_duro", "Wheel duro"], ["year", "Year"], ["notes", "Notes"]],
+  decks:     [["shape", "Shape"], ["graphic", "Graphic"], ["color", "Color"], ["year", "Year"], ["made_in", "Made in"], ["notes", "Notes"]],
+  trucks:    [["maker", "Maker"], ["year", "Year"], ["notes", "Notes"]],
+  wheels:    [["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
+  obstacles: [["color", "Color"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
+  misc:      [["color", "Color"], ["size", "Size"], ["notes", "Notes"]],
+};
 const PARTS = { decks: "Deck", trucks: "Trucks", wheels: "Wheels" };   // what a setup is made of
 const NO_DECK = "No deck";
 const COLS = ["section", "name", "details", "image_path", "source_path", "image_path_2", "source_path_2", "position"];
@@ -225,6 +234,7 @@ function panel(i) {
     ${photos(i)}
     ${i.section === "setups" ? partTiles(i) : ""}
     ${SECTIONS[i.section].fields.map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}"></label>`).join("")}
+    ${(EXTRA[i.section] || []).length ? `<p class="o-more-head">More details</p>` + EXTRA[i.section].map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}" autocomplete="off"></label>`).join("") : ""}
     ${i.image_path && i.image_path_2 ? `<button type="button" class="o-btn" data-act="swapphoto">Swap the two photos</button>` : ""}
     ${i.image_path ? `<label class="o-btn">Replace main picture<input type="file" accept="image/*" hidden id="o-main"></label>` : ""}
     <label class="o-btn">${i.image_path ? "Add or replace photo 2" : "Add photo"}<input type="file" accept="image/*" hidden id="o-one"></label>

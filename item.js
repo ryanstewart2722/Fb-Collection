@@ -73,8 +73,12 @@ const loggedParts = (i, current) => (LINKABLE[i.section] || []).filter((t) => {
 });
 
 // ---------- the details ----------
-const FIELD = { maker: "Manufacturer", mold: "Mold", size: "Size", color: "Color", material: "Material", duro: "Duro", year: "Year", trucks: "Trucks", wheels: "Wheels" };
-const ORDER = { setups: ["name*", "trucks", "wheels"], decks: ["maker", "mold", "size"], trucks: ["size", "color"], wheels: ["color", "material", "duro"], obstacles: ["maker", "material"], misc: ["maker", "material", "year"] };
+const FIELD = { maker: "Manufacturer", mold: "Mold", size: "Size", color: "Color", material: "Material", duro: "Duro", year: "Year", trucks: "Trucks", wheels: "Wheels",
+  shape: "Shape", graphic: "Graphic", made_in: "Made in", notes: "Notes", deck_size: "Deck size", deck_mold: "Deck mold", deck_shape: "Deck shape",
+  truck_maker: "Truck maker", truck_size: "Truck size", truck_color: "Truck color", wheel_maker: "Wheel maker", wheel_color: "Wheel color", wheel_material: "Wheel material", wheel_duro: "Wheel duro" };
+const ORDER = { setups: ["name*", "deck_size", "deck_mold", "deck_shape", "trucks", "truck_maker", "truck_size", "truck_color", "wheels", "wheel_maker", "wheel_color", "wheel_material", "wheel_duro", "year", "notes"],
+  decks: ["maker", "mold", "size", "shape", "graphic", "color", "year", "made_in", "notes"], trucks: ["maker", "size", "color", "year", "notes"], wheels: ["color", "material", "duro", "size", "year", "notes"],
+  obstacles: ["maker", "material", "color", "size", "year", "notes"], misc: ["maker", "material", "color", "size", "year", "notes"] };
 function specs(i, owner) {
   const d = i.details || {};
   const v = (k) => d[k] ?? (k === "maker" ? d.brand : "");
