@@ -300,7 +300,19 @@ window.momsKeepScroll = function (box, fn, anchor) {
     // one photo: the photo's area fills the screen down to the held part, so the name and Add to Favorites start at the bottom
     var imgTop = img.getBoundingClientRect().top + scrollY;
     board.style.setProperty("--pin-img-h", Math.max(0, Math.round(innerHeight - imgTop - show)) + "px");
+    clip();
   }
+  // iPhone Safari only draws the held card down to just above its toolbar, so the photos showed through below it.
+  // Cut the photos off at the top of the card instead, so nothing ever shows underneath it.
+  function clip() {
+    var img = board.querySelector(".board-img");
+    if (!img) return;
+    if (!info || !board.classList.contains("pin")) { img.style.removeProperty("clip-path"); return; }
+    var cut = img.getBoundingClientRect().bottom - info.getBoundingClientRect().top;
+    if (cut > 1) img.style.clipPath = "inset(-100vh -100vw " + Math.ceil(cut) + "px -100vw)";
+    else img.style.removeProperty("clip-path");
+  }
+  addEventListener("scroll", clip, { passive: true });
   function watch() {
     var n = board.querySelector(".board-info");
     if (n === info) return fit();
