@@ -22,6 +22,9 @@ html, body {
   font-size: 12px;
   -webkit-font-smoothing: antialiased;
 }
+/* below the footer (iPhone Safari shows the page's edge under its floating toolbar) is black like the footer, not a white bar */
+html:has(.site-footer) { background: #000; }
+html:has(.site-footer) body { background: #fff; }
 
 a { color: inherit; text-decoration: none; }
 
