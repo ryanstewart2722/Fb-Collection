@@ -305,14 +305,21 @@ window.momsKeepScroll = function (box, fn, anchor) {
   // iPhone Safari only draws the held card down to just above its toolbar, so the photos showed through below it.
   // Cut the photos off at the top of the card instead, so nothing ever shows underneath it.
   function clip() {
-    var img = board.querySelector(".board-img");
-    if (!img) return;
-    if (!info || !board.classList.contains("pin")) { img.style.removeProperty("clip-path"); return; }
-    var cut = img.getBoundingClientRect().bottom - info.getBoundingClientRect().top;
-    if (cut > 1) img.style.clipPath = "inset(-100vh -100vw " + Math.ceil(cut) + "px -100vw)";
-    else img.style.removeProperty("clip-path");
+    var pics = board.querySelectorAll(".board-img img");
+    var on = info && info.isConnected && board.classList.contains("pin");
+    var top = on ? info.getBoundingClientRect().top : 0;
+    for (var i = 0; i < pics.length; i++) {
+      var p = pics[i];   // each photo is cut on its own: iPhone Safari skips a cut on the box around them
+      var r = p.getBoundingClientRect(), cut = on ? r.bottom - top : 0;
+      if (cut > 1 && p.offsetHeight) {
+        var s = r.height / p.offsetHeight || 1;   // allow for a photo shown bigger or smaller (photo_scale)
+        p.style.clipPath = p.style.webkitClipPath = "inset(0 0 " + Math.min(p.offsetHeight, Math.ceil(cut / s)) + "px 0)";
+      } else if (p.style.clipPath) p.style.clipPath = p.style.webkitClipPath = "";
+    }
   }
   addEventListener("scroll", clip, { passive: true });
+  board.addEventListener("animationend", clip);   // the photos rise in, so measure again once they have settled
+  board.addEventListener("load", clip, true);   // and once each photo has its real size
   function watch() {
     var n = board.querySelector(".board-info");
     if (n === info) return fit();
