@@ -543,6 +543,7 @@ body > main.auth { width: 100%; box-sizing: border-box; }
 
 /* museum search: a plain box in the controls row; matches float over the page and scroll */
 .controls .m-find { margin-right: auto; }
+.controls.no-find .toggle { margin-left: auto; }   /* collection pages: no Search, Image / List stays on the right */
 .m-find input[type="search"] { font: inherit; font-size: 12px; padding: 4px 8px; border: 1px solid #000; background: #fff; border-radius: 0; width: min(280px, 60vw); }
 .m-pop { position: fixed; z-index: 60; left: var(--gutter); top: 96px; width: min(640px, calc(100vw - 2 * var(--gutter))); max-height: calc(100vh - 130px); overflow-y: auto; background: #fff; border: 1px solid #000; }
 .m-pop[hidden] { display: none; }
