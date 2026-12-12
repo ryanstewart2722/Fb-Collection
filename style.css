@@ -274,6 +274,10 @@ h2 {
   .board-close { font-size: 12px; }
   .board-img { padding: 16px 0 0; }
   .board-img img { max-height: 62vh; }
+  /* two photos (museum boards and collection items): side by side, so both are on screen straight away */
+  .board-img:has(img.second) { flex-direction: row; justify-content: center; align-items: center; gap: 14px; }
+  .board-img:has(img.second) img { flex: 0 1 auto; min-width: 0; max-width: calc(50% - 7px); max-height: 62vh; height: auto; width: auto; }
+  .board:has(img.second) .board-info { position: relative; top: auto; height: auto; }
   .board-info { padding-top: 28px; }
   .board-info h1 { font-size: 30px; margin-bottom: 18px; }
   .board-specs { grid-template-columns: 1fr; font-size: 15px; gap: 10px; }
