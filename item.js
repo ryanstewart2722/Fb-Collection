@@ -75,15 +75,27 @@ const loggedParts = (i, current) => (LINKABLE[i.section] || []).filter((t) => {
 // ---------- the details ----------
 const FIELD = { maker: "Manufacturer", mold: "Mold", size: "Size", color: "Color", material: "Material", duro: "Duro", year: "Year", trucks: "Trucks", wheels: "Wheels" };
 const ORDER = { setups: ["name*", "trucks", "wheels"], decks: ["maker", "mold", "size"], trucks: ["size", "color"], wheels: ["color", "material", "duro"], obstacles: ["maker", "material"], misc: ["maker", "material", "year"] };
-function specs(i, owner) {
+// a museum brand whose name matches (the manufacturer, or the start of a setup's deck name) links to the museum filtered to that brand
+const brandA = (b, text) => `<a class="board-brand-link" href="/?brand=${b.id}">${esc(text)}</a>`;
+function brandHtml(label, text, brands, prefix) {
+  const t = String(text || "").trim(), low = t.toLowerCase();
+  let b = (brands || []).find((x) => x.name.toLowerCase() === low);
+  if (b) return `${esc(label)}${brandA(b, t)}`;
+  if (prefix) {
+    b = (brands || []).filter((x) => low.startsWith(x.name.toLowerCase() + " ")).sort((p, q) => q.name.length - p.name.length)[0];
+    if (b) return `${esc(label)}${brandA(b, t.slice(0, b.name.length))}${esc(t.slice(b.name.length))}`;
+  }
+  return "";
+}
+function specs(i, owner, brands) {
   const d = i.details || {};
   const v = (k) => d[k] ?? (k === "maker" ? d.brand : "");
-  const lines = (ORDER[i.section] || []).map((k) => k === "name*" ? `Deck: ${i.name}` : v(k) && `${FIELD[k]}: ${v(k)}`).filter(Boolean);
+  const lines = (ORDER[i.section] || []).map((k) => k === "name*" ? (brandHtml("Deck: ", i.name, brands, true) || esc(`Deck: ${i.name}`)) : v(k) && (k === "maker" && brandHtml(`${FIELD[k]}: `, v(k), brands) || esc(`${FIELD[k]}: ${v(k)}`))).filter(Boolean);
   const person = owner ? `Collection of: <a class="board-brand-link" href="/u/${encodeURIComponent(owner.username)}">${esc(owner.display_name || owner.username)}</a>` : "";
-  const cell = (t, html) => `<span>${html ? t : esc(t)}</span>`;
+  const cell = (t) => `<span>${t}</span>`;
   const left = lines.slice(0, setupsSplit(i, lines));
   const right = lines.slice(left.length);
-  const col = (arr, extra) => `<div>${arr.map((t) => cell(t)).join("")}${extra ? cell(extra, true) : ""}</div>`;
+  const col = (arr, extra) => `<div>${arr.map((t) => cell(t)).join("")}${extra ? cell(extra) : ""}</div>`;
   return col(left) + col(right);
 }
 // setups keep deck, trucks and wheels together in the first column; the others split evenly
@@ -110,7 +122,8 @@ async function load() {
   const linksP = sb.from("collection_item_links").select("museum_type,museum_id,link_status").eq("item_id", i.id).then((r) => r.data || []);
   const moreP = loadMore(i);
   const siblingsP = sb.from("collection_items").select("id,position").eq("user_id", i.user_id).eq("section", i.section).eq("status", "approved").is("details->>hidden", null).order("position", { ascending: true, nullsFirst: false }).limit(2000).then((r) => r.data || []);
-  const [photo, photo2, links, more, sibs] = await Promise.all([cutsP.then(() => bigPhoto(i)), secondPhoto(i), linksP, moreP, siblingsP]);
+  const brandsP = sb.from("brands").select("id,name").limit(2000).then((r) => r.data || [], () => []);
+  const [photo, photo2, links, more, sibs, brands] = await Promise.all([cutsP.then(() => bigPhoto(i)), secondPhoto(i), linksP, moreP, siblingsP, brandsP]);
   const museum = await loadMuseum(links);
 
   let prev = null, next = null;
@@ -126,7 +139,7 @@ async function load() {
     <div class="board-info">
       <h1>${esc(title)}</h1>
       <button class="board-fav" id="im-like" type="button" hidden></button>
-      <div class="board-specs">${specs(i, owner)}</div>
+      <div class="board-specs">${specs(i, owner, brands)}</div>
       <div class="board-dock">
         <div class="board-use" id="im-section"><p class="board-use-head">In Museum</p>
           <div class="board-use-list" id="im-list"></div>
