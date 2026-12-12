@@ -276,7 +276,7 @@ h2 {
   .board-img img { max-height: 62vh; }
   /* two photos (every type: museum pages and collection items): the photos stay stacked and scroll, while the name and
      details are held at the bottom of the screen. Once the second photo has gone by, the details carry on scrolling
-     from that same spot, so nothing jumps. site.js sets --pin-hide so only the name and specs show while held. */
+     from that same spot, so nothing jumps. site.js sets --pin-hide so only the name and Add to Favorites show while held. */
   .board-img:has(img.second) { gap: 40px; padding-bottom: 12px; }
   .board:has(img.second) .board-info { position: sticky; top: auto; bottom: calc(-1 * var(--pin-hide, 0px)); align-self: auto; height: auto; z-index: 3; background: #fff; padding-top: 18px; }
   .board:has(img.second) .board-info::before { content: ""; position: absolute; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); bottom: 100%; height: 36px; background: linear-gradient(rgba(255,255,255,0), #fff); pointer-events: none; }
