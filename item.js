@@ -73,18 +73,12 @@ const loggedParts = (i, current) => (LINKABLE[i.section] || []).filter((t) => {
 });
 
 // ---------- the details ----------
-const FIELD = { maker: "Manufacturer", mold: "Mold", size: "Size", color: "Color", material: "Material", duro: "Duro", year: "Year", trucks: "Trucks", wheels: "Wheels",
-  shape: "Shape", graphic: "Graphic", made_in: "Made in", notes: "Notes", deck_size: "Deck size", deck_mold: "Deck mold", deck_shape: "Deck shape",
-  truck_maker: "Truck maker", truck_size: "Truck size", truck_color: "Truck color", wheel_maker: "Wheel maker", wheel_color: "Wheel color", wheel_material: "Wheel material", wheel_duro: "Wheel duro", collab: "Collab", truck_collab: "Truck collab", wheel_collab: "Wheel collab" };
-const ORDER = { setups: ["name*", "collab", "deck_size", "deck_mold", "deck_shape", "trucks", "truck_maker", "truck_size", "truck_color", "truck_collab", "wheels", "wheel_maker", "wheel_color", "wheel_material", "wheel_duro", "wheel_collab", "year", "notes"],
-  decks: ["maker", "collab", "mold", "size", "shape", "graphic", "color", "year", "made_in", "notes"], trucks: ["maker", "collab", "size", "color", "year", "notes"], wheels: ["collab", "color", "material", "duro", "size", "year", "notes"],
-  obstacles: ["maker", "collab", "material", "color", "size", "year", "notes"], misc: ["maker", "collab", "material", "color", "size", "year", "notes"] };
+const FIELD = { maker: "Manufacturer", mold: "Mold", size: "Size", color: "Color", material: "Material", duro: "Duro", year: "Year", trucks: "Trucks", wheels: "Wheels" };
+const ORDER = { setups: ["name*", "trucks", "wheels"], decks: ["maker", "mold", "size"], trucks: ["size", "color"], wheels: ["color", "material", "duro"], obstacles: ["maker", "material"], misc: ["maker", "material", "year"] };
 function specs(i, owner) {
   const d = i.details || {};
   const v = (k) => d[k] ?? (k === "maker" ? d.brand : "");
-  // a collab brand joins the manufacturer ("Joycult x Independent"); with no manufacturer line it gets its own
-  const collab = String(d.collab || "").trim(), joined = collab && v("maker") && (ORDER[i.section] || []).includes("maker");
-  const lines = (ORDER[i.section] || []).map((k) => k === "name*" ? `Deck: ${i.name}` : k === "maker" && joined ? `${FIELD[k]}: ${v(k)} x ${collab}` : k === "collab" ? !joined && collab && `Collab: ${collab}` : v(k) && `${FIELD[k]}: ${v(k)}`).filter(Boolean);
+  const lines = (ORDER[i.section] || []).map((k) => k === "name*" ? `Deck: ${i.name}` : v(k) && `${FIELD[k]}: ${v(k)}`).filter(Boolean);
   const person = owner ? `Collection of: <a class="board-brand-link" href="/u/${encodeURIComponent(owner.username)}">${esc(owner.display_name || owner.username)}</a>` : "";
   const cell = (t, html) => `<span>${html ? t : esc(t)}</span>`;
   const left = lines.slice(0, setupsSplit(i, lines));
