@@ -203,6 +203,7 @@ async function stepTo(dir) {
   renderForm();
 }
 function renderForm() {
+  recutPending = null;
   const t = TYPES[tab];
   const r = editing;
   const isNew = !r.id;
@@ -219,10 +220,12 @@ function renderForm() {
         <button class="ad-btn" data-act="photo">${img ? "Replace photo" : "Add photo"}</button>
         ${img && tab !== "decks" && tab !== "brands" ? `<button class="ad-btn" data-act="fill" title="Trim the photo and scale it up to fill the frame (90%). Save afterwards to put it on the site.">Make bigger</button>` : ""}
         ${img ? `<button class="ad-btn" data-act="rotate" title="Turn the photo upside down">Rotate 180°</button>` : ""}
+        ${img && tab !== "brands" ? `<button class="ad-btn" data-act="recut" title="Cut the photo out again to clean up leftover background, shadows and rough edges. You see the old and new side by side and pick one; save afterwards. The old file is kept.">Recut</button>` : ""}
         ${r.id && r.image_path ? `<button class="ad-btn" data-act="dl-photo" title="Download the photo that is on the site now, to edit it and put it back with Replace photo">Download photo</button>` : ""}
         ${tab === "brands" ? "" : `        <div class="me-photo2">
           ${(photo2?.preview || (!drop2 && r.image_path_2)) ? `<div class="me-photo-box"><img src="${esc(photo2?.preview || r.image_path_2)}" alt=""></div>` : ""}
           <button class="ad-btn" data-act="photo2">${(photo2?.preview || (!drop2 && r.image_path_2)) ? "Replace second photo" : "+ Add a second photo"}</button>
+          ${(photo2?.preview || (!drop2 && r.image_path_2)) ? `<button class="ad-btn" data-act="recut2" title="Cut the second photo out again. You see the old and new side by side and pick one; save afterwards. The old file is kept.">Recut second photo</button>` : ""}
           ${(photo2 || (!drop2 && r.image_path_2)) ? `<button class="ad-btn" data-act="rm-photo2">Remove second photo</button>` : ""}
           ${r.id && r.image_path && r.image_path_2 && !photo && !photo2 && !drop2 ? `<button class="ad-btn" data-act="swap-photos" title="Make the second photo the first, and the first the second">Swap photos 1 and 2</button>` : ""}
           ${r.id && !drop2 && r.image_path_2 ? `<button class="ad-btn" data-act="dl-photo2" title="Download the second photo that is on the site now">Download second photo</button>` : ""}
@@ -401,7 +404,7 @@ async function save() {
       const url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       const { error } = await sb.from(tab).update({ image_path: url }).eq("id", saved.id);
       if (error) throw error;
-      await removeOurPhoto(editing.image_path); // the old one, if it was uploaded here
+      if (!photo.keepOld) await removeOurPhoto(editing.image_path); // the old one, if it was uploaded here (a recut keeps it)
       saved.image_path = url;
     }
 
@@ -413,7 +416,7 @@ async function save() {
       const url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       const { error } = await sb.from(tab).update({ image_path_2: url }).eq("id", saved.id);
       if (error) throw error;
-      await removeOurPhoto(editing.image_path_2);
+      if (!photo2.keepOld) await removeOurPhoto(editing.image_path_2);
       saved.image_path_2 = url;
     } else if (drop2 && editing.image_path_2) {
       const { error } = await sb.from(tab).update({ image_path_2: null }).eq("id", saved.id);
@@ -709,12 +712,62 @@ async function fillPhoto() {
     const blob = await (await fetch(src, { cache: "no-store" })).blob();
     const p = await preparePhoto(new File([blob], "photo.png", { type: blob.type || "image/png" }));
     if (photo?.preview) URL.revokeObjectURL(photo.preview);
-    photo = p;
+    photo = { ...p, keepOld: photo?.keepOld };
     app.querySelector(".me-photo-box").innerHTML = `<img src="${photo.preview}" alt="">`;
     formDirty = true;
     setStatus("Scaled up. Save to put it on the site.");
   } catch (err) { setStatus("Couldn't scale that photo: " + err.message, true); }
 }
+// Recut: cut the photo out again (photo.js, momsRecut), show old and new side by side, and let the admin pick.
+// It only takes away (leftover backdrop, shadows, stray bits). Using it still needs Save; the old file is never deleted.
+let recutPending = null;   // { slot: 1 | 2, p: prepared photo }
+const recutBox = (slot) => app.querySelector(slot === 2 ? ".me-photo2 .me-photo-box" : ".me-photo > .me-photo-box");
+function dropRecut(msg) {
+  if (recutPending?.p?.preview) URL.revokeObjectURL(recutPending.p.preview);
+  recutPending = null;
+  app.querySelectorAll(".me-recut").forEach((el) => el.remove());
+  if (msg) setStatus(msg);
+}
+async function recutPhoto(slot) {
+  const src = slot === 2 ? (photo2?.preview || (!drop2 && editing?.image_path_2)) : (photo?.preview || editing?.image_path);
+  if (!src) return;
+  dropRecut();
+  const btn = app.querySelector(`[data-act="${slot === 2 ? "recut2" : "recut"}"]`);
+  if (btn) btn.disabled = true;
+  setStatus("Recutting… the first one can take a few seconds.");
+  try {
+    if (!window.momsRecut) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "/photo.js?r=" + Date.now(); sc.onload = ok; sc.onerror = () => no(new Error("couldn't load the cut-out tool")); document.head.appendChild(sc); });
+    if (!window.momsRecut) throw new Error("couldn't load the cut-out tool");
+    const blob = await (await fetch(src, { cache: "no-store" })).blob();
+    if (/gif/i.test(blob.type)) throw new Error("GIFs can't be recut.");
+    const cut = await window.momsRecut(blob);
+    if (!cut) return setStatus("Couldn't find one clear thing to cut out in that photo. Nothing changed.", true);
+    const p = await preparePhoto(new File([cut], "recut.png", { type: "image/png" }));
+    recutPending = { slot, p };
+    recutBox(slot)?.insertAdjacentHTML("afterend", `<div class="me-recut">
+      <div class="me-recut-pair">
+        <figure><div class="me-recut-img"><img src="${esc(src)}" alt=""></div><figcaption>Now</figcaption></figure>
+        <figure><div class="me-recut-img"><img src="${p.preview}" alt=""></div><figcaption>Recut</figcaption></figure>
+      </div>
+      <div class="me-recut-actions"><button class="ad-btn ad-btn-dark" data-act="recut-use">Use recut</button><button class="ad-btn" data-act="recut-keep">Keep old</button></div>
+    </div>`);
+    setStatus("Compare the two, then pick one.");
+  } catch (err) {
+    setStatus("Couldn't recut that photo: " + (err.message || err), true);
+  } finally { if (btn) btn.disabled = false; }
+}
+function useRecut() {
+  if (!recutPending) return;
+  const { slot, p } = recutPending;
+  recutPending = null;   // the preview now belongs to the photo, so it is not revoked
+  if (slot === 2) { if (photo2?.preview) URL.revokeObjectURL(photo2.preview); photo2 = { ...p, keepOld: true }; drop2 = false; }
+  else { if (photo?.preview) URL.revokeObjectURL(photo.preview); photo = { ...p, keepOld: true }; }
+  const box = recutBox(slot); if (box) box.innerHTML = `<img src="${p.preview}" alt="">`;
+  app.querySelectorAll(".me-recut").forEach((el) => el.remove());
+  formDirty = true;
+  setStatus("Recut is in. Save to put it on the site. The old photo file is kept.");
+}
+
 async function rotatePhoto() {
   const src = photo?.preview || editing?.image_path;
   if (!src) return;
@@ -728,7 +781,7 @@ async function rotatePhoto() {
     x.drawImage(bitmap, 0, 0);
     const blob = await new Promise((res) => c.toBlob(res, "image/png"));
     if (photo?.preview) URL.revokeObjectURL(photo.preview);
-    photo = { blob, ext: "png", preview: URL.createObjectURL(blob) };
+    photo = { blob, ext: "png", preview: URL.createObjectURL(blob), keepOld: photo?.keepOld };
     app.querySelector(".me-photo-box").innerHTML = `<img src="${photo.preview}" alt="">`;
     formDirty = true;
     setStatus("Rotated. Save to put it on the site.");
@@ -876,6 +929,10 @@ app.addEventListener("click", async (e) => {
   if (act === "photo2") { target = 2; fileInput.value = ""; fileInput.click(); }
   if (act === "rm-photo2") { photo2 = null; drop2 = true; renderForm2(); }
   if (act === "rotate") rotatePhoto();
+  if (act === "recut") recutPhoto(1);
+  if (act === "recut2") recutPhoto(2);
+  if (act === "recut-use") useRecut();
+  if (act === "recut-keep") dropRecut("Kept the old photo. Nothing changed.");
   if (act === "fill") fillPhoto();
   if (act === "fit-misc") fitAllMisc();
   if (act === "swap-photos") swapPhotos();

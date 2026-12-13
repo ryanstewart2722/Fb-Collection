@@ -230,3 +230,13 @@
 .me-iu-res:hover { border-color: #000; }
 .me-iu-res img { height: 90px; width: 100%; object-fit: contain; }
 .me-iu-res small { font-size: 11px; line-height: 1.25; }
+
+/* Recut: old and new side by side, on a checkerboard so leftover background shows */
+.me-recut { display: grid; gap: 8px; border: 1px solid var(--line); padding: 8px; }
+.me-recut-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.me-recut figure { margin: 0; display: grid; gap: 4px; }
+.me-recut-img { height: 220px; display: flex; align-items: center; justify-content: center; background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.me-recut-img img { max-height: 94%; max-width: 94%; }
+.me-recut figcaption { font-size: 12px; color: #555; text-align: center; }
+.me-recut-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.me-recut-actions .ad-btn { justify-content: center; }
