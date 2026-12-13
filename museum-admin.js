@@ -1412,7 +1412,7 @@ app.addEventListener("click", async (e) => {
   if (!x || !m || !confirm(`Use ${rvWho(x)}'s photo for “${m.name}” in the museum? Its photo now is replaced on the site (nothing is deleted). This card stays here to add or reject.`)) return;
   b.disabled = true; setStatus("Copying the photo…");
   try {
-    const url = x.kind === "sub" ? await reviewPhoto(x) : await publishPhoto(x.r.image_path);
+    const url = await reviewPhoto(x);   // the cleaned-up photo when there is one
     if (!url) throw { message: "no photo" };
     const { data, error } = await sb.from(x.r.section).update({ image_path: url }).eq("id", m.id).select("id");
     if (error || !data?.length) throw error || { message: "not allowed" };
@@ -1591,23 +1591,44 @@ app.addEventListener("click", async (e) => {
 });
 // A museum submission that came from someone's collection should show (and publish) the better re-cut of that photo, not the first quick one.
 async function useRefinedCuts() {
+  // Each card shows the photo the person's collection shows: the refined cut-out when it's used there, otherwise the collection item's own photo
+  // (a hand-made cut-out or a cleaned-up copy). A submission is matched to its collection item by photo, or else by the same name.
   try {
-    const subs = reviewItems.filter((x) => x.kind === "sub" && x.r.image_path && !/^https?:/.test(x.r.image_path));
-    if (!subs.length) return;
-    const [items, index] = await Promise.all([
-      sb.from("collection_items").select("id,image_path,details").in("image_path", subs.map((x) => x.r.image_path)),
-      fetch("/user-cuts/index.json?" + Date.now()).then((r) => (r.ok ? r.json() : {})),
+    const users = [...new Set(reviewItems.filter((x) => x && x.kind === "sub").map((x) => x.r.user_id).filter(Boolean))];
+    const [mine, index] = await Promise.all([
+      users.length ? allRows(() => sb.from("collection_items").select("id,user_id,name,section,image_path,source_path,details").in("user_id", users).neq("status", "removed").order("id")) : [],
+      fetch("/user-cuts/index.json?" + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     ]);
-    const byPath = new Map((items.data || []).map((i) => [i.image_path, i]));
-    subs.forEach((x) => {
-      const it = byPath.get(x.r.image_path), e = it && index[it.id];
-      if (e && e.file && !e.bad && it.details?.cut !== "quick") { x.cutUrl = "/" + e.file; x.url = x.cutUrl; }
+    const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const findItem = (x) => {
+      if (x.kind === "item") return x.r;
+      const r = x.r, own = mine.filter((i) => i.user_id === r.user_id);
+      const byPhoto = r.image_path && own.find((i) => i.image_path === r.image_path || i.source_path === r.image_path);
+      if (byPhoto) return byPhoto;
+      const same = own.filter((i) => norm(i.name) === norm(r.fields?.name) && i.section === r.section);
+      return same.length === 1 ? same[0] : null;   // only when exactly one item has that name (two with the same name could be different things)
+    };
+    const signNeeded = [];
+    reviewItems.forEach((x) => {
+      if (!x) return;
+      const it = findItem(x); if (!it) return;
+      const rc = index[it.id], pick = it.details?.cut;
+      if (rc && rc.file && it.source_path && rc.src === it.source_path && pick !== "quick" && (!rc.bad || pick === "refined")) { x.cutUrl = "/" + rc.file; x.url = x.cutUrl; return; }
+      if (x.kind === "sub" && it.image_path && it.image_path !== x.r.image_path) {   // their collection photo has been changed or cleaned up since: use that one
+        x.ciPath = it.image_path;
+        if (/^https?:/.test(it.image_path)) x.url = it.image_path; else signNeeded.push(x);
+      }
     });
-  } catch { /* the first photo is still there */ }
+    if (signNeeded.length) {
+      const { data } = await sb.storage.from("uploads").createSignedUrls(signNeeded.map((x) => x.ciPath), 3600);
+      const urls = {}; (data || []).forEach((u) => (urls[u.path] = u.signedUrl));
+      signNeeded.forEach((x) => { if (urls[x.ciPath]) x.url = urls[x.ciPath]; });
+    }
+  } catch (err) { console.warn("couldn't find the cleaned-up photos", err); /* the first photo is still there */ }
 }
 // What gets saved in the museum: the refined cut copied into our own storage, or the uploaded photo
 async function reviewPhoto(x) {
-  if (!x.cutUrl) return publishPhoto(x.r.image_path);
+  if (!x.cutUrl) return publishPhoto(x.ciPath || x.r.image_path);
   const blob = await (await fetch(x.cutUrl)).blob();
   const path = `refined/${x.r.id}.webp`;
   const up = await sb.storage.from("user-photos").upload(path, blob, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
