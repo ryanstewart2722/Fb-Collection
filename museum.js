@@ -15,19 +15,19 @@ const brandName = (r) => [r.brands?.name, ...(r.extra_brand_ids || []).map((id) 
 // Columns follow the Figma frames.
 const SECTIONS = [
   { type: "decks", title: "Decks", square: false,
-    select: "id,brand_id,name,mold_code,drop_no,drop_title,slug,color,size,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,mold_code,drop_no,drop_title,slug,color,size,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Deck name", (r) => momsDeckName(r)], ["Manufacturer", brandName], ["Year", (r) => momsYear(r.release_date)], ["Color", (r) => r.color]] },
   { type: "trucks", title: "Trucks", square: true,
-    select: "id,brand_id,name,slug,color,size,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,slug,color,size,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Manufacturer", (r) => r.name], ["Color", (r) => r.color], ["Size", (r) => r.size]] },
   { type: "wheels", title: "Wheels", square: true,
-    select: "id,brand_id,name,slug,color,material,duro,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,slug,color,material,duro,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Wheel", (r) => r.name], ["Manufacturer", brandName], ["Color", (r) => r.color], ["Material", (r) => r.material]] },
   { type: "obstacles", title: "Obstacles", square: true,
-    select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Obstacle", (r) => r.name], ["Brand", brandName], ["Material", (r) => r.material], ["Year", (r) => momsYear(r.release_date)]] },
   { type: "misc", title: "Misc.", square: true,
-    select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Object name", (r) => r.name], ["Brand", brandName], ["Material", (r) => r.material], ["Year", (r) => momsYear(r.release_date)]] },
 ];
 SECTIONS.forEach((s) => Object.assign(s, { rows: [], total: 0 }));
@@ -327,7 +327,7 @@ function showPreview(src, type) {
   applyGifScale(src);   // the big preview gets the same GIF correction as the grid
   preview.classList.add("show");
 }
-function hidePreview() { preview.classList.remove("show"); }
+function hidePreview() { preview.classList.remove("show"); window.momsPreview2?.(""); }
 preview.addEventListener("load", () => applyGifScale(preview.src));   // the preview's own size is only known once the new photo has loaded
 
 let activeUrl = null;   // the board the big preview is showing (mobile image view)
@@ -455,6 +455,7 @@ function renderGrid() {
       bar.classList.add("show");
       activeUrl = boardUrl(s, r);
       showPreview(photoFor(s, r), s.type);
+      window.momsPreview2?.(r.image_path_2);   // the second photo (top ply), smaller, beside the big one
     };
 
     if (mobile) {

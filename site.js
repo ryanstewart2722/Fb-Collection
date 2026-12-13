@@ -334,3 +334,37 @@ window.momsKeepScroll = function (box, fn, anchor) {
   addEventListener("resize", fit);
   watch();
 })();
+
+// The second photo (a deck's top ply), smaller, beside the big hover photo in image view. Desktop only; nothing shows when there is no second photo.
+(function () {
+  let el;
+  const place = () => {
+    const p = document.querySelector(".preview");
+    if (!el || !p || !el.classList.contains("show") || !p.classList.contains("show")) return;
+    const r = p.getBoundingClientRect();
+    if (!r.width || !el.naturalWidth) return;
+    const h = r.height * 0.6, w = h * el.naturalWidth / el.naturalHeight;
+    let left = r.right + 24;
+    if (left + w > innerWidth - 12) left = r.left - 24 - w;   // no room on the right: the left side
+    el.style.height = h + "px";
+    el.style.left = left + "px";
+    el.style.top = r.top + r.height / 2 + "px";
+    el.classList.add("placed");
+  };
+  window.momsPreview2 = function (src) {
+    if (!el) {
+      el = document.createElement("img");
+      el.className = "preview2"; el.alt = ""; el.setAttribute("aria-hidden", "true");
+      document.body.appendChild(el);
+      el.addEventListener("load", place);
+      document.querySelector(".preview")?.addEventListener("load", () => requestAnimationFrame(place));
+      document.querySelector(".preview")?.addEventListener("transitionend", place);
+      addEventListener("resize", place);
+    }
+    if (!src || !matchMedia("(hover: hover)").matches || innerWidth < 761) { el.classList.remove("show", "placed"); return; }
+    el.classList.remove("placed");
+    if (el.getAttribute("src") !== src) el.src = src;
+    el.classList.add("show");
+    requestAnimationFrame(place);
+  };
+})();

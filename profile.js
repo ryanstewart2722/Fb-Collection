@@ -60,7 +60,7 @@ let view = viewOf();   // collection pages open on the image view
 let state = null;   // { profile, items, owner }
 
 function showPreview(src) { if (!src) return hidePreview(); preview.src = src; preview.classList.add("show"); }
-function hidePreview() { preview.classList.remove("show"); }
+function hidePreview() { preview.classList.remove("show"); window.momsPreview2?.(""); }
 function clearActive() {
   document.querySelectorAll(".on").forEach((x) => x.classList.remove("on"));
   document.querySelectorAll(".hovering").forEach((x) => x.classList.remove("hovering"));
@@ -316,6 +316,7 @@ function paintItems() {
         bar.classList.add("show");
         activeOpen = openUrl(d);
         showPreview(d.url);
+        window.momsPreview2?.(d.url2);   // the second photo (top ply), smaller, beside the big one
       };
       if (scrub) {   // same as the museum: scrolling moves through the pictures; tapping a picture, the photo or the bar opens it
         els.forEach((el) => el.addEventListener("click", () => { const u = openUrl(find(el.dataset.id)); if (u) location.href = u; }));
@@ -795,7 +796,8 @@ async function loadFeatured() {
   const FB = new Map();   // if a re-cut file is not published yet, the photo as saved is shown instead
   // Whatever is active on the owner's own page: the same choice a collection page makes (the better re-cut when it passed its check, unless the owner or an admin chose the first cut)
   const refined = (i) => { const rc = RECUTS[i.id], c = i.details?.cut; return rc && rc.file && i.source_path && rc.src === i.source_path && c !== "quick" && (!rc.bad || c === "refined") ? rc : null; };
-  const stored = rows.map((i) => i.image_path && !/^https?:/.test(i.image_path) ? i.image_path : null), paths = [...new Set(stored.filter(Boolean))], signed = {};
+  const stored = rows.map((i) => i.image_path && !/^https?:/.test(i.image_path) ? i.image_path : null), signed = {};
+  const paths = [...new Set([...stored, ...rows.map((i) => i.image_path_2 && !/^https?:/.test(i.image_path_2) ? i.image_path_2 : null)].filter(Boolean))];   // second photos are signed too
   for (let k = 0; k < paths.length; k += 200) {
     const { data } = await fsb.storage.from("uploads").createSignedUrls(paths.slice(k, k + 200), 3600);
     (data || []).forEach((u) => { if (u.signedUrl) signed[u.path] = u.signedUrl; });
@@ -803,7 +805,7 @@ async function loadFeatured() {
   const asSaved = (i, n) => (/^https?:/.test(i.image_path || "") ? i.image_path : signed[stored[n]] || "");
   window.addEventListener("error", (e) => { const t = e.target, f = t && t.tagName === "IMG" && FB.get(t.src); if (f) { FB.delete(t.src); t.src = f; } }, true);
   const likes = new Map(); likeRows.forEach((l) => likes.set(l.item_id, (likes.get(l.item_id) || 0) + 1));
-  rows.forEach((i, n) => { const rc = refined(i), own = asSaved(i, n); i.url = rc ? FS.site + "/" + rc.file + "?c=1" : own; if (rc && own) FB.set(new URL(i.url, location.href).href, own); i.url2 = ""; i.user = i.profiles?.username || ""; i.link = FS.site + "/item.html?id=" + encodeURIComponent(i.id); i.likes = likes.get(i.id) || 0; });
+  rows.forEach((i, n) => { const rc = refined(i), own = asSaved(i, n); i.url = rc ? FS.site + "/" + rc.file + "?c=1" : own; if (rc && own) FB.set(new URL(i.url, location.href).href, own); i.url2 = !i.image_path_2 ? "" : /^https?:/.test(i.image_path_2) ? i.image_path_2 : signed[i.image_path_2] || ""; i.user = i.profiles?.username || ""; i.link = FS.site + "/item.html?id=" + encodeURIComponent(i.id); i.likes = likes.get(i.id) || 0; });
   // Most-liked first. Setups and decks that tie (most do, likes are new) come in a fresh random order every visit; the other sections tie by newest first.
   for (let a = rows.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [rows[a], rows[b]] = [rows[b], rows[a]]; }
   const newest = new Map(rows.map((r, n) => [r.id, n]));
