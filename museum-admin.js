@@ -1464,7 +1464,6 @@ app.addEventListener("click", async (e) => {
   const card = b.closest(".me-rv"), x = reviewItems[+card.dataset.i]; if (!x) return;
   const type = b.dataset.type, museum_id = +b.dataset.id, r = x.r;
   const row = (await simLoad(type)).find((m) => m.id === museum_id);
-  if (!confirm(`Show ${rvWho(x)}'s ${r.section === "setups" ? "setup" : "item"} under “In Use” on “${row?.name || "that board"}”?${x.kind === "sub" ? " Their submission is marked done (no new museum entry is made)." : ""}`)) return;
   card.querySelectorAll("button").forEach((t) => (t.disabled = true));
   try {
     await rvSaving;
@@ -1474,7 +1473,19 @@ app.addEventListener("click", async (e) => {
       const found = await sb.from("collection_items").select("id").eq("user_id", r.user_id).neq("status", "removed").or(`image_path.eq.${r.image_path},source_path.eq.${r.image_path}`);
       ids = (found.data || []).map((f) => f.id);
     }
-    if (!ids.length) throw { message: "this isn't in their collection, so it can't show under In Use (use Add to museum or Reject instead)" };
+    if (!ids.length && x.ciId) ids = [x.ciId];
+    if (!ids.length) {   // not in their collection yet: put it there (approved, with the photo and details from the submission), so it can show under In Use
+      if (!r.user_id) throw { message: "no one to add it for" };
+      const f = r.fields || {}, details = {};
+      const typed = xSplit(f.brand || "");
+      if (typed[0]) details.maker = typed[0];
+      const collab = [...typed.slice(1), ...xSplit(f.collab || "")].join(" x "); if (collab) details.collab = collab;
+      ["color", "size", "mold", "shape", "year", "material", "duro"].forEach((k) => { if (f[k]) details[k] = f[k]; });
+      const image_path = await reviewPhoto(x);
+      const { data: made, error } = await sb.from("collection_items").insert({ user_id: r.user_id, section: r.section, name: f.name || row?.name || "Untitled", details, image_path, status: "approved" }).select("id").single();
+      if (error) throw error;
+      ids = [made.id];
+    }
     for (const item_id of ids) {
       const ins = await sb.from("collection_item_links").insert({ item_id, museum_type: type, museum_id });
       if (ins.error && !/duplicate|unique/i.test(ins.error.message || "")) throw ins.error;
@@ -1612,6 +1623,7 @@ async function useRefinedCuts() {
     reviewItems.forEach((x) => {
       if (!x) return;
       const it = findItem(x); if (!it) return;
+      x.ciId = it.id;   // their collection item (used by Add to In Use)
       const rc = index[it.id], pick = it.details?.cut;
       if (rc && rc.file && it.source_path && rc.src === it.source_path && pick !== "quick" && (!rc.bad || pick === "refined")) { x.cutUrl = "/" + rc.file; x.url = x.cutUrl; return; }
       if (x.kind === "sub" && it.image_path && it.image_path !== x.r.image_path) {   // their collection photo has been changed or cleaned up since: use that one
