@@ -10,5 +10,6 @@
   {"label": "Berlinwood", "type": "shopware", "page": "https://www.blackriver-shop.com/us/fingerboard-hardware/fingerboards/berlinwood/", "compare": "berlinwood", "usual": "decks"},
   {"label": "Foard", "type": "bigcartel", "domain": "foard20.bigcartel.com", "compare": "foard", "usual": "decks"},
   {"label": "w0rm", "type": "bigcartel", "domain": "w0rmism.bigcartel.com", "compare": "w0rm", "usual": "decks", "ignore": ["w0rm", "worm"]},
-  {"label": "Jazzclub 2001", "type": "bigcartel", "domain": "jazzclub2001.bigcartel.com", "compare": "jazzclub", "usual": "decks"}
+  {"label": "Jazzclub 2001", "type": "bigcartel", "domain": "jazzclub2001.bigcartel.com", "compare": "jazzclub", "usual": "decks"},
+  {"label": "Letterstore", "type": "shopify", "domain": "letter-store.com", "ignore": ["letter", "store"]}
 ]
