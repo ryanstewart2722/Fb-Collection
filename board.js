@@ -239,6 +239,30 @@ async function setupInUse(r, inUseP) {
     trimEmpty(im, show); setTimeout(show, 4000);
   });
 
+  // admin only, very quiet: a tiny "edit" under In Use, then a × on each item unlinks it (the same link the item's own page shows under In Museum)
+  (async () => {
+    const session = await getSession(); if (!session || !withPhoto.length) return;
+    const { data: prof } = await sb.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+    if (prof?.role !== "admin") return;
+    const eb = document.createElement("button"); eb.type = "button"; eb.className = "im-edit"; eb.textContent = "edit";
+    list.after(eb);
+    let on = false;
+    eb.addEventListener("click", () => {
+      on = !on; eb.textContent = on ? "done" : "edit";
+      list.querySelectorAll("a").forEach((a) => { a.querySelector(".im-x")?.remove(); if (on) a.insertAdjacentHTML("afterbegin", `<button type="button" class="im-x" aria-label="Remove from In Use">\u00d7</button>`); });
+    });
+    list.addEventListener("click", async (e) => {
+      const x = e.target.closest(".im-x"); if (!x) return;
+      e.preventDefault(); e.stopPropagation();
+      const a = x.closest("a"), itemId = new URLSearchParams(a.getAttribute("href").split("?")[1] || "").get("id");
+      if (!itemId || !confirm("Remove \u201c" + (a.getAttribute("title") || "this") + "\u201d from In Use? It is also unlinked on that collection item.")) return;
+      const { data: gone, error } = await sb.from("collection_item_links").delete().eq("item_id", itemId).eq("museum_type", type).eq("museum_id", r.id).select("item_id");
+      if (error || !gone?.length) return alert("Couldn't remove it" + (error ? ": " + error.message : "."));
+      a.remove();
+      if (!list.querySelector("a")) { eb.remove(); list.closest(".board-use")?.classList.add("use-none"); }
+    }, true);
+  })();
+
   // Submit yours: pick one of your own items from a dropdown (no new photo)
   box.querySelector(".board-submit").addEventListener("click", async () => {
     const session = await getSession();
