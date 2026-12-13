@@ -455,7 +455,7 @@ function renderGrid() {
       bar.classList.add("show");
       activeUrl = boardUrl(s, r);
       showPreview(photoFor(s, r), s.type);
-      window.momsPreview2?.(r.image_path_2);   // the second photo (top ply), smaller, beside the big one
+      window.momsPreview2?.(r.image_path_2, el.querySelector("img"));   // the hovered board in the grid shows its second photo (top ply)
     };
 
     if (mobile) {

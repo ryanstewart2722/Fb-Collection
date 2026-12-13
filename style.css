@@ -767,6 +767,3 @@ body:not(.has-refine) .controls { padding-right: 0; }
 .board-use-list::-webkit-scrollbar, .board-more::-webkit-scrollbar { display: none; }
 .controls.no-find .toggle { margin-left: 0 !important; margin-right: auto; }
 
-/* the second photo beside the big hover photo (image view, desktop) */
-.preview2 { position: fixed; width: auto; transform: translateY(-50%); pointer-events: none; opacity: 0; z-index: 2; }
-.preview2.show.placed { opacity: 1; }

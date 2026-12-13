@@ -316,7 +316,7 @@ function paintItems() {
         bar.classList.add("show");
         activeOpen = openUrl(d);
         showPreview(d.url);
-        window.momsPreview2?.(d.url2);   // the second photo (top ply), smaller, beside the big one
+        window.momsPreview2?.(d.url2, img);   // the hovered board in the grid shows its second photo (top ply)
       };
       if (scrub) {   // same as the museum: scrolling moves through the pictures; tapping a picture, the photo or the bar opens it
         els.forEach((el) => el.addEventListener("click", () => { const u = openUrl(find(el.dataset.id)); if (u) location.href = u; }));
