@@ -215,3 +215,10 @@
 .me-ds .me-lk-img img { max-height: 70px; max-width: 70px; object-fit: contain; }
 .me-ds-act { white-space: nowrap; }
 .me-ds-box { margin: 0 0 28px; padding: 0 0 20px; border-top: 0; border-bottom: 1px solid #000; max-height: 520px; overflow-y: auto; }
+.me-rv-sim:empty { display: none; }
+.me-rv-sim { margin: 4px 0; padding: 8px; background: #fff6d6; font-size: 12px; }
+.me-sim-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.me-sim { width: 120px; display: flex; flex-direction: column; gap: 4px; }
+.me-sim a { display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; }
+.me-sim img { height: 90px; width: 100%; object-fit: contain; background: #fff; }
+.me-sim small { font-size: 11px; line-height: 1.25; }

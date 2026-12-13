@@ -1306,6 +1306,7 @@ function rvCard(x, i) {
     <div class="me-rv-img">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : `<span>No photo</span>`}${x.url2 ? `<img src="${esc(x.url2)}" alt="" title="Second photo" loading="lazy">` : ""}</div>
     <div class="me-rv-info">
       <div class="me-rv-fields">${[...RV_COMMON, ...(RV_FIELDS[r.section] || [])].map(box).join("")}</div>
+      <div class="me-rv-sim" data-sim="${i}"></div>
       <em>${x.kind === "item" ? "collection" : "museum submission"} · ${esc(r.section)} · by <a href="/u/${esc(who)}" target="_blank" rel="noopener">${esc(who)}</a>${r.fields?.notes ? ` · ${esc(r.fields.notes)}` : ""}</em>
     </div>
     <div class="me-rv-act"><button class="ad-btn ad-btn-dark" data-act="rv-ok">${x.kind === "sub" ? "Add to museum" : "Approve"}</button> <button class="ad-btn me-danger" data-act="rv-no">Reject</button></div>
@@ -1355,8 +1356,69 @@ async function renderReview() {
   const sortBar = `<p class="me-filter me-sort">Sort: ` + [["oldest", "Oldest first"], ["newest", "Newest first"], ["user", "By user"]].map(([k, label]) => `<button class="ad-btn" data-act="rv-sort" data-s="${k}">${label}</button>`).join(" ") + `<span id="rv-foldall" hidden> <button class="ad-btn" data-act="rv-foldall" data-fold="1">Collapse all</button> <button class="ad-btn" data-act="rv-foldall" data-fold="0">Expand all</button></span><span class="me-userpick" id="rv-userpick"></span></p>`;
   app.innerHTML = `<section class="me-inuse me-ds-box" id="ds-box"><h3>Details from collections</h3><p class="me-count">Loading…</p></section><p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist>`;
   applyReviewFilter();
+  fillSimilar().catch(() => {});
   renderDetailSuggestions().catch(fail("Couldn't load the detail suggestions"));
 }
+
+/* ---------- Similar in the museum: on each waiting card, boards already in the museum that look like the same thing ---------- */
+const simRows = {};   // museum rows per section, loaded once
+const SIM_STOP = new Set(["the", "a", "an", "of", "and", "x", "mm", "deck", "decks", "board", "fingerboard", "truck", "trucks", "wheel", "wheels", "set", "edition", "pro", "model", "v1", "v2"]);
+const SIM_COLORS = new Set("black white red blue green yellow orange purple pink brown grey gray silver gold natural clear tan navy teal olive cream camo multicolor".split(" "));
+const simWords = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter((w) => w && !SIM_STOP.has(w) && !/^\d+(mm)?$/.test(w));
+async function simLoad(sec) {
+  if (!simRows[sec]) simRows[sec] = allRows(() => sb.from(sec).select("id,name,slug,image_path,brand_id,color").order("id"));
+  return simRows[sec];
+}
+function simFind(x, rows) {
+  const name = rvValue(x, "name"), bn = rvValue(x, "brand"), b = bn ? sameBrand(brands, bn) : null;
+  const w = simWords(name), color = simWords(rvValue(x, "color"));
+  if (!w.length) return [];
+  const ws = new Set(w);
+  return rows.map((r) => {
+    const rw = simWords(r.name); if (!rw.length) return null;
+    const hits = rw.filter((t) => ws.has(t)), hit = hits.length;
+    if (!hits.some((t) => !SIM_COLORS.has(t))) return null;   // a colour word alone isn't a match
+    let score = hit / Math.max(ws.size, new Set(rw).size);
+    const sameB = b && r.brand_id === b.id;
+    if (b && !sameB) return null;   // different brand: not the same board
+    if (!b && score < 0.6) return null;   // no brand typed: only very close names
+    if (color.length && simWords(r.color).some((c) => color.includes(c))) score += 0.2;
+    return { r, score };
+  }).filter((m) => m && m.score >= 0.34).sort((a, c) => c.score - a.score).slice(0, 4);
+}
+async function fillSimilar(only) {
+  const secs = ["decks", "trucks", "wheels", "obstacles", "misc"];
+  for (const el of document.querySelectorAll(".me-rv-sim")) {
+    const i = +el.dataset.sim, x = reviewItems[i];
+    if (!x || !secs.includes(x.r.section) || (only != null && only !== i)) continue;
+    const found = simFind(x, await simLoad(x.r.section));
+    x.sim = found.map((m) => m.r);
+    el.innerHTML = found.length ? `<b>Similar already in the museum:</b><div class="me-sim-list">${found.map((m, k) => `<div class="me-sim">
+      <a href="/board.html?type=${esc(x.r.section)}&slug=${esc(encodeURIComponent(m.r.slug || ""))}" target="_blank" rel="noopener" title="${esc(m.r.name)}">${m.r.image_path ? `<img src="${esc(m.r.image_path)}" alt="" loading="lazy">` : "<span>No photo</span>"}<small>${esc(m.r.name)}${m.r.color ? " · " + esc(m.r.color) : ""}</small></a>
+      ${x.url ? `<button class="ad-btn" data-act="sim-photo" data-k="${k}" title="Put this person's photo on that museum board (its photo now is replaced on the site; nothing is deleted)">Use this photo</button>` : ""}
+    </div>`).join("")}</div>` : "";
+  }
+}
+app.addEventListener("change", (e) => {   // name or brand typed again: look again
+  const input = e.target.closest("[data-rv='name'],[data-rv='brand']"); if (!input) return;
+  setTimeout(() => fillSimilar(+input.closest(".me-rv").dataset.i).catch(() => {}), 50);
+});
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act='sim-photo']"); if (!b) return;
+  const x = reviewItems[+b.closest(".me-rv").dataset.i], m = x?.sim?.[+b.dataset.k];
+  if (!x || !m || !confirm(`Use ${rvWho(x)}'s photo for “${m.name}” in the museum? Its photo now is replaced on the site (nothing is deleted). This card stays here to add or reject.`)) return;
+  b.disabled = true; setStatus("Copying the photo…");
+  try {
+    const url = x.kind === "sub" ? await reviewPhoto(x) : await publishPhoto(x.r.image_path);
+    if (!url) throw { message: "no photo" };
+    const { data, error } = await sb.from(x.r.section).update({ image_path: url }).eq("id", m.id).select("id");
+    if (error || !data?.length) throw error || { message: "not allowed" };
+    m.image_path = url;
+    const img = b.closest(".me-sim").querySelector("img"); if (img) img.src = url;
+    setStatus("Photo updated on the museum board ✓");
+    b.textContent = "Used ✓";
+  } catch (err) { b.disabled = false; setStatus("Couldn't use that photo: " + friendly(err), true); }
+});
 
 /* ---------- Details from collections: what people typed on items linked to a museum entry, for details that entry doesn't have yet ---------- */
 // [what they typed, the museum's column]. A setup feeds whichever part (deck, trucks or wheels) it is linked to.
