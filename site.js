@@ -212,7 +212,7 @@ window.momsKeepScroll = function (box, fn, anchor) {
   var footer = document.createElement("footer");
   footer.className = "site-footer";
   footer.innerHTML =
-    '<img class="fb-logo" src="/footer-character.webp?v=577c2d58" alt="" width="900" height="944">' +
+    '<img class="fb-logo" src="/footer-character.webp?v=577c2d58" alt="" width="900" height="944" loading="lazy" decoding="async">' +
     '<p class="fb-credit">Designed, curated and developed by <a href="https://ryanforprez.org" target="_blank" rel="noopener">Ryan Stewart</a> view his collection <a href="/u/r">here</a></p>' +
     '<nav class="fb-links" aria-label="Site">' +
       '<div><a href="/">Museum</a><a href="/?order=added">Recently Added</a><a href="/featured.html">Featured</a></div>' +
@@ -335,23 +335,34 @@ window.momsKeepScroll = function (box, fn, anchor) {
   watch();
 })();
 
-// Image view: the board you hover in the grid switches to its second photo (a deck's top ply) while the big photo shows the first. Back to normal when you move off.
+// Image view: the board you hover in the grid shows its second photo (a deck's top ply) while the big photo shows the first. Back to normal when you move off.
+// The second photo is laid exactly over the board (same box), and only once it has loaded, so nothing in the grid moves or flickers.
 (function () {
-  let swapped = null;
+  let cur = null;   // { tile, over }
   const restore = () => {
-    if (!swapped) return;
-    const im = swapped; swapped = null;
-    im.src = im.dataset.src1;
-    if (im.dataset.srcset1) im.setAttribute("srcset", im.dataset.srcset1);
+    if (!cur) return;
+    cur.over.remove();
+    cur.tile.style.visibility = "";
+    cur = null;
   };
   window.momsPreview2 = function (src, tile) {
-    if (tile && swapped === tile && tile.dataset.src2 === src) return;
+    if (tile && cur && cur.tile === tile && cur.src === src) return;
     restore();
     if (!src || !tile || !matchMedia("(hover: hover)").matches) return;
-    tile.dataset.src1 = tile.getAttribute("src") || "";
-    tile.dataset.src2 = src;
-    if (tile.hasAttribute("srcset")) { tile.dataset.srcset1 = tile.getAttribute("srcset"); tile.removeAttribute("srcset"); }
-    tile.src = src;
-    swapped = tile;
+    const over = new Image(), me = { tile, over, src };
+    cur = me;
+    over.alt = ""; over.setAttribute("aria-hidden", "true"); over.decoding = "async";
+    over.style.cssText = "position:absolute;object-fit:contain;pointer-events:none;";
+    over.onload = () => {
+      if (cur !== me) return;   // moved on before it loaded
+      const box = tile.offsetParent;
+      if (!box) return;
+      over.style.left = tile.offsetLeft + "px"; over.style.top = tile.offsetTop + "px";
+      over.style.width = tile.offsetWidth + "px"; over.style.height = tile.offsetHeight + "px";
+      if (getComputedStyle(box).position === "static") box.style.position = "relative";
+      box.appendChild(over);
+      tile.style.visibility = "hidden";
+    };
+    over.src = src;
   };
 })();
