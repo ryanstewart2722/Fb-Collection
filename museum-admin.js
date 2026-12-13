@@ -255,7 +255,7 @@ async function loadInUse() {
   let box = document.getElementById("inuse");
   if (!box) { box = document.createElement("section"); box.id = "inuse"; box.className = "me-inuse"; app.appendChild(box); }
   box.innerHTML = `<h3>In use</h3><p class="me-count">Loading…</p>`;
-  const { data: rows, error } = await sb.from("collection_item_links").select("link_status,created_at,item:collection_items!inner(id,section,name,image_path,profiles(username))").eq("museum_type", type).eq("museum_id", id).order("created_at");
+  const { data: rows, error } = await sb.from("collection_item_links").select("link_status,created_at,item:collection_items!inner(id,section,name,image_path,source_path,details,profiles(username))").eq("museum_type", type).eq("museum_id", id).order("created_at");
   if (error) throw error;
   const items = (rows || []).filter((l) => l.item).map((l) => ({ ...l.item, link_status: l.link_status }));
   if (tab !== type || editing?.id !== id) return;   // moved on while loading
@@ -264,11 +264,13 @@ async function loadInUse() {
   if (paths.length) (await sb.storage.from("uploads").createSignedUrls(paths, 3600)).data?.forEach((u) => (urls[u.path] = u.signedUrl));
   if (!inusePeople) inusePeople = (await sb.from("profiles").select("id,username").order("username")).data || [];
   const label = { decks: "Deck", setups: "Setup", wheels: "Wheels", trucks: "Trucks", obstacles: "Obstacle", misc: "Misc." };
+  inuseRows = items;
   box.innerHTML = `<h3>In use</h3>
     <p class="me-hint">Decks${secs.includes("decks") ? " and setups" : "'s setups"} from people's collections that show under this product's “In Use”. Add one yourself (no review needed) or remove one.</p>
     <div class="me-inuse-list">${(items || []).map((i) => `<div class="me-inuse-item" data-id="${esc(i.id)}">
       <div class="me-lk-img">${(/^https?:/.test(i.image_path || "") ? i.image_path : urls[i.image_path]) ? `<img src="${esc(/^https?:/.test(i.image_path || "") ? i.image_path : urls[i.image_path])}" alt="">` : "<span>No photo</span>"}</div>
       <b>${esc(i.name)}</b><span>${esc(label[i.section] || i.section)} · <a href="/u/${esc(i.profiles?.username || "")}" target="_blank" rel="noopener">${esc(i.profiles?.username || "?")}</a>${i.link_status === "pending" ? " · <em>waiting for approval</em>" : ""}</span>
+      ${i.image_path ? `<button class="ad-btn" data-act="iu-photo" title="Put this person's photo on the museum entry (the photo there now is replaced on the site; nothing is deleted)">Use this photo</button>` : ""}
       <button class="ad-btn me-danger" data-act="iu-rm">Remove</button></div>`).join("") || `<p class="me-empty">Nobody has added this yet.</p>`}</div>
     <div class="me-inuse-add">
       <select id="iu-person"><option value="">Add from someone's collection…</option>${inusePeople.map((p) => `<option value="${esc(p.id)}">${esc(p.username)}</option>`).join("")}</select>
@@ -276,6 +278,32 @@ async function loadInUse() {
       <button class="ad-btn ad-btn-dark" data-act="iu-add" hidden>Add to this product</button>
     </div>`;
 }
+let inuseRows = [];
+// "Use this photo": someone's collection photo becomes the museum entry's photo. Their better (refined) cut is used when there is one; it is copied into the museum's own public storage.
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act='iu-photo']");
+  if (!b || !editing?.id) return;
+  const it = inuseRows.find((x) => x.id === b.closest(".me-inuse-item").dataset.id);
+  if (!it || !confirm(`Use ${it.profiles?.username || "their"}'s photo for this ${TYPES[tab]?.one || "entry"}? The photo on the site now is replaced (nothing is deleted).`)) return;
+  b.disabled = true; setStatus("Copying the photo…");
+  try {
+    const cuts = await loadFeatCuts(), rc = cuts[it.id];
+    let url;
+    if (rc && rc.file && it.source_path && rc.src === it.source_path && it.details?.cut !== "quick" && (!rc.bad || it.details?.cut === "refined")) {
+      const blob = await (await fetch("/" + rc.file)).blob(), path = `refined/${it.id}.webp`;
+      const up = await sb.storage.from("user-photos").upload(path, blob, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
+      if (up.error) throw up.error;
+      url = sb.storage.from("user-photos").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+    } else url = await publishPhoto(it.image_path);
+    if (!url) throw { message: "no photo" };
+    const { data, error } = await sb.from(tab).update({ image_path: url }).eq("id", editing.id).select("id");
+    if (error || !data?.length) throw error || { message: "not allowed" };
+    editing.image_path = url;
+    const wasDirty = formDirty; renderForm2(); formDirty = wasDirty;   // the photo is already saved; typed changes (if any) still count
+    setStatus("Photo updated ✓ It's on the site now.");
+  } catch (err) { setStatus("Couldn't use that photo: " + friendly(err), true); }
+  b.disabled = false;
+});
 document.addEventListener("change", async (e) => {
   if (e.target.id !== "iu-person") return;
   const item = $("#iu-item"), add = document.querySelector("[data-act='iu-add']");
@@ -1325,9 +1353,103 @@ async function renderReview() {
   const kinds = [["all", "All"], ["decks", "Decks"], ["trucks", "Trucks"], ["wheels", "Wheels"], ["obstacles", "Obstacles"], ["misc", "Misc."]];
   const filterBar = `<p class="me-filter">` + kinds.map(([k, label]) => `<button class="ad-btn" data-act="rv-filter" data-sec="${k}">${label}${k === "all" ? ` (${reviewItems.length})` : secCounts[k] ? ` (${secCounts[k]})` : ""}</button>`).join(" ") + `</p>`;
   const sortBar = `<p class="me-filter me-sort">Sort: ` + [["oldest", "Oldest first"], ["newest", "Newest first"], ["user", "By user"]].map(([k, label]) => `<button class="ad-btn" data-act="rv-sort" data-s="${k}">${label}</button>`).join(" ") + `<span id="rv-foldall" hidden> <button class="ad-btn" data-act="rv-foldall" data-fold="1">Collapse all</button> <button class="ad-btn" data-act="rv-foldall" data-fold="0">Expand all</button></span><span class="me-userpick" id="rv-userpick"></span></p>`;
-  app.innerHTML = `<p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist>`;
+  app.innerHTML = `<p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist><section class="me-inuse" id="ds-box"><h3>Details from collections</h3><p class="me-count">Loading…</p></section>`;
   applyReviewFilter();
+  renderDetailSuggestions().catch(fail("Couldn't load the detail suggestions"));
 }
+
+/* ---------- Details from collections: what people typed on items linked to a museum entry, for details that entry doesn't have yet ---------- */
+// [what they typed, the museum's column]. A setup feeds whichever part (deck, trucks or wheels) it is linked to.
+const DS_MAP = {
+  decks:     { decks: [["color", "color"], ["size", "size"], ["mold", "molds"], ["shape", "shape"], ["graphic", "graphic"], ["made_in", "made_in"], ["year", "release_date"], ["collab", "extra_brand_ids"]],
+               setups: [["deck_size", "size"], ["deck_mold", "molds"], ["deck_shape", "shape"], ["collab", "extra_brand_ids"], ["year", "release_date"]] },
+  trucks:    { trucks: [["color", "color"], ["size", "size"], ["year", "release_date"], ["collab", "extra_brand_ids"]],
+               setups: [["truck_color", "color"], ["truck_size", "size"], ["truck_collab", "extra_brand_ids"]] },
+  wheels:    { wheels: [["color", "color"], ["material", "material"], ["duro", "duro"], ["year", "release_date"], ["collab", "extra_brand_ids"]],
+               setups: [["wheel_color", "color"], ["wheel_material", "material"], ["wheel_duro", "duro"], ["wheel_collab", "extra_brand_ids"]] },
+  obstacles: { obstacles: [["color", "color"], ["material", "material"], ["size", "size"], ["year", "release_date"], ["collab", "extra_brand_ids"]] },
+  misc:      { misc: [["color", "color"], ["material", "material"], ["size", "size"], ["year", "release_date"], ["collab", "extra_brand_ids"]] },
+};
+const DS_LABEL = { color: "Color", size: "Size", molds: "Mold", shape: "Shape", graphic: "Graphic", made_in: "Made in", release_date: "Year", extra_brand_ids: "Collab brand", material: "Material", duro: "Duro" };
+const dsEmpty = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
+let dsRows = [];
+async function renderDetailSuggestions() {
+  const box = document.getElementById("ds-box"); if (!box) return;
+  const [lk, sk] = await Promise.all([
+    sb.from("collection_item_links").select("museum_type,museum_id,item:collection_items!inner(id,section,name,details,status,profiles(username))").eq("link_status", "approved").limit(10000),
+    sb.from("museum_detail_skips").select("museum_type,museum_id,field,value").limit(10000),
+  ]);
+  if (lk.error) throw lk.error;
+  const skip = new Set((sk.data || []).map((x) => [x.museum_type, x.museum_id, x.field, x.value.toLowerCase()].join("|")));
+  const want = {}, cand = [];
+  (lk.data || []).forEach((l) => {
+    const it = l.item, map = DS_MAP[l.museum_type]?.[it?.section];
+    if (!map || it.status !== "approved") return;
+    map.forEach(([k, col]) => {
+      const v = String(it.details?.[k] ?? "").trim();
+      if (!v || v.length > 60 || (col === "release_date" && !/^(19|20)\d\d$/.test(v))) return;
+      if (skip.has([l.museum_type, l.museum_id, col, v.toLowerCase()].join("|"))) return;
+      cand.push({ t: l.museum_type, id: l.museum_id, col, v, who: it.profiles?.username || "someone", item: it.id });
+      (want[l.museum_type] ||= new Set()).add(l.museum_id);
+    });
+  });
+  const rows = {};
+  await Promise.all(Object.entries(want).map(async ([t, ids]) => {
+    const cols = ["id", "name", "slug", "image_path", "brand_id", ...new Set(Object.values(DS_MAP[t]).flat().map((x) => x[1]))].join(",");
+    const list = [...ids];
+    for (let k = 0; k < list.length; k += 200) {
+      const { data } = await sb.from(t).select(cols).in("id", list.slice(k, k + 200));
+      (data || []).forEach((r) => (rows[t + ":" + r.id] = r));
+    }
+  }));
+  const seen = new Set();
+  dsRows = cand.filter((c) => {
+    const r = rows[c.t + ":" + c.id], key = [c.t, c.id, c.col, c.v.toLowerCase()].join("|");
+    if (!r || !dsEmpty(r[c.col]) || seen.has(key)) return false;
+    if (c.col === "extra_brand_ids") { const own = brands.find((b) => b.id === r.brand_id); if (own && brandKey(own.name) === brandKey(c.v)) return false; }   // the entry's own brand isn't a collab
+    seen.add(key); c.r = r; return true;
+  });
+  drawDetailSuggestions();
+}
+function drawDetailSuggestions() {
+  const box = document.getElementById("ds-box"); if (!box) return;
+  box.innerHTML = `<h3>Details from collections</h3>
+    <p class="me-hint">Things people typed on collection items linked to a museum entry, for details that entry doesn't have yet. Add puts it on the museum entry; No hides it for good. Nothing already filled in is ever changed.</p>
+    ${dsRows.length ? dsRows.map((c, i) => `<div class="me-ds" data-i="${i}">
+      <div class="me-lk-img">${c.r.image_path ? `<img src="${esc(c.r.image_path)}" alt="" loading="lazy">` : "<span>No photo</span>"}</div>
+      <span><a href="/board.html?type=${esc(c.t)}&slug=${esc(encodeURIComponent(c.r.slug || ""))}" target="_blank" rel="noopener"><b>${esc(c.r.name)}</b></a> <em>(${esc(TYPES[c.t]?.one || c.t)})</em><br>${esc(DS_LABEL[c.col] || c.col)}: <b>${esc(c.v)}</b> · from <a href="/item.html?id=${esc(c.item)}" target="_blank" rel="noopener">${esc(c.who)}</a></span>
+      <span class="me-ds-act"><button class="ad-btn ad-btn-dark" data-act="ds-ok">Add</button> <button class="ad-btn me-danger" data-act="ds-no">No</button></span>
+    </div>`).join("") : `<p class="me-empty">Nothing new from collections.</p>`}`;
+}
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act='ds-ok'],[data-act='ds-no']"); if (!b) return;
+  const c = dsRows[+b.closest(".me-ds").dataset.i]; if (!c) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.act === "ds-no") {
+      const { error } = await sb.from("museum_detail_skips").upsert({ museum_type: c.t, museum_id: c.id, field: c.col, value: c.v });
+      if (error) throw error;
+      dsRows = dsRows.filter((x) => !(x.t === c.t && x.id === c.id && x.col === c.col && x.v.toLowerCase() === c.v.toLowerCase()));
+      setStatus("Hidden.");
+    } else {
+      const { data: now, error: e1 } = await sb.from(c.t).select(c.col).eq("id", c.id).single();   // only ever fills an empty detail
+      if (e1) throw e1;
+      if (!dsEmpty(now[c.col])) { setStatus("That entry already has this detail, so nothing changed."); }
+      else {
+        let patch;
+        if (c.col === "molds") patch = { molds: [c.v] };
+        else if (c.col === "release_date") patch = { release_date: c.v + "-01-01", release_precision: "year" };
+        else if (c.col === "extra_brand_ids") patch = { extra_brand_ids: [await brandIdFor(c.v)] };
+        else patch = { [c.col]: c.v };
+        const { data, error } = await sb.from(c.t).update(patch).eq("id", c.id).select("id");
+        if (error || !data?.length) throw error || { message: "not allowed" };
+        setStatus("Added to the museum ✓");
+      }
+      dsRows = dsRows.filter((x) => !(x.t === c.t && x.id === c.id && x.col === c.col));
+    }
+    drawDetailSuggestions();
+  } catch (err) { b.disabled = false; setStatus("Couldn't save: " + friendly(err), true); }
+});
 // A museum submission that came from someone's collection should show (and publish) the better re-cut of that photo, not the first quick one.
 async function useRefinedCuts() {
   try {

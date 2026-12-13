@@ -210,3 +210,7 @@
 .me-rv-name, .me-rv-description { grid-column: span 2; }
 .me-rv-act { margin: 14px 0 0; flex-direction: column; }
 @media (max-width: 760px) { .me-rv { grid-template-columns: 72px 1fr; } .me-rv-act { grid-column: 1 / -1; flex-direction: row; margin: 0; } .me-rv-name, .me-rv-description { grid-column: 1 / -1; } }
+.me-ds { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e3e3e3; font-size: 13px; }
+.me-ds .me-lk-img { height: 70px; }
+.me-ds .me-lk-img img { max-height: 70px; max-width: 70px; object-fit: contain; }
+.me-ds-act { white-space: nowrap; }
