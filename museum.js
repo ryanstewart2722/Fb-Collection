@@ -109,9 +109,27 @@ function passes(s, r) {
   if (F.size[1] && !(mm <= +F.size[1])) return false;
   return true;
 }
+// Shuffle: a random order that spreads the brands out, so the big brands (Dynamic, Blackriver, Dr. M…) don't sit side by side.
+// Each next board comes from a brand picked at random (weighted by how many it has left), never the same brand twice in a row while another is left.
+function spreadShuffle(list, brandOf) {
+  const groups = new Map();
+  for (const x of list) { const k = brandOf(x) ?? ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+  for (const g of groups.values()) for (let i = g.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [g[i], g[j]] = [g[j], g[i]]; }
+  const out = []; let last = null, left = list.length;
+  while (left) {
+    const keys = [...groups.keys()].filter((k) => groups.get(k).length && (k !== last || groups.size === 1));
+    const pool = keys.length ? keys : [last];
+    let r = Math.random() * pool.reduce((a, k) => a + groups.get(k).length, 0), pick = pool[0];
+    for (const k of pool) { r -= groups.get(k).length; if (r <= 0) { pick = k; break; } }
+    out.push(groups.get(pick).pop()); left--; last = pick;
+    if (!groups.get(pick).length) groups.delete(pick);
+  }
+  return out;
+}
 function poolFor(s) {
   const rows = (MATCH?.[s.type] || []).map((e) => e.r).filter((r) => passes(s, r));
   if (sort === "match") return rows;   // best match first (the order the search gave)
+  if (sort === "shuffle") return spreadShuffle(rows, (r) => r.brand_id);
   const dir = releaseDir() === "asc" ? 1 : -1, date = (r) => r.release_date || "";
   return rows.sort((a, b) => (sort === "brand" ? String(a.brands?.name || "").localeCompare(String(b.brands?.name || "")) : 0) || (date(a) < date(b) ? -dir : date(a) > date(b) ? dir : 0));
 }
@@ -131,13 +149,12 @@ async function loadSection(s, reset) {
     if (reset || !s.shuf) {
       const ids = [];
       for (let off = 0; ; off += 1000) {
-        const { rows } = await momsFetch(`${s.type}?select=id&order=id.asc&limit=1000&offset=${off}${fp ? "&" + fp : ""}`);
-        ids.push(...rows.map((r) => r.id));
+        const { rows } = await momsFetch(`${s.type}?select=id,brand_id&order=id.asc&limit=1000&offset=${off}${fp ? "&" + fp : ""}`);
+        ids.push(...rows);
         if (rows.length < 1000) break;
       }
-      for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
       if (s.tok !== my) return;
-      s.shuf = ids;
+      s.shuf = spreadShuffle(ids, (r) => r.brand_id).map((r) => r.id);
     }
     s.total = s.shuf.length;
     const next = s.shuf.slice(s.rows.length, s.rows.length + take);
