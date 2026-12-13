@@ -28,7 +28,7 @@ const COLS = ["section", "name", "details", "image_path", "source_path", "image_
 let uid = null, items = new Map(), links = new Map(), museum = {}, urls = new Map();
 const history = [];
 let asList = (() => { try { return localStorage.getItem("organize-view") === "list"; } catch { return false; } })();
-let me_ = null, other = null, skipCut = false, admin = false, RECUTS = {};
+let me_ = null, myName = "", other = null, skipCut = false, admin = false, RECUTS = {};
 const okCuts = new Set();
 let selecting = false, picked = new Set(), openId = null, busy = Promise.resolve(), lastSection = "decks";
 
@@ -37,7 +37,8 @@ async function load() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { app.innerHTML = `<p class="o-note">Sign in to organize your collection. <a href="/signin.html?next=organize.html">Sign in</a></p>`; return; }
   uid = me_ = session.user.id;
-  const me = await sb.from("profiles").select("role").eq("id", uid).maybeSingle();
+  const me = await sb.from("profiles").select("role,username").eq("id", uid).maybeSingle();
+  myName = me.data?.username || "";
   admin = ["admin", "editor"].includes(me.data?.role);
   try { const r = await fetch("/user-cuts/index.json", { cache: "no-cache" }); if (r.ok) RECUTS = await r.json(); } catch { /* none yet */ }
   const name = new URLSearchParams(location.search).get("u");
@@ -208,6 +209,7 @@ function render() {
   const y = scrollY, at = document.activeElement, focus = at?.dataset?.field && at.closest(".o-row") ? [at.closest(".o-row").dataset.id, at.dataset.field] : null;
   app.innerHTML = `${other ? `<p class="o-note">You're editing <a href="/u/${esc(other)}">${esc(other)}</a>'s collection.</p>` : ""}<div class="o-bar">
       <button type="button" class="o-btn" data-act="undo" ${history.length ? "" : "disabled"}>Undo</button>
+      <button type="button" class="o-btn o-done" data-act="done">Done</button>
       <span class="o-views"><button type="button" data-act="view-images" class="${asList ? "" : "on"}">Images</button> / <button type="button" data-act="view-list" class="${asList ? "on" : ""}">List</button></span>
     </div>
     ${Object.entries(SECTIONS).map(([s, sec]) => `<section class="o-sec" data-section="${s}">
@@ -476,6 +478,11 @@ document.addEventListener("click", (e) => {
   if (suppressClick) { e.preventDefault(); return; }
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "undo") return undo();
+  if (act === "done") {   // back to the collection page, once anything just typed has saved
+    document.activeElement?.blur?.();
+    const who = other || myName;
+    return void setTimeout(() => busy.finally(() => { location.href = who ? "/u/" + encodeURIComponent(who) : "/"; }), 50);
+  }
   if (act === "view-list" || act === "view-images") { asList = act === "view-list"; try { localStorage.setItem("organize-view", asList ? "list" : "images"); } catch {} return render(); }
   if (act === "more") { openId = e.target.closest(".o-card").dataset.id; return render(); }
   if (act === "hide-one") return hide([e.target.closest(".o-card").dataset.id]);

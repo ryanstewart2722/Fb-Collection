@@ -95,3 +95,4 @@ body.selecting .o-row input { pointer-events: none; }
 .o-check { display: flex; flex-direction: row; gap: 6px; align-items: flex-start; font-size: 12px; }
 .o-check input { width: auto; }
 .o-panel .o-more-head { margin: 8px 0 0; font-weight: bold; }
+.o-bar .o-done { margin-left: auto; }
