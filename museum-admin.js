@@ -1293,7 +1293,7 @@ function rvUserButtons(user) {
   return ["decks", "trucks", "wheels", "obstacles", "misc"].filter((k) => n[k]).map((k) => `<button class="ad-btn" data-act="rv-user-sec" data-user="${esc(user)}" data-section="${k}">Approve all ${k} (${n[k]})</button>`).join(" ");
 }
 // What can be typed on a waiting row. A submission keeps these in "fields"; a collection item in its name and "details".
-const RV_COMMON = [["name", "Name"], ["brand", "Brand"], ["color", "Color"]];
+const RV_COMMON = [["name", "Name"], ["brand", "Brand"], ["collab", "Second brand"], ["color", "Color"]];
 const RV_FIELDS = { decks: [["size", "Size"], ["mold", "Mold"], ["shape", "Shape"], ["year", "Year"], ["description", "Description"]],
   trucks: [["size", "Size"], ["year", "Year"], ["description", "Description"]], wheels: [["material", "Material"], ["duro", "Duro"], ["year", "Year"], ["description", "Description"]],
   obstacles: [["size", "Size"], ["material", "Material"], ["year", "Year"], ["description", "Description"]], misc: [["size", "Size"], ["material", "Material"], ["year", "Year"], ["description", "Description"]] };
@@ -1301,7 +1301,7 @@ const rvKey = (x, k) => (x.kind === "item" && k === "brand" ? "maker" : k);
 const rvValue = (x, k) => (x.kind === "item" ? (k === "name" ? x.r.name : x.r.details?.[rvKey(x, k)]) : x.r.fields?.[k]) || "";
 function rvCard(x, i) {
   const r = x.r, who = rvWho(x);
-  const box = ([k, label]) => `<label class="me-rv-f me-rv-${k}"><span>${label}</span><input class="me-q-in" data-rv="${k}" value="${esc(rvValue(x, k))}" aria-label="${label}" autocomplete="off"${k === "brand" ? ' list="rv-brands"' : ""}></label>`;
+  const box = ([k, label]) => `<label class="me-rv-f me-rv-${k}"><span>${label}</span><input class="me-q-in" data-rv="${k}" value="${esc(rvValue(x, k))}" aria-label="${label}" autocomplete="off"${k === "brand" || k === "collab" ? ' list="rv-brands"' : ""}></label>`;
   return `<div class="me-rv" data-i="${i}" data-sec="${esc(r.section)}" data-user="${esc(who)}">
     <div class="me-rv-img">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : `<span>No photo</span>`}${x.url2 ? `<img src="${esc(x.url2)}" alt="" title="Second photo" loading="lazy">` : ""}</div>
     <div class="me-rv-info">
@@ -1570,6 +1570,7 @@ async function addSubmission(x, setStep = () => {}) {
   const brand_id = await brandIdFor(f.brand || "Unknown");
   setStep("copying the photo");
   const row = { brand_id, name: f.name, color: f.color || null, description: f.description || null, image_path: await reviewPhoto(x) };
+  if (String(f.collab || "").trim()) { setStep("finding or making the second brand"); const cid = await brandIdFor(f.collab); if (cid !== brand_id) row.extra_brand_ids = [cid]; }   // collab: “first brand x second brand”
   if (table === "decks") { row.size = f.size || null; row.molds = f.mold ? f.mold.split(",").map((m) => m.trim()).filter(Boolean) : []; row.shape = f.shape || null; row.attributes = { source: "Museum submission", submitted_by: r.profiles?.username || null }; }
   if (table === "trucks" || table === "obstacles" || table === "misc") row.size = f.size || null;
   if (table === "obstacles" || table === "misc") row.material = f.material || null;
