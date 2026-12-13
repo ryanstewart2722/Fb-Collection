@@ -60,6 +60,7 @@
     const byKey = Object.fromEntries((data || []).map((r) => [r.key, r.html]));
     blocks.forEach((b) => { if (byKey[b.dataset.key] != null) b.innerHTML = clean(byKey[b.dataset.key]); });
     blocks.forEach(dressLinks);
+    if (typeof measureNight === "function") { measureNight(); markNight(); }
   }
   blocks.forEach(dressLinks);
   load().catch((e) => console.warn(e));
@@ -79,7 +80,32 @@
     sections.forEach((s) => { if (s.getBoundingClientRect().top <= line) cur = s; });
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = sections[sections.length - 1];
     navLinks.forEach((a) => a.classList.toggle("on", a.dataset.to === cur.id));
+    markNight();
   }
+
+  // The page fades to black for Tips and back to white for Contact. Both switches happen at the exact
+  // middle of the empty space between two sections (measured at the middle of the window), so the fade
+  // in and the fade out feel the same.
+  const contentEdge = (sec, end) => {
+    const r = [...sec.querySelectorAll("img, p, .ab-h, .ab-caps")]
+      .map((e) => e.getBoundingClientRect()).filter((b) => b.height > 0)
+      .map((b) => (end ? b.bottom : b.top) + window.scrollY);
+    return r.length ? (end ? Math.max(...r) : Math.min(...r)) : 0;
+  };
+  let darkFrom = 0, darkTo = 0;
+  function measureNight() {
+    const [a, t, c] = ["about", "tips", "contact"].map((id) => document.getElementById(id));
+    if (!a || !t || !c) return;
+    darkFrom = (contentEdge(a, true) + contentEdge(t, false)) / 2;
+    darkTo = (contentEdge(t, true) + contentEdge(c, false)) / 2;
+  }
+  function markNight() {
+    const mid = window.scrollY + window.innerHeight / 2;
+    document.body.classList.toggle("ab-night", darkTo > darkFrom && mid >= darkFrom && mid < darkTo);
+  }
+  measureNight();
+  window.addEventListener("load", () => { measureNight(); markNight(); });
+  window.addEventListener("resize", measureNight);
   window.addEventListener("scroll", markNav, { passive: true });
   window.addEventListener("resize", markNav);
   markNav();
