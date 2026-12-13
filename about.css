@@ -1,0 +1,103 @@
+/* About page. Laid out on the Figma grid (1440 wide): horizontal positions are fractions of the page width
+   (41.667% = 5 of 12 columns, 66.667% = 8, 75% = 9), sizes and vertical spacing in --u (1/1440 of the width).
+   Text keeps fixed sizes (16px body, 35px headings). */
+main.ab { padding: 0; margin: 0; max-width: none; }   /* the site gives <main> side padding; this page follows the full-width grid instead */
+.ab { --u: calc(100vw / 1440); position: relative; font-size: 16px; line-height: 1.098; color: #000; }
+.ab p { margin: 0; }
+.ab p + p { margin-top: 1.098em; }   /* the empty line between paragraphs */
+.ab a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.ab a.ab-nolink { text-decoration: none; cursor: text; pointer-events: none; }   /* a link with no address yet (Donate) shows as plain text */
+
+/* the left navigation: one list that stays put while the page scrolls; the section you're in is black */
+.ab-nav { position: sticky; top: var(--bar-h); height: 0; z-index: 5; }
+.ab-nav ul { position: absolute; top: calc(63 * var(--u)); left: 20px; width: 108px; margin: 0; padding: 0; list-style: none; line-height: 1.3; }
+.ab-nav a { text-decoration: none; color: rgba(0, 0, 0, 0.3); transition: color 0.2s; }
+.ab-nav a:hover { color: rgba(0, 0, 0, 0.6); }
+.ab-nav a.on { color: #000; }
+
+.ab-sec { position: relative; padding-top: calc(63 * var(--u)); scroll-margin-top: var(--bar-h); }
+.ab-about { min-height: calc(526 * var(--u)); }
+.ab-tips { min-height: calc(1022 * var(--u)); }
+.ab-contact { min-height: calc(472 * var(--u)); box-sizing: border-box; padding-bottom: 60px; }
+
+.ab-h { position: absolute; left: calc(41.667% + 8px); top: calc(63 * var(--u)); margin: 0; font-size: 35px; font-weight: 500; letter-spacing: -1.05px; line-height: normal; z-index: 2; }
+.ab-body { position: relative; z-index: 2; }
+.ab-col-r { margin-left: calc(75% - 2px); width: min(342px, calc(25% - 18px)); }
+.ab-col-c { margin-left: 66.667%; width: min(460px, calc(33.333% - 20px)); }
+
+/* Tips: four example photos, captions, then more text, all on the heading's column */
+.ab-photos, .ab-caps, .ab-more { margin-left: calc(41.667% + 8px); position: relative; z-index: 1; }
+.ab-photos { display: flex; gap: calc(10 * var(--u)); margin-top: 51px; }
+.ab-photos img { display: block; height: calc(399 * var(--u)); object-fit: cover; }
+.ab-p1 { width: calc(225 * var(--u)); }
+.ab-p2, .ab-p3 { width: calc(139 * var(--u)); }
+.ab-p4 { width: calc(161 * var(--u)); }
+.ab-caps { display: flex; margin-top: 13px; }
+.ab-cap1 { width: calc(225 * var(--u)); margin-right: calc(12 * var(--u)); }
+.ab-cap2 { width: min(340px, calc(340 * var(--u) + 60px)); }
+.ab-more { width: min(342px, calc(41.667% - 20px)); margin-top: 51px; }
+
+/* drawings, exactly where the design has them (behind the text, in front of the photos) */
+.ab-art { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.ab-art img { display: block; }
+.ab-title-v { position: absolute; left: calc(25% + 92px); top: calc(94 * var(--u)); width: calc(96.7 * var(--u)); height: calc(433.424 * var(--u)); display: flex; align-items: center; justify-content: center; }
+.ab-title-v img { flex: none; width: calc(433.424 * var(--u)); height: calc(96.7 * var(--u)); transform: rotate(90deg); }
+.ab-skater { position: absolute; left: 20px; top: calc(162 * var(--u)); width: calc(372.219 * var(--u)); height: calc(364.859 * var(--u)); }
+.ab-skater-board { position: absolute; left: calc(113.86 * var(--u)); top: calc(433.93 * var(--u)); width: calc(183.821 * var(--u)); height: calc(34.689 * var(--u)); }
+.ab-board { position: absolute; width: calc(255 * var(--u)); height: calc(100.285 * var(--u)); }
+.ab-board img { width: 100%; height: 100%; }
+.ab-b67 { left: calc(775.36 * var(--u)); top: calc(239.45 * var(--u)); transform: translate(-50%, -50%) rotate(9.97deg); }
+.ab-b59 { left: calc(433.66 * var(--u)); top: calc(299.08 * var(--u)); transform: translate(-50%, -50%) rotate(-25.53deg); }
+.ab-b66 { left: calc(0.82 * var(--u)); top: calc(367.36 * var(--u)); }
+
+/* ---------- editing (admins only) ---------- */
+.ab-edit, .ab-tools { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; gap: 8px; align-items: center; }
+.ab-edit[hidden], .ab-tools[hidden], .ab-pop[hidden] { display: none; }
+.ab-btn { font: inherit; font-size: 12px; background: #fff; color: #000; border: 1px solid #000; padding: 7px 12px; cursor: pointer; }
+.ab-btn:hover { background: #f2f2f2; }
+.ab-btn.ab-dark { background: #000; color: #fff; }
+.ab-btn.ab-dark:hover { background: #333; }
+.ab-btn:disabled { opacity: 0.5; cursor: default; }
+.ab-msg { font-size: 12px; background: #fff; padding: 4px 6px; }
+.ab-msg.bad { color: #c00; }
+.ab-editing [data-key] { outline: 1px dashed rgba(0, 0, 0, 0.35); outline-offset: 6px; cursor: text; min-height: 1.1em; }
+.ab-editing [data-key]:focus { outline: 1px solid #000; }
+.ab-editing [data-key] a { cursor: pointer; }
+.ab-editing a.ab-nolink { pointer-events: auto; text-decoration: underline dashed; text-decoration-color: #e00; cursor: pointer; }   /* links still waiting for an address */
+.ab-pop { position: absolute; z-index: 50; width: 300px; background: #fff; border: 1px solid #000; padding: 10px; display: grid; gap: 8px; font-size: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); }
+.ab-pop label { display: grid; gap: 4px; }
+.ab-pop input { font: inherit; font-size: 16px; border: 1px solid #999; padding: 6px; }   /* 16px so phones don't zoom in */
+.ab-pop small { color: #777; line-height: 1.3; }
+.ab-pop div { display: flex; justify-content: space-between; gap: 8px; }
+
+/* ---------- phones and narrow windows: one column ---------- */
+@media (max-width: 760px) {
+  .ab { --u: 1px; }
+  .ab-nav { top: var(--bar-h); height: auto; background: #fff; padding: 10px var(--gutter); border-bottom: 1px solid #eee; }
+  .ab-nav ul { position: static; width: auto; display: flex; gap: 18px; }
+  .ab-sec { min-height: 0 !important; padding: 34px var(--gutter) 30px; scroll-margin-top: calc(var(--bar-h) + 40px); }
+  .ab-h { position: static; margin-bottom: 14px; font-size: 28px; }
+  .ab-col-r, .ab-col-c, .ab-more { margin-left: 0; width: auto; max-width: 520px; }
+  .ab-art { position: static; }
+  .ab-about .ab-art { position: relative; height: 230px; margin-bottom: 20px; }
+  .ab-skater { left: 0; top: 0; width: 230px; height: 225px; }
+  .ab-skater-board { left: 70px; top: 167px; width: 114px; height: 21px; }
+  .ab-title-v { left: auto; right: 0; top: 0; width: 55px; height: 230px; }
+  .ab-title-v img { width: 230px; height: 51px; }
+  /* the three skateboards sit in a strip above "Tips", in the same arrangement as on desktop */
+  .ab-tips .ab-art { position: relative; height: 150px; margin-bottom: 10px; }
+  .ab-board { width: 128px; height: 50px; }
+  .ab-b66 { left: 0; top: 92px; }
+  .ab-b59 { left: 47%; top: 88px; }
+  .ab-b67 { left: 82%; top: 42px; }
+  .ab-photos, .ab-caps { margin-left: 0; }
+  /* the same row of four as on desktop, shrunk to the phone's width */
+  .ab-photos { gap: 4px; margin-top: 24px; }
+  .ab-photos img { width: 0 !important; min-width: 0; height: auto; aspect-ratio: auto; }
+  .ab-p1 { flex: 225; } .ab-p2, .ab-p3 { flex: 139; } .ab-p4 { flex: 161; }
+  .ab-caps { gap: 8px; font-size: 14px; }
+  .ab-cap1 { flex: 225; width: auto; margin: 0; } .ab-cap2 { flex: 447; width: auto; }
+  .ab-more { margin-top: 30px; }
+  .ab-contact { padding-bottom: 50px; }
+  .ab-pop { width: min(300px, calc(100vw - 32px)); }
+}
