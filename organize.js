@@ -14,7 +14,7 @@ const SECTIONS = {
 };
 // more details, all optional: shown in the side panel under the main boxes (not in the list, so it stays readable)
 const EXTRA = {
-  setups:    [["collab", "Collab brand (deck)"], ["deck_size", "Deck size"], ["deck_mold", "Deck mold"], ["deck_shape", "Deck shape"], ["truck_maker", "Truck maker"], ["truck_size", "Truck size"], ["truck_color", "Truck color"], ["truck_collab", "Truck collab brand"], ["wheel_maker", "Wheel maker"], ["wheel_color", "Wheel color"], ["wheel_material", "Wheel material"], ["wheel_duro", "Wheel duro"], ["wheel_collab", "Wheel collab brand"], ["year", "Year"], ["notes", "Notes"]],
+  setups:    [["maker", "Deck brand"], ["collab", "Collab brand (deck)"], ["deck_size", "Deck size"], ["deck_mold", "Deck mold"], ["deck_shape", "Deck shape"], ["truck_maker", "Truck maker"], ["truck_size", "Truck size"], ["truck_color", "Truck color"], ["truck_collab", "Truck collab brand"], ["wheel_maker", "Wheel maker"], ["wheel_color", "Wheel color"], ["wheel_material", "Wheel material"], ["wheel_duro", "Wheel duro"], ["wheel_collab", "Wheel collab brand"], ["year", "Year"], ["notes", "Notes"]],
   decks:     [["collab", "Collab brand"], ["shape", "Shape"], ["graphic", "Graphic"], ["color", "Color"], ["year", "Year"], ["made_in", "Made in"], ["notes", "Notes"]],
   trucks:    [["maker", "Maker"], ["collab", "Collab brand"], ["year", "Year"], ["notes", "Notes"]],
   wheels:    [["collab", "Collab brand"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
