@@ -32,14 +32,16 @@
     return { release_date: `${y}-${pad(m || 1)}-${pad(d || 1)}`, release_precision: d ? "day" : m ? "month" : "year" };
   }
   const brandName = (id) => brands.find((b) => b.id === id)?.name || "";
-  const shown = (r, f) => f.kind === "morebrands" ? (r.extra_brand_ids || []).map(brandName).filter(Boolean).join(", ") : f.kind === "brand" ? r.brands?.name || brands.find((b) => b.id === r.brand_id)?.name || "" : f.kind === "molds" ? (r.molds || []).join(", ") : f.kind === "release" ? showDate(r) : r[f.key] ?? "";
+  // "A x B": split into brands, unless the whole thing is already one brand's name (some brands have " x " in their name)
+  const splitBrands = (v) => (sameBrand(brands, v) ? [v] : v.split(/,|\s+x\s+/i)).map((t) => t.trim()).filter(Boolean);
+  const shown = (r, f) => f.kind === "morebrands" ? (r.extra_brand_ids || []).map(brandName).filter(Boolean).join(", ") : f.kind === "brand" ? [r.brands?.name || brandName(r.brand_id), ...(r.extra_brand_ids || []).map(brandName)].filter(Boolean).join(" x ") : f.kind === "molds" ? (r.molds || []).join(", ") : f.kind === "release" ? showDate(r) : r[f.key] ?? "";
   // what to write to the database for what was typed; null = leave it as it was
   async function patchFor(f, text) {
     const v = text.trim();
     if (f.kind === "release") { const p = readDate(v); if (!p) setStatus(`Didn't understand the date “${v}”. Try 2024, May 2024 or May 3, 2024.`, true); return p; }
     if (f.kind === "molds") return { molds: v.split(",").map((s) => s.trim()).filter(Boolean) };
     if (f.kind === "morebrands") {   // collab: one or more brands, separated by commas (or " x ")
-      const names = v.split(/,| x /i).map((t) => t.trim()).filter(Boolean);
+      const names = splitBrands(v);
       const fresh = names.filter((n) => !sameBrand(brands, n));
       if (fresh.length && !confirm(`${fresh.map((n) => `“${n}”`).join(", ")} ${fresh.length === 1 ? "isn't a brand" : "aren't brands"} yet. Add ${fresh.length === 1 ? "it as a new brand" : "them as new brands"}?`)) return null;
       const ids = [];
@@ -48,8 +50,11 @@
     }
     if (f.kind === "brand") {
       if (!v) { setStatus("Every entry needs a brand.", true); return null; }
-      if (!sameBrand(brands, v) && !confirm(`“${v}” isn't a brand yet. Add it as a new brand?`)) return null;
-      return { brand_id: await brandIdFor(v) };
+      const names = splitBrands(v), fresh = names.filter((n) => !sameBrand(brands, n));   // "Wiggly FB x Woob" = brand Wiggly FB, collab Woob
+      if (fresh.length && !confirm(`${fresh.map((n) => `“${n}”`).join(", ")} ${fresh.length === 1 ? "isn't a brand" : "aren't brands"} yet. Add ${fresh.length === 1 ? "it as a new brand" : "them as new brands"}?`)) return null;
+      const ids = [];
+      for (const n of names) { const id = await brandIdFor(n); if (!ids.includes(id)) ids.push(id); }
+      return { brand_id: ids[0], extra_brand_ids: ids.slice(1) };
     }
     if (f.key === "name" && !v) { setStatus("Every entry needs a name.", true); return null; }
     if (f.key === "mold_code") return { mold_code: v.toLowerCase().replace(/[^a-z0-9.]/g, "").slice(0, 8) || null };
@@ -178,6 +183,15 @@
   }
 
   /* ---------- events ---------- */
+  // after " x " (or a comma) in a brand box, the suggestions offer the next brand: "Wiggly FB x Wo…" → "Wiggly FB x Woob"
+  document.addEventListener("input", (e) => {
+    const el = e.target.closest?.("[data-q='brand_id'],[data-q='extra_brand_ids']"); if (!el) return;
+    const dl = document.getElementById(el.getAttribute("list")); if (!dl) return;
+    const m = el.value.match(/^(.*(?:\s+x\s+|,\s*))([^,]*)$/i);
+    const pre = m ? m[1] : "", part = (m ? m[2] : el.value).trim().toLowerCase();
+    const names = brands.map((b) => b.name).filter((n) => !part || n.toLowerCase().includes(part)).slice(0, 80);
+    dl.innerHTML = names.map((n) => `<option value="${esc(pre + n)}">`).join("");
+  });
   document.addEventListener("change", (e) => {
     const t = e.target;
     if (t.matches(".me-q [data-q]")) return save(t);
