@@ -84,7 +84,12 @@ main.ab { padding: 0; margin: 0; max-width: none; }   /* the site gives <main> s
   .ab-skater-board { left: 70px; top: 167px; width: 114px; height: 21px; }
   .ab-title-v { left: auto; right: 0; top: 0; width: 55px; height: 230px; }
   .ab-title-v img { width: 230px; height: 51px; }
-  .ab-tips .ab-art { display: none; }
+  /* the three skateboards sit in a strip above "Tips", in the same arrangement as on desktop */
+  .ab-tips .ab-art { position: relative; height: 150px; margin-bottom: 10px; }
+  .ab-board { width: 128px; height: 50px; }
+  .ab-b66 { left: 0; top: 92px; }
+  .ab-b59 { left: 47%; top: 88px; }
+  .ab-b67 { left: 82%; top: 42px; }
   .ab-photos, .ab-caps { margin-left: 0; }
   /* the same row of four as on desktop, shrunk to the phone's width */
   .ab-photos { gap: 4px; margin-top: 24px; }
