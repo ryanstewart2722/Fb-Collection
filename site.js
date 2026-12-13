@@ -119,8 +119,8 @@ window.momsKeepScroll = function (box, fn, anchor) {
     '<nav class="mnav-links" aria-label="Site">' +
       '<div class="mn-col"><div class="mn-grp">' + L("/", "Museum") + L("/?order=added", "Recently Added") + L("/about.html", "About") + '</div>' +
         '<div class="mn-grp">' + L("/", "View All") + L("/decks/", "Decks") + L("/trucks/", "Trucks") + L("/obstacles/", "Obstacles") + L("/wheels/", "Wheels") + L("/misc/", "Misc.") + L("/brands.html", "Brands") + '</div></div>' +
-      '<div class="mn-col"><div class="mn-grp">' + L("/signin.html", "My Collection", " data-me") + L("/users.html", "Users") + L("/signin.html", "Favorites", ' data-me data-hash="#favorites"') + '</div>' +
-        '<div class="mn-grp">' + L("/signin.html", "Likes", ' data-me data-hash="#likes"') + L("/featured.html", "Featured") + L("/account.html", "My Account") + L("/", "Logout", ' data-logout class="off" aria-disabled="true" tabindex="-1"') + L("/submit.html", "Submit") + L("mailto:contact@museumofminiskateboards.org", "Contact") + L("/privacy.html", "Privacy Policy") + '</div></div>' +
+      '<div class="mn-col"><div class="mn-grp">' + L("/signin.html", "My Collection", " data-me") + L("/users.html", "Users") + L("/featured.html", "Featured") + '</div>' +
+        '<div class="mn-grp">' + L("/signin.html", "Likes", ' data-me data-hash="#likes"') + L("/signin.html", "Favorites", ' data-me data-hash="#favorites"') + L("/account.html", "My Account") + L("/", "Logout", ' data-logout class="off" aria-disabled="true" tabindex="-1"') + L("/submit.html", "Submit") + L("mailto:contact@museumofminiskateboards.org", "Contact") + L("/privacy.html", "Privacy Policy") + '</div></div>' +
     '</nav>' +
     '<img class="mnav-big" src="/title-wm.svg" alt="" width="609" height="140">' +
     '<p class="mnav-credit">Designed, curated and developed by <a href="https://ryanforprez.org" target="_blank" rel="noopener">Ryan Stewart</a> view collection <a href="/u/r" data-mine>here</a></p>' +
@@ -217,8 +217,8 @@ window.momsKeepScroll = function (box, fn, anchor) {
     '<nav class="fb-links" aria-label="Site">' +
       '<div><a href="/">Museum</a><a href="/?order=added">Recently Added</a><a href="/about.html">About</a></div>' +
       '<div><a href="/">View All</a><a href="/decks/">Decks</a><a href="/trucks/">Trucks</a><a href="/obstacles/">Obstacles</a><a href="/wheels/">Wheels</a><a href="/misc/">Misc.</a><a href="/brands.html">Brands</a></div>' +
-      '<div><a href="/signin.html" data-me>My Collection</a><a href="/users.html">Users</a><a href="/signin.html" data-me data-hash="#favorites">Favorites</a></div>' +
-      '<div><a href="/signin.html" data-me data-hash="#likes">Likes</a><a href="/featured.html">Featured</a><a href="/account.html">My Account</a><a href="/" data-logout class="off" aria-disabled="true" tabindex="-1">Logout</a><a href="/submit.html">Submit</a><a href="mailto:contact@museumofminiskateboards.org">Contact</a><a href="/privacy.html">Privacy Policy</a></div>' +
+      '<div><a href="/signin.html" data-me>My Collection</a><a href="/users.html">Users</a><a href="/featured.html">Featured</a></div>' +
+      '<div><a href="/signin.html" data-me data-hash="#likes">Likes</a><a href="/signin.html" data-me data-hash="#favorites">Favorites</a><a href="/account.html">My Account</a><a href="/" data-logout class="off" aria-disabled="true" tabindex="-1">Logout</a><a href="/submit.html">Submit</a><a href="mailto:contact@museumofminiskateboards.org">Contact</a><a href="/privacy.html">Privacy Policy</a></div>' +
     '</nav>' +
     '<div class="fb-boards" aria-hidden="true">' + ROW.map(function (p) { return '<img src="/footer-board.svg" alt="" style="--x:' + p[0] + ';--y:' + p[1] + ';--r:' + p[2] + 'deg">'; }).join("") + '</div>' +
     '<img class="fb-title" src="/footer-title.svg" alt="The Museum of Mini Skateboards" width="331" height="259">';
