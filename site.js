@@ -383,3 +383,89 @@ window.momsKeepScroll = function (box, fn, anchor) {
     if (ready && ready.complete && ready.naturalWidth) over.onload();   // already loaded: show it straight away
   };
 })();
+
+// Image view on desktop: a board only counts as hovered while the pointer is on the board itself (its actual shape, not the empty
+// space around it in its cell), so the hover ends as soon as you move off it or scroll it away. The black bar is kept on screen.
+(function () {
+  const masks = new Map();   // photo -> { w, h, a } small alpha map, or "rect" when the photo can't be read
+  const MW = 64;
+  function mask(src) {
+    if (masks.has(src)) return masks.get(src);
+    masks.set(src, null);
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => {
+      try {
+        const w = MW, h = Math.max(1, Math.round(MW * im.naturalHeight / im.naturalWidth));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d"); x.drawImage(im, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) a[i] = d[i * 4 + 3] > 40 ? 1 : 0;
+        masks.set(src, { w, h, a });
+      } catch (e) { masks.set(src, "rect"); }
+    };
+    im.onerror = () => masks.set(src, "rect");
+    im.src = src;
+    return null;
+  }
+  // is the screen point (x, y) on the photo in this tile? (a 2-cell margin so the edge isn't fiddly)
+  window.momsOnBoard = function (img, x, y) {
+    if (!img || !img.naturalWidth) return false;
+    const r = img.getBoundingClientRect();
+    const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+    const cw = img.naturalWidth * k, ch = img.naturalHeight * k;
+    const cx = r.left + (r.width - cw) / 2, cy = r.top + (r.height - ch) / 2;
+    if (x < cx || x > cx + cw || y < cy || y > cy + ch) return false;
+    const src = img.dataset.src1 || img.currentSrc || img.src;
+    const m = mask(src);
+    if (!m || m === "rect") return true;
+    const mx = Math.floor((x - cx) / cw * m.w), my = Math.floor((y - cy) / ch * m.h);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const X = mx + dx, Y = my + dy;
+      if (X >= 0 && Y >= 0 && X < m.w && Y < m.h && m.a[Y * m.w + X]) return true;
+    }
+    return false;
+  };
+  window.momsWarmMask = (img) => { const s = img && (img.currentSrc || img.src); if (s) mask(s); };
+  // put the bar under the hovered row, but never lower than 45px above the bottom of the window (or under the top bar)
+  window.momsPlaceBar = function (bar, grid, el) {
+    const img = el.querySelector("img");
+    const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+    let top = el.offsetTop + img.offsetHeight + gap / 2 - 16;
+    const g = grid.getBoundingClientRect(), bh = bar.offsetHeight || 32;
+    const head = document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+    const maxTop = innerHeight - 45 - bh - g.top, minTop = head + 8 - g.top;
+    top = Math.max(Math.min(top, maxTop), Math.min(minTop, maxTop));
+    bar.style.top = top + "px";
+  };
+  // desktop hover for an image grid: activate(el) when the pointer is on a board, clear() when it isn't
+  const grids = [];
+  let px = -1, py = -1, raf = 0;
+  function check() {
+    raf = 0;
+    if (px < 0) return;
+    for (const g of grids) {
+      if (!g.grid.isConnected) continue;
+      const on = g.grid.querySelector(".item.on");
+      const hit = document.elementFromPoint(px, py)?.closest(".item");
+      const el = hit && g.grid.contains(hit) && momsOnBoard(hit.querySelector("img"), px, py) ? hit : null;
+      if (el && el !== on) g.activate(el);
+      else if (!el && on) g.clear();
+      else if (el && g.bar) momsPlaceBar(g.bar, g.grid, el);   // keep the bar on screen while scrolling
+    }
+  }
+  const soon = () => { if (!raf) raf = requestAnimationFrame(check); };
+  addEventListener("mousemove", (e) => { px = e.clientX; py = e.clientY; soon(); }, { passive: true });
+  addEventListener("wheel", (e) => { px = e.clientX; py = e.clientY; }, { passive: true });
+  addEventListener("scroll", soon, { passive: true });
+  document.addEventListener("mouseleave", () => { px = -1; grids.forEach((g) => g.grid.querySelector(".item.on") && g.clear()); });
+  window.momsGridHover = function (grid, els, activate, clear, open) {
+    for (let i = grids.length - 1; i >= 0; i--) if (!grids[i].grid.isConnected || grids[i].grid === grid) grids.splice(i, 1);
+    grids.push({ grid, activate, clear, bar: grid.querySelector(".bar") });
+    els.forEach((el) => {
+      const img = el.querySelector("img");
+      if (img) { if (img.complete) momsWarmMask(img); else img.addEventListener("load", () => momsWarmMask(img), { once: true }); }
+      el.addEventListener("click", () => { if (el.classList.contains("on")) open(el); });
+    });
+    soon();
+  };
+})();

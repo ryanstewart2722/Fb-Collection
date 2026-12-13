@@ -767,3 +767,5 @@ body:not(.has-refine) .controls { padding-right: 0; }
 .board-use-list::-webkit-scrollbar, .board-more::-webkit-scrollbar { display: none; }
 .controls.no-find .toggle { margin-left: 0 !important; margin-right: auto; }
 
+/* desktop image view: only the board you're actually on is clickable */
+@media (hover: hover) { body:not(.scrub) .grid .item:not(.on) { cursor: default; } }

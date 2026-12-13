@@ -463,11 +463,7 @@ function renderGrid() {
       const r = s.rows[el.dataset.i];
       el.classList.add("on");
       grid.classList.add("hovering");
-      if (!mobile) {   // desktop: the bar sits in the gap under the hovered row
-        const img = el.querySelector("img");
-        const gap = parseFloat(getComputedStyle(grid).rowGap);
-        bar.style.top = el.offsetTop + img.offsetHeight + gap / 2 - 16 + "px";
-      }
+      if (!mobile) momsPlaceBar(bar, grid, el);   // desktop: the bar sits in the gap under the hovered row, kept on screen
       bar.innerHTML = spans(s.cols.map((c) => c[1](r)));
       bar.classList.add("show");
       activeUrl = boardUrl(s, r);
@@ -480,8 +476,8 @@ function renderGrid() {
       bar.addEventListener("click", () => activeUrl && (location.href = activeUrl));
       scrubGrids.push({ grid, els, activate });
     } else {
-      els.forEach((el) => bindItem(el, boardUrl(s, s.rows[el.dataset.i]), () => activate(el)));
-      if (canHover) grid.addEventListener("mouseleave", clearActive);
+      if (canHover) momsGridHover(grid, els, activate, clearActive, (el) => (location.href = boardUrl(s, s.rows[el.dataset.i])));   // hover only while on the board itself
+      else els.forEach((el) => bindItem(el, boardUrl(s, s.rows[el.dataset.i]), () => activate(el)));
     }
   });
   scrubUpdate();

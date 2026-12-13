@@ -311,7 +311,7 @@ function paintItems() {
         clearActive();
         const d = find(el.dataset.id), img = el.querySelector("img");
         el.classList.add("on"); grid.classList.add("hovering");
-        if (!scrub) { const gap = parseFloat(getComputedStyle(grid).rowGap); bar.style.top = el.offsetTop + img.offsetHeight + gap / 2 - 16 + "px"; }
+        if (!scrub) momsPlaceBar(bar, grid, el);   // under the hovered row, kept on screen
         bar.innerHTML = spans(rowCells(grid.dataset.s, d));
         bar.classList.add("show");
         activeOpen = openUrl(d);
@@ -323,8 +323,8 @@ function paintItems() {
         bar.addEventListener("click", () => activeOpen && (location.href = activeOpen));
         scrubGrids.push({ grid, els, activate });
       } else {
-        els.forEach((el) => bindItem(el, () => activate(el)));
-        if (canHover) grid.addEventListener("mouseleave", clearActive);
+        if (canHover) momsGridHover(grid, els, activate, clearActive, () => {});   // (opening is handled by the page's own click handlers)   // hover only while on the board itself
+        else els.forEach((el) => bindItem(el, () => activate(el)));
       }
     });
     scrubUpdate();
@@ -402,7 +402,7 @@ document.addEventListener("click", (e) => {
   const el = e.target.closest("#items [data-id]");
   if (!el || !state || !state.fav) return;
   const it = state.items.find((i) => i.id === el.dataset.id);
-  if (it && it.link && (canHover || el.classList.contains("on"))) location.href = it.link;
+  if (it && it.link && (el.classList.contains("on") || (canHover && !el.matches(".item")))) location.href = it.link;
 }, true);
 // A collection item opens its own page (on touch screens: first tap shows it, second tap opens it). Not while the owner is editing.
 document.addEventListener("click", (e) => {
@@ -410,7 +410,7 @@ document.addEventListener("click", (e) => {
   const el = e.target.closest("#items .item[data-id], #items .row[data-id]");
   if (!el || el.dataset.id.startsWith("s")) return;   // "s0", "s1"…: the built-in sample items have no page
   if (e.target.closest("a, button, input, label")) return;
-  if (canHover || el.classList.contains("on")) location.href = (FEATURED && window.FEATURED_SOURCE ? window.FEATURED_SOURCE.site : "") + "/item.html?id=" + encodeURIComponent(el.dataset.id);
+  if (el.classList.contains("on") || (canHover && !el.matches(".item"))) location.href = (FEATURED && window.FEATURED_SOURCE ? window.FEATURED_SOURCE.site : "") + "/item.html?id=" + encodeURIComponent(el.dataset.id);
 }, true);
 
 /* ---------- page ---------- */
