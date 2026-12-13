@@ -25,8 +25,8 @@ const ORDER = ["setups", "decks", "obstacles", "wheels", "trucks", "misc"];
 // with a Username column last in every list (wheels drop Duro to make room).
 const FEATURED = document.body.classList.contains("featured-page");
 // Featured shows these categories, in this order. Wheels and trucks are left off for now: add "trucks", "wheels" back here (after "decks") to show them.
-const FEATURED_SECTIONS = ["setups", "decks", "obstacles", "misc"];
-const FEATURED_TITLES = { setups: "Featured Setups", decks: "Featured Decks", obstacles: "Featured Obstacles" };   // misc. keeps its own name
+const FEATURED_SECTIONS = ["setups", "decks", "obstacles", "wheels", "trucks", "misc"];
+const FEATURED_TITLES = { setups: "Featured Setups", decks: "Featured Decks", obstacles: "Featured Obstacles", wheels: "Featured Wheels", trucks: "Featured Trucks" };   // misc. keeps its own name
 if (FEATURED) {
   SCHEMA.wheels.fields = SCHEMA.wheels.fields.filter((f) => f[0] !== "duro");
   Object.values(SCHEMA).forEach((sec) => sec.fields.push(["user", "Username", ""]));
