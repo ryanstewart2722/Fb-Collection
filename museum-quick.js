@@ -1,8 +1,8 @@
 // Museum editor, list view: type straight into the rows (like the list on a collection page). Each change saves by itself and can be undone.
 // The main fields are on the row, "More" opens the rest underneath, "Open" is the full page. In Select mode one value can be set on many entries.
 (function () {
-  const MAIN = { decks: ["name", "brand_id", "color", "size", "molds"], trucks: ["name", "brand_id", "color", "size"], wheels: ["name", "brand_id", "color", "material", "duro"],
-    obstacles: ["name", "brand_id", "color", "material", "size"], misc: ["name", "brand_id", "color", "material", "size"] };
+  const MAIN = { decks: ["name", "brand_id", "extra_brand_ids", "color", "size", "molds"], trucks: ["name", "brand_id", "extra_brand_ids", "color", "size"], wheels: ["name", "brand_id", "extra_brand_ids", "color", "material", "duro"],
+    obstacles: ["name", "brand_id", "extra_brand_ids", "color", "material", "size"], misc: ["name", "brand_id", "extra_brand_ids", "color", "material", "size"] };
   const SELECT = "*,brands(name)";
   const open = new Set(), history = [];
   let queue = Promise.resolve();
@@ -31,12 +31,21 @@
     const pad = (n) => String(n).padStart(2, "0");
     return { release_date: `${y}-${pad(m || 1)}-${pad(d || 1)}`, release_precision: d ? "day" : m ? "month" : "year" };
   }
-  const shown = (r, f) => f.kind === "brand" ? r.brands?.name || brands.find((b) => b.id === r.brand_id)?.name || "" : f.kind === "molds" ? (r.molds || []).join(", ") : f.kind === "release" ? showDate(r) : r[f.key] ?? "";
+  const brandName = (id) => brands.find((b) => b.id === id)?.name || "";
+  const shown = (r, f) => f.kind === "morebrands" ? (r.extra_brand_ids || []).map(brandName).filter(Boolean).join(", ") : f.kind === "brand" ? r.brands?.name || brands.find((b) => b.id === r.brand_id)?.name || "" : f.kind === "molds" ? (r.molds || []).join(", ") : f.kind === "release" ? showDate(r) : r[f.key] ?? "";
   // what to write to the database for what was typed; null = leave it as it was
   async function patchFor(f, text) {
     const v = text.trim();
     if (f.kind === "release") { const p = readDate(v); if (!p) setStatus(`Didn't understand the date “${v}”. Try 2024, May 2024 or May 3, 2024.`, true); return p; }
     if (f.kind === "molds") return { molds: v.split(",").map((s) => s.trim()).filter(Boolean) };
+    if (f.kind === "morebrands") {   // collab: one or more brands, separated by commas (or " x ")
+      const names = v.split(/,| x /i).map((t) => t.trim()).filter(Boolean);
+      const fresh = names.filter((n) => !sameBrand(brands, n));
+      if (fresh.length && !confirm(`${fresh.map((n) => `“${n}”`).join(", ")} ${fresh.length === 1 ? "isn't a brand" : "aren't brands"} yet. Add ${fresh.length === 1 ? "it as a new brand" : "them as new brands"}?`)) return null;
+      const ids = [];
+      for (const n of names) { const id = await brandIdFor(n); if (!ids.includes(id)) ids.push(id); }
+      return { extra_brand_ids: ids };
+    }
     if (f.kind === "brand") {
       if (!v) { setStatus("Every entry needs a brand.", true); return null; }
       if (!sameBrand(brands, v) && !confirm(`“${v}” isn't a brand yet. Add it as a new brand?`)) return null;
@@ -117,8 +126,8 @@
   }
 
   /* ---------- the list ---------- */
-  const options = (f) => f.kind === "brand" ? brands.map((b) => b.name) : [...new Set(list.rows.flatMap((r) => f.kind === "molds" ? r.molds || [] : [r[f.key]]).filter(Boolean).map(String))].sort().slice(0, 200);
-  const SUGGEST = ["brand_id", "color", "size", "molds", "material", "duro", "shape", "made_in", "graphic", "drop_title"];
+  const options = (f) => f.kind === "brand" || f.kind === "morebrands" ? brands.map((b) => b.name) : [...new Set(list.rows.flatMap((r) => f.kind === "molds" ? r.molds || [] : [r[f.key]]).filter(Boolean).map(String))].sort().slice(0, 200);
+  const SUGGEST = ["brand_id", "extra_brand_ids", "color", "size", "molds", "material", "duro", "shape", "made_in", "graphic", "drop_title"];
   const box = (f, r) => `<input class="me-q-in" data-q="${f.key}" value="${esc(shown(r, f))}" placeholder="${esc(f.label)}" aria-label="${esc(f.label)}" autocomplete="off"${SUGGEST.includes(f.key) ? ` list="q-${f.key}"` : ""}>`;
   const thumb = (r, n) => `<label class="me-q-thumb${n === 2 ? " two" : ""}" data-slot="${n}" title="${n === 2 ? "Second photo (top ply)" : "Photo"}"><span>${r[slotKey(n)] ? `<img src="${esc(r[slotKey(n)])}" alt="" loading="lazy">` : n === 2 ? "2" : "+"}</span><input type="file" accept="image/*" hidden></label>`;
   const more = (r) => `<div class="me-q-more">${rest().map((f) => `<label class="${f.kind === "textarea" ? "wide" : ""}"><span>${esc(f.label)}</span>${f.kind === "textarea" ? `<textarea class="me-q-in" data-q="${f.key}" rows="3">${esc(r[f.key] ?? "")}</textarea>` : box(f, r)}</label>`).join("")}</div>`;
@@ -126,7 +135,7 @@
     <div class="me-q-row">${thumb(r, 1)}${thumb(r, 2)}${main().map((f) => box(f, r)).join("")}<button type="button" class="ad-link" data-q-more>${open.has(r.id) ? "Less" : "More"}</button><button type="button" class="ad-link" data-q-open title="Full page">Open</button><button type="button" class="ad-link" data-q-hide title="${r.hidden ? "Show it on the museum again" : "Keep it, but take it off the museum"}">${r.hidden ? "Show" : "Hide"}</button></div>
     ${open.has(r.id) ? more(r) : ""}</div>`;
   window.quickList = function () {
-    const cols = main().map((f) => (f.key === "name" ? "minmax(160px,2.4fr)" : f.key === "brand_id" ? "minmax(110px,1.4fr)" : "minmax(76px,1fr)")).join(" ");
+    const cols = main().map((f) => (f.key === "name" ? "minmax(160px,2.4fr)" : f.key === "brand_id" || f.key === "extra_brand_ids" ? "minmax(110px,1.4fr)" : "minmax(76px,1fr)")).join(" ");
     return `<div class="me-q-wrap"><div class="me-q-list${selMode ? " choosing" : ""}" style="--cols:${cols}">
       <div class="me-q-head"><span></span><span></span>${main().map((f) => `<span>${esc(f.label)}</span>`).join("")}<span></span><span></span><span></span></div>
       ${list.rows.map(line).join("") || `<p class="me-empty">Nothing here yet.</p>`}
