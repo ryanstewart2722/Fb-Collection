@@ -214,3 +214,4 @@
 .me-ds .me-lk-img { height: 70px; }
 .me-ds .me-lk-img img { max-height: 70px; max-width: 70px; object-fit: contain; }
 .me-ds-act { white-space: nowrap; }
+.me-ds-box { margin: 0 0 28px; padding: 0 0 20px; border-top: 0; border-bottom: 1px solid #000; max-height: 520px; overflow-y: auto; }
