@@ -32,7 +32,7 @@ main.ab { padding: 0; margin: 0; max-width: none; }   /* the site gives <main> s
 .ab-p1 { width: calc(225 * var(--u)); }
 .ab-p2, .ab-p3 { width: calc(139 * var(--u)); }
 .ab-p4 { width: calc(161 * var(--u)); }
-.ab-caps { display: flex; margin-top: 13px; }
+.ab-caps { display: flex; margin-top: 13px; font-size: 12px; }
 .ab-cap1 { width: calc(225 * var(--u)); margin-right: calc(12 * var(--u)); }
 .ab-cap2 { width: min(340px, calc(340 * var(--u) + 60px)); }
 .ab-more { width: min(342px, calc(41.667% - 20px)); margin-top: 51px; }
@@ -95,7 +95,7 @@ main.ab { padding: 0; margin: 0; max-width: none; }   /* the site gives <main> s
   .ab-photos { gap: 4px; margin-top: 24px; }
   .ab-photos img { width: 0 !important; min-width: 0; height: auto; aspect-ratio: auto; }
   .ab-p1 { flex: 225; } .ab-p2, .ab-p3 { flex: 139; } .ab-p4 { flex: 161; }
-  .ab-caps { gap: 8px; font-size: 14px; }
+  .ab-caps { gap: 8px; font-size: 12px; }
   .ab-cap1 { flex: 225; width: auto; margin: 0; } .ab-cap2 { flex: 447; width: auto; }
   .ab-more { margin-top: 30px; }
   .ab-contact { padding-bottom: 50px; }
