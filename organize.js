@@ -14,12 +14,12 @@ const SECTIONS = {
 };
 // more details, all optional: shown in the side panel under the main boxes (not in the list, so it stays readable)
 const EXTRA = {
-  setups:    [["deck_size", "Deck size"], ["deck_mold", "Deck mold"], ["deck_shape", "Deck shape"], ["truck_maker", "Truck maker"], ["truck_size", "Truck size"], ["truck_color", "Truck color"], ["wheel_maker", "Wheel maker"], ["wheel_color", "Wheel color"], ["wheel_material", "Wheel material"], ["wheel_duro", "Wheel duro"], ["year", "Year"], ["notes", "Notes"]],
-  decks:     [["shape", "Shape"], ["graphic", "Graphic"], ["color", "Color"], ["year", "Year"], ["made_in", "Made in"], ["notes", "Notes"]],
-  trucks:    [["maker", "Maker"], ["year", "Year"], ["notes", "Notes"]],
-  wheels:    [["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
-  obstacles: [["color", "Color"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
-  misc:      [["color", "Color"], ["size", "Size"], ["notes", "Notes"]],
+  setups:    [["collab", "Collab brand (deck)"], ["deck_size", "Deck size"], ["deck_mold", "Deck mold"], ["deck_shape", "Deck shape"], ["truck_maker", "Truck maker"], ["truck_size", "Truck size"], ["truck_color", "Truck color"], ["wheel_maker", "Wheel maker"], ["wheel_color", "Wheel color"], ["wheel_material", "Wheel material"], ["wheel_duro", "Wheel duro"], ["year", "Year"], ["notes", "Notes"]],
+  decks:     [["collab", "Collab brand"], ["shape", "Shape"], ["graphic", "Graphic"], ["color", "Color"], ["year", "Year"], ["made_in", "Made in"], ["notes", "Notes"]],
+  trucks:    [["maker", "Maker"], ["collab", "Collab brand"], ["year", "Year"], ["notes", "Notes"]],
+  wheels:    [["collab", "Collab brand"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
+  obstacles: [["collab", "Collab brand"], ["color", "Color"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
+  misc:      [["collab", "Collab brand"], ["color", "Color"], ["size", "Size"], ["notes", "Notes"]],
 };
 const PARTS = { decks: "Deck", trucks: "Trucks", wheels: "Wheels" };   // what a setup is made of
 const NO_DECK = "No deck";
