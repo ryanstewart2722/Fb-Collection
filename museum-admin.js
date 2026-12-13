@@ -367,9 +367,11 @@ async function save() {
   btn.disabled = true;
   setStatus("Saving…");
   try {
-    if (tab !== "brands") row.brand_id = await brandIdFor(v.brand_name);
+    const typed = tab !== "brands" ? xSplit(v.brand_name) : [];   // "A x B" in the Brand box = brand A, second brand B
+    if (tab !== "brands") row.brand_id = await brandIdFor(typed[0] || v.brand_name);
     if (tab !== "brands") {   // other brands on the same board
       const ids = [];
+      for (const nn of typed.slice(1)) { const id = await brandIdFor(nn); if (id && id !== row.brand_id && !ids.includes(id)) ids.push(id); }
       for (const el of app.querySelectorAll(".me-extra")) {
         const nn = el.querySelector("[data-x]").value.trim();
         if (!nn) continue;
@@ -1309,7 +1311,8 @@ function rvCard(x, i) {
       <div class="me-rv-sim" data-sim="${i}"></div>
       <em>${x.kind === "item" ? "collection" : "museum submission"} · ${esc(r.section)} · by <a href="/u/${esc(who)}" target="_blank" rel="noopener">${esc(who)}</a>${r.fields?.notes ? ` · ${esc(r.fields.notes)}` : ""}</em>
     </div>
-    <div class="me-rv-act"><button class="ad-btn ad-btn-dark" data-act="rv-ok">${x.kind === "sub" ? "Add to museum" : "Approve"}</button> <button class="ad-btn me-danger" data-act="rv-no">Reject</button></div>
+    <div class="me-rv-act"><button class="ad-btn ad-btn-dark" data-act="rv-ok">${x.kind === "sub" ? "Add to museum" : "Approve"}</button> <button class="ad-btn" data-act="iu-pick" title="It's already in the museum: show this under that board's “In Use” instead">Add to In Use</button> <button class="ad-btn me-danger" data-act="rv-no">Reject</button></div>
+    <div class="me-iu-pick" hidden></div>
   </div>`;
 }
 // Typing saves by itself. The row's own data changes at once, so pressing Add straight after typing uses the new words.
@@ -1418,6 +1421,80 @@ app.addEventListener("click", async (e) => {
     setStatus("Photo updated on the museum board ✓");
     b.textContent = "Used ✓";
   } catch (err) { b.disabled = false; setStatus("Couldn't use that photo: " + friendly(err), true); }
+});
+
+/* ---------- Add to In Use: pick a board that's already in the museum (search for it) and show this person's item under its "In Use" ---------- */
+const IU_TYPES = { decks: ["decks"], trucks: ["trucks"], wheels: ["wheels"], obstacles: ["obstacles"], misc: ["misc"], setups: ["decks", "trucks", "wheels"] };
+function iuResults(box, x) {
+  const type = box.querySelector(".me-iu-type").value, q = simWords(box.querySelector(".me-iu-q").value);
+  simLoad(type).then((rows) => {
+    let found;
+    if (q.length) {
+      found = rows.map((r) => { const hay = simWords(r.name + " " + brandName(r.brand_id) + " " + (r.color || "")); const n = q.filter((w) => hay.some((h) => h.startsWith(w))).length; return n === q.length ? { r, n: hay.length } : null; })
+        .filter(Boolean).sort((a, c) => a.n - c.n).slice(0, 24).map((m) => m.r);
+    } else found = (x.sim || []).filter(() => type === x.r.section);
+    box.querySelector(".me-iu-list").innerHTML = found.map((r) => `<button type="button" class="me-iu-res" data-type="${esc(type)}" data-id="${r.id}" title="${esc(r.name)}">${r.image_path ? `<img src="${esc(r.image_path)}" alt="" loading="lazy">` : "<span>No photo</span>"}<small>${esc(brandName(r.brand_id))} · ${esc(r.name)}${r.color ? " · " + esc(r.color) : ""}</small></button>`).join("") || `<p class="me-empty">${q.length ? "Nothing found. Try fewer words." : "Type to search the museum."}</p>`;
+  }).catch((err) => setStatus("Couldn't search: " + friendly(err), true));
+}
+const brandName = (id) => brands.find((b) => b.id === id)?.name || "";
+let iuTimer;
+app.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act='iu-pick']"); if (!b) return;
+  const card = b.closest(".me-rv"), x = reviewItems[+card.dataset.i], box = card.querySelector(".me-iu-pick");
+  if (!x) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  const types = IU_TYPES[x.r.section] || ["decks"];
+  box.innerHTML = `<div class="me-iu-bar">${types.length > 1 ? `<select class="me-iu-type">${types.map((t) => `<option value="${t}">${t}</option>`).join("")}</select>` : `<select class="me-iu-type" hidden><option value="${types[0]}">${types[0]}</option></select>`}
+    <input class="me-q-in me-iu-q" placeholder="Search the museum: brand, name, color…" value="${esc([rvValue(x, "brand"), rvValue(x, "name")].filter(Boolean).join(" "))}" autocomplete="off"></div><div class="me-iu-list"></div>`;
+  box.hidden = false;
+  box.querySelector(".me-iu-q").focus();
+  iuResults(box, x);
+});
+app.addEventListener("input", (e) => {
+  if (!e.target.closest(".me-iu-q")) return;
+  const card = e.target.closest(".me-rv"), x = reviewItems[+card.dataset.i];
+  clearTimeout(iuTimer); iuTimer = setTimeout(() => iuResults(card.querySelector(".me-iu-pick"), x), 200);
+});
+app.addEventListener("change", (e) => {
+  if (!e.target.closest(".me-iu-type")) return;
+  const card = e.target.closest(".me-rv"); iuResults(card.querySelector(".me-iu-pick"), reviewItems[+card.dataset.i]);
+});
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest(".me-iu-res"); if (!b) return;
+  const card = b.closest(".me-rv"), x = reviewItems[+card.dataset.i]; if (!x) return;
+  const type = b.dataset.type, museum_id = +b.dataset.id, r = x.r;
+  const row = (await simLoad(type)).find((m) => m.id === museum_id);
+  if (!confirm(`Show ${rvWho(x)}'s ${r.section === "setups" ? "setup" : "item"} under “In Use” on “${row?.name || "that board"}”?${x.kind === "sub" ? " Their submission is marked done (no new museum entry is made)." : ""}`)) return;
+  card.querySelectorAll("button").forEach((t) => (t.disabled = true));
+  try {
+    await rvSaving;
+    let ids = [];
+    if (x.kind === "item") ids = [r.id];
+    else if (r.user_id && r.image_path) {
+      const found = await sb.from("collection_items").select("id").eq("user_id", r.user_id).neq("status", "removed").or(`image_path.eq.${r.image_path},source_path.eq.${r.image_path}`);
+      ids = (found.data || []).map((f) => f.id);
+    }
+    if (!ids.length) throw { message: "this isn't in their collection, so it can't show under In Use (use Add to museum or Reject instead)" };
+    for (const item_id of ids) {
+      const ins = await sb.from("collection_item_links").insert({ item_id, museum_type: type, museum_id });
+      if (ins.error && !/duplicate|unique/i.test(ins.error.message || "")) throw ins.error;
+      const up = await sb.from("collection_item_links").update({ link_status: "approved" }).eq("item_id", item_id).eq("museum_type", type).eq("museum_id", museum_id);
+      if (up.error) throw up.error;
+    }
+    if (x.kind === "sub") {
+      const { error } = await sb.from("submissions").update({ status: "approved", review_note: `Added to In Use on ${type}/${row?.slug || museum_id}` }).eq("id", r.id);
+      if (error) throw error;
+      card.remove(); reviewItems[card.dataset.i] = null;
+      const left = reviewItems.filter(Boolean).length; setReviewBadge(left); $(".me-count").textContent = `${left} waiting for review`;
+    } else {
+      card.querySelectorAll("button").forEach((t) => (t.disabled = false));
+      card.querySelector(".me-iu-pick").hidden = true;
+    }
+    setStatus(`Added to In Use on “${row?.name || "the board"}” ✓`);
+  } catch (err) {
+    card.querySelectorAll("button").forEach((t) => (t.disabled = false));
+    setStatus("Couldn't add to In Use: " + friendly(err), true);
+  }
 });
 
 /* ---------- Details from collections: what people typed on items linked to a museum entry, for details that entry doesn't have yet ---------- */
@@ -1550,6 +1627,8 @@ async function publishPhoto(path) {
 let brandLock = Promise.resolve();
 // One at a time, and always looking at the live list, so clicking quickly can't make the same brand twice.
 // An existing brand is reused; otherwise the brand is made with the name exactly as typed.
+// "A x B" (or "A, B") is a collab: the brands in order. An x always splits.
+const xSplit = (v) => String(v || "").split(/,|\s+x\s+/i).map((t) => t.trim()).filter(Boolean);
 function brandIdFor(name) {
   const run = brandLock.then(async () => {
     name = String(name || "").trim().replace(/\s+/g, " ");
@@ -1567,10 +1646,12 @@ function brandIdFor(name) {
 async function addSubmission(x, setStep = () => {}) {
   const r = x.r, f = r.fields, table = r.section;
   setStep("finding or making the brand");
-  const brand_id = await brandIdFor(f.brand || "Unknown");
+  const typed = xSplit(f.brand || "");   // "A x B" in the Brand box = brand A, second brand B
+  const brand_id = await brandIdFor(typed[0] || "Unknown");
   setStep("copying the photo");
   const row = { brand_id, name: f.name, color: f.color || null, description: f.description || null, image_path: await reviewPhoto(x) };
-  if (String(f.collab || "").trim()) { setStep("finding or making the second brand"); const cid = await brandIdFor(f.collab); if (cid !== brand_id) row.extra_brand_ids = [cid]; }   // collab: “first brand x second brand”
+  const more = [...typed.slice(1), ...xSplit(f.collab || "")];
+  if (more.length) { setStep("finding or making the second brand"); const ids = []; for (const n of more) { const cid = await brandIdFor(n); if (cid !== brand_id && !ids.includes(cid)) ids.push(cid); } row.extra_brand_ids = ids; }   // collab: “first brand x second brand”
   if (table === "decks") { row.size = f.size || null; row.molds = f.mold ? f.mold.split(",").map((m) => m.trim()).filter(Boolean) : []; row.shape = f.shape || null; row.attributes = { source: "Museum submission", submitted_by: r.profiles?.username || null }; }
   if (table === "trucks" || table === "obstacles" || table === "misc") row.size = f.size || null;
   if (table === "obstacles" || table === "misc") row.material = f.material || null;

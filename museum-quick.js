@@ -32,8 +32,8 @@
     return { release_date: `${y}-${pad(m || 1)}-${pad(d || 1)}`, release_precision: d ? "day" : m ? "month" : "year" };
   }
   const brandName = (id) => brands.find((b) => b.id === id)?.name || "";
-  // "A x B": split into brands, unless the whole thing is already one brand's name (some brands have " x " in their name)
-  const splitBrands = (v) => (sameBrand(brands, v) ? [v] : v.split(/,|\s+x\s+/i)).map((t) => t.trim()).filter(Boolean);
+  // "A x B" is a collab: brand A, second brand B (an x always splits)
+  const splitBrands = (v) => v.split(/,|\s+x\s+/i).map((t) => t.trim()).filter(Boolean);
   const shown = (r, f) => f.kind === "morebrands" ? (r.extra_brand_ids || []).map(brandName).filter(Boolean).join(", ") : f.kind === "brand" ? [r.brands?.name || brandName(r.brand_id), ...(r.extra_brand_ids || []).map(brandName)].filter(Boolean).join(" x ") : f.kind === "molds" ? (r.molds || []).join(", ") : f.kind === "release" ? showDate(r) : r[f.key] ?? "";
   // what to write to the database for what was typed; null = leave it as it was
   async function patchFor(f, text) {

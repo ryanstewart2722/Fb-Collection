@@ -222,3 +222,11 @@
 .me-sim a { display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; }
 .me-sim img { height: 90px; width: 100%; object-fit: contain; background: #fff; }
 .me-sim small { font-size: 11px; line-height: 1.25; }
+.me-iu-pick { grid-column: 1 / -1; padding: 10px; background: #f4f4f4; }
+.me-iu-bar { display: flex; gap: 8px; margin-bottom: 8px; }
+.me-iu-bar .me-iu-q { flex: 1; }
+.me-iu-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 360px; overflow-y: auto; }
+.me-iu-res { width: 120px; display: flex; flex-direction: column; gap: 3px; padding: 6px; border: 1px solid #ddd; background: #fff; cursor: pointer; text-align: left; font: inherit; }
+.me-iu-res:hover { border-color: #000; }
+.me-iu-res img { height: 90px; width: 100%; object-fit: contain; }
+.me-iu-res small { font-size: 11px; line-height: 1.25; }
