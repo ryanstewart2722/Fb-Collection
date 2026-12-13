@@ -24,6 +24,9 @@ const ORDER = ["setups", "decks", "obstacles", "wheels", "trucks", "misc"];
 // The Featured Setups page (featured.html): everyone's collections together, in the same list and image views as a collection page,
 // with a Username column last in every list (wheels drop Duro to make room).
 const FEATURED = document.body.classList.contains("featured-page");
+// Featured shows these categories, in this order. Wheels and trucks are left off for now: add "trucks", "wheels" back here (after "decks") to show them.
+const FEATURED_SECTIONS = ["setups", "decks", "obstacles", "wheels", "trucks", "misc"];
+const FEATURED_TITLES = { setups: "Featured Setups", decks: "Featured Decks", obstacles: "Featured Obstacles", wheels: "Featured Wheels", trucks: "Featured Trucks" };   // misc. keeps its own name
 if (FEATURED) {
   SCHEMA.wheels.fields = SCHEMA.wheels.fields.filter((f) => f[0] !== "duro");
   Object.values(SCHEMA).forEach((sec) => sec.fields.push(["user", "Username", ""]));
@@ -57,7 +60,7 @@ let view = viewOf();   // collection pages open on the image view
 let state = null;   // { profile, items, owner }
 
 function showPreview(src) { if (!src) return hidePreview(); preview.src = src; preview.classList.add("show"); }
-function hidePreview() { preview.classList.remove("show"); }
+function hidePreview() { preview.classList.remove("show"); window.momsPreview2?.(""); }
 function clearActive() {
   document.querySelectorAll(".on").forEach((x) => x.classList.remove("on"));
   document.querySelectorAll(".hovering").forEach((x) => x.classList.remove("hovering"));
@@ -142,7 +145,7 @@ async function photoUrl(item) {
 function sections() {
   const by = {};
   state.items.forEach((i) => { if ((i.status !== "removed" || (state.staff && state.edit)) && (!i.details?.hidden || (state.owner && state.edit))) (by[i.section] ||= []).push(i); });   // hidden entries show only while an admin is editing
-  return (FEATURED ? ["setups", "decks", "trucks", "wheels", "obstacles", "misc"] : ORDER).filter((s) => by[s] || state.owner || FEATURED).map((s) => ({ id: s, title: SCHEMA[s].title, items: by[s] || [] }));
+  return (FEATURED ? FEATURED_SECTIONS : ORDER).filter((s) => by[s] || state.owner || FEATURED).map((s) => ({ id: s, title: (FEATURED && FEATURED_TITLES[s]) || SCHEMA[s].title, items: by[s] || [] }));
 }
 
 /* ---------- header block ---------- */
@@ -160,11 +163,11 @@ function fieldsHtml(sec) {
 function ownerBar() {
   const p = state.profile;
   if (state.staff) return `<div class="p-owner">
-    <button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button> · <span class="auth-note">Admin: you can change or hide ${esc(p.display_name || p.username)}'s entries and photos. Hidden ones are dimmed and nobody else sees them.</span>
+    <a class="auth-link" href="/organize.html?u=${encodeURIComponent(p.username)}">Edit</a> · <span class="auth-note">Admin: you can change or hide ${esc(p.display_name || p.username)}'s entries and photos. Hidden ones are dimmed and nobody else sees them.</span>
     <p id="owner-msg" class="auth-note" aria-live="polite"></p>
   </div>`;
   return `<div class="p-owner">
-    <button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button> ·
+    ${p.id === "sample" ? `<button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button>` : `<a class="auth-link" href="/organize.html">Edit</a>`} ·
     <button class="auth-link" data-act="private">${p.is_private ? "Make my collection public" : "Make my collection private"}</button> ·
     <button class="auth-link" data-act="signout">Sign out</button>
     <p id="owner-msg" class="auth-note" aria-live="polite"></p>
@@ -177,10 +180,21 @@ function renderList() {
     <h2>${esc(s.title)}</h2>
     <div class="list-wrap"><div class="list${s.items.length ? "" : " is-empty"}" data-s="${s.id}" style="--cols:${colsFor(SCHEMA[s.id].fields.length)}">
       <div class="row head">${spans(SCHEMA[s.id].fields.map((f) => f[1]))}</div>
-      ${s.items.map((i, n) => `<div class="row${!FEATURED && n > 0 && brandOf(s.id, i) !== brandOf(s.id, s.items[n - 1]) ? " divide" : ""}" data-id="${esc(i.id)}">${spans(rowCells(s.id, i))}</div>`).join("")}
-      ${state.owner ? `<a class="add-new" href="#" data-act="add" data-section="${s.id}">+ Add new</a>` : ""}
-    </div></div></section>`).join("");
+      ${vis(s.id, s.items).map((i, n) => `<div class="row${!FEATURED && n > 0 && brandOf(s.id, i) !== brandOf(s.id, s.items[n - 1]) ? " divide" : ""}" data-id="${esc(i.id)}">${spans(rowCells(s.id, i))}</div>`).join("")}
+      ${state.owner && !state.staff ? `<a class="add-new" href="#" data-act="add" data-section="${s.id}">+ Add new</a>` : ""}
+    </div>${moreRow(s.id, s.items.length)}</div></section>`).join("");
 }
+// Featured: each section starts with 25; "View more" adds 50 at a time, "Show all" opens the rest.
+const vis = (sec, arr) => (FEATURED ? arr.slice(0, state.shown?.[sec] ?? 25) : arr);
+const moreRow = (sec, total) => { if (!FEATURED) return ""; const n = state.shown?.[sec] ?? 25; if (total <= n) return ""; return `<button type="button" class="more" data-more="${sec}">Show more ${esc(SCHEMA[sec].title.toLowerCase())} (${total - n})</button><button type="button" class="more all" data-all="${sec}">Show all</button>`; };   // same buttons as the museum page
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-more],[data-all]");
+  if (!b || !FEATURED || !state) return;
+  const sec = b.dataset.more || b.dataset.all;
+  state.shown = state.shown || {};
+  state.shown[sec] = b.dataset.all ? Infinity : (state.shown[sec] ?? 25) + 50;
+  paint(b.dataset.more && state.shown[sec] < state.items.length ? `[data-more="${sec}"]` : undefined);   // keeps the page where it was
+});
 const cutNow = (i) => i.cutInfo && (i.cutInfo.pick === "quick" || (i.cutInfo.bad && i.cutInfo.pick !== "refined")) ? "quick" : "refined";
 const cutSwitch = (i) => state.staff && i && i.cutInfo ? `<a href="#" class="orig-dl" data-act="cutview" data-id="${esc(i.id)}" title="${i.cutInfo.bad ? "The refined cut failed the quality check" : "Both cuts are kept"}${i.cutInfo.q ? " (shape score " + i.cutInfo.q + ")" : ""}">${cutNow(i) === "quick" ? "Quick cut" : "Refined cut"} · compare</a>` : "";
 const mainLink = (i) => state.owner && i && i.id && !String(i.id).startsWith("s") && i.image_path ? `<a href="#" class="orig-dl" data-act="main" data-id="${esc(i.id)}" title="${i.details?.main ? "This is the photo shown when someone hovers your name on the Users page. Click to go back to your first setup." : "Show this when someone hovers your name on the Users page"}">${i.details?.main ? "Main ✓" : "Make main"}</a>` : "";
@@ -241,11 +255,26 @@ function renderGrid() {
   return sections().filter((s) => FEATURED || s.items.some((i) => i.url)).map((s) => `<section class="grid-section">
     <h2>${esc(s.title)}</h2>
     <div class="grid${TALL.has(s.id) ? "" : " square"}" data-s="${s.id}">
-      ${s.items.filter((i) => i.url).map((i) => `<div class="item" data-id="${esc(i.id)}"><img src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy"></div>`).join("")}
+      ${vis(s.id, s.items.filter((i) => i.url)).map((i) => `<div class="item" data-id="${esc(i.id)}"><img src="${esc(i.url)}"${i.url2 ? ` data-src2="${esc(i.url2)}"` : ""}${+i.details?.tile_scale ? ` style="transform:scale(${+i.details.tile_scale})"` : ""} alt="${esc(i.name)}" loading="lazy"${FEATURED && (s.id === "setups" || s.id === "decks") ? ' crossorigin="anonymous"' : ""}></div>`).join("")}
       ${FEATURED && !s.items.some((i) => i.url) ? `<p class="p-empty">Nothing here yet.</p>` : ""}
       <div class="bar" style="--cols:${colsFor(SCHEMA[s.id].fields.length)}"></div>
-    </div></section>`).join("");
+    </div>${moreRow(s.id, s.items.filter((i) => i.url).length)}</section>`).join("");
 }
+// Featured thumbnails only: a board that sits small inside its picture (extra empty space around it) is scaled up on screen so every board looks the same size.
+// The photo itself is not changed, and the big hover picture stays as it is.
+if (FEATURED) document.addEventListener("load", (e) => {
+  const im = e.target;
+  if (!im || im.tagName !== "IMG" || !im.crossOrigin || !im.closest(".item") || im.style.scale) return;
+  try {
+    const w = 60, h = Math.max(1, Math.round(w * im.naturalHeight / im.naturalWidth));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data; let y0 = h, y1 = -1;
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 20) { if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    const fill = (y1 - y0 + 1) / h;
+    if (y1 >= 0 && fill > 0.5 && fill < 0.93) im.style.scale = Math.min(1.25, 0.96 / fill).toFixed(3);
+  } catch (err) { /* if the picture can't be read, it is shown as it is */ }
+}, true);
 function paintItems() {
   const box = $("#items");
   document.body.classList.remove("scrub"); scrubGrids = []; scrubEl = null; activeOpen = null;
@@ -282,19 +311,20 @@ function paintItems() {
         clearActive();
         const d = find(el.dataset.id), img = el.querySelector("img");
         el.classList.add("on"); grid.classList.add("hovering");
-        if (!scrub) { const gap = parseFloat(getComputedStyle(grid).rowGap); bar.style.top = el.offsetTop + img.offsetHeight + gap / 2 - 16 + "px"; }
+        if (!scrub) momsPlaceBar(bar, grid, el);   // under the hovered row, kept on screen
         bar.innerHTML = spans(rowCells(grid.dataset.s, d));
         bar.classList.add("show");
         activeOpen = openUrl(d);
         showPreview(d.url);
+        window.momsPreview2?.(d.url2, img);   // the hovered board in the grid shows its second photo (top ply)
       };
       if (scrub) {   // same as the museum: scrolling moves through the pictures; tapping a picture, the photo or the bar opens it
         els.forEach((el) => el.addEventListener("click", () => { const u = openUrl(find(el.dataset.id)); if (u) location.href = u; }));
         bar.addEventListener("click", () => activeOpen && (location.href = activeOpen));
         scrubGrids.push({ grid, els, activate });
       } else {
-        els.forEach((el) => bindItem(el, () => activate(el)));
-        if (canHover) grid.addEventListener("mouseleave", clearActive);
+        if (canHover) momsGridHover(grid, els, activate, clearActive, () => {});   // (opening is handled by the page's own click handlers)   // hover only while on the board itself
+        else els.forEach((el) => bindItem(el, () => activate(el)));
       }
     });
     scrubUpdate();
@@ -372,7 +402,7 @@ document.addEventListener("click", (e) => {
   const el = e.target.closest("#items [data-id]");
   if (!el || !state || !state.fav) return;
   const it = state.items.find((i) => i.id === el.dataset.id);
-  if (it && it.link && (canHover || el.classList.contains("on"))) location.href = it.link;
+  if (it && it.link && (el.classList.contains("on") || (canHover && !el.matches(".item")))) location.href = it.link;
 }, true);
 // A collection item opens its own page (on touch screens: first tap shows it, second tap opens it). Not while the owner is editing.
 document.addEventListener("click", (e) => {
@@ -380,7 +410,7 @@ document.addEventListener("click", (e) => {
   const el = e.target.closest("#items .item[data-id], #items .row[data-id]");
   if (!el || el.dataset.id.startsWith("s")) return;   // "s0", "s1"…: the built-in sample items have no page
   if (e.target.closest("a, button, input, label")) return;
-  if (canHover || el.classList.contains("on")) location.href = (FEATURED && window.FEATURED_SOURCE ? window.FEATURED_SOURCE.site : "") + "/item.html?id=" + encodeURIComponent(el.dataset.id);
+  if (el.classList.contains("on") || (canHover && !el.matches(".item"))) location.href = (FEATURED && window.FEATURED_SOURCE ? window.FEATURED_SOURCE.site : "") + "/item.html?id=" + encodeURIComponent(el.dataset.id);
 }, true);
 
 /* ---------- page ---------- */
@@ -401,7 +431,7 @@ function paintNow() {
   $("#views").hidden = !state.items.length && !state.owner;
   { const gap = $("#views-gap"); if (gap) gap.hidden = !!state.items.length || state.owner; }   // the new top bar no longer has this spacer
   applyMode();
-  app.innerHTML = (FEATURED ? `<h2 class="fav-title">Featured</h2>` : state.fav ? favTop() : "") + `<div id="items"></div>` + headHtml();   // the link and owner links sit at the bottom of the page
+  app.innerHTML = (FEATURED ? "" : state.fav ? favTop() : "") + `<div id="items"></div>` + headHtml();   // the link and owner links sit at the bottom of the page
   paintItems();
   syncEditHeader();
 }
@@ -450,6 +480,7 @@ app.addEventListener("click", async (e) => {
   if (!act || !state?.owner) return;
   const msg = $("#owner-msg");
   if (state.profile.id === "sample" && !["add", "newrow", "edit", "editimg", "savenew"].includes(act)) return (msg.textContent = "This is a preview. Nothing is saved here.");
+  if ((act === "add" || act === "newrow") && !state.staff && state.profile.id !== "sample") { e.preventDefault(); location.href = "/organize.html"; return; }
   if (act === "savenew") { tryInsert(e.target.closest(".el-new")); return; }
   if (act === "editimg") { state.edit = !state.edit; paint(); return; }
   if (act === "signout") { await sb.auth.signOut(); location.href = "/"; }
@@ -761,17 +792,20 @@ async function loadFeatured() {
     pages(() => fsb.from("item_likes").select("item_id").order("item_id")).catch(() => []),
   ]);
   for (let n = rows.length - 1; n >= 0; n--) if (rows[n].details?.featured_hidden || rows[n].details?.hidden) rows.splice(n, 1);   // hidden from this page by the museum (Featured tab in the admin)
-  const pick = (i) => {   // the photo exactly as the owner saved it: no automatic re-cut swapped in, and an uncut photo stays uncut
-    const p = i.image_path;
-    return !p ? {} : /^https?:/.test(p) ? { url: p } : { path: p };
-  };
-  const picks = rows.map(pick), paths = [...new Set(picks.map((p) => p.path).filter(Boolean))], signed = {};
+  try { const r = await fetch(FS.site + "/user-cuts/index.json", { cache: "no-cache" }); if (r.ok) RECUTS = await r.json(); } catch { /* none */ }
+  const FB = new Map();   // if a re-cut file is not published yet, the photo as saved is shown instead
+  // Whatever is active on the owner's own page: the same choice a collection page makes (the better re-cut when it passed its check, unless the owner or an admin chose the first cut)
+  const refined = (i) => { const rc = RECUTS[i.id], c = i.details?.cut; return rc && rc.file && i.source_path && rc.src === i.source_path && c !== "quick" && (!rc.bad || c === "refined") ? rc : null; };
+  const stored = rows.map((i) => i.image_path && !/^https?:/.test(i.image_path) ? i.image_path : null), signed = {};
+  const paths = [...new Set([...stored, ...rows.map((i) => i.image_path_2 && !/^https?:/.test(i.image_path_2) ? i.image_path_2 : null)].filter(Boolean))];   // second photos are signed too
   for (let k = 0; k < paths.length; k += 200) {
     const { data } = await fsb.storage.from("uploads").createSignedUrls(paths.slice(k, k + 200), 3600);
     (data || []).forEach((u) => { if (u.signedUrl) signed[u.path] = u.signedUrl; });
   }
+  const asSaved = (i, n) => (/^https?:/.test(i.image_path || "") ? i.image_path : signed[stored[n]] || "");
+  window.addEventListener("error", (e) => { const t = e.target, f = t && t.tagName === "IMG" && FB.get(t.src); if (f) { FB.delete(t.src); t.src = f; } }, true);
   const likes = new Map(); likeRows.forEach((l) => likes.set(l.item_id, (likes.get(l.item_id) || 0) + 1));
-  rows.forEach((i, n) => { i.url = picks[n].url || signed[picks[n].path] || ""; i.url2 = ""; i.user = i.profiles?.username || ""; i.link = FS.site + "/item.html?id=" + encodeURIComponent(i.id); i.likes = likes.get(i.id) || 0; });
+  rows.forEach((i, n) => { const rc = refined(i), own = asSaved(i, n); i.url = rc ? FS.site + "/" + rc.file + "?c=1" : own; if (rc && own) FB.set(new URL(i.url, location.href).href, own); i.url2 = !i.image_path_2 ? "" : /^https?:/.test(i.image_path_2) ? i.image_path_2 : signed[i.image_path_2] || ""; i.user = i.profiles?.username || ""; i.link = FS.site + "/item.html?id=" + encodeURIComponent(i.id); i.likes = likes.get(i.id) || 0; });
   // Most-liked first. Setups and decks that tie (most do, likes are new) come in a fresh random order every visit; the other sections tie by newest first.
   for (let a = rows.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [rows[a], rows[b]] = [rows[b], rows[a]]; }
   const newest = new Map(rows.map((r, n) => [r.id, n]));

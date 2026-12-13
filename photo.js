@@ -402,3 +402,26 @@ window.momsPreparePhoto = async function (file, section) {
   out.width = w; out.height = h; o.fillStyle = "#fff"; o.fillRect(0, 0, w, h); o.drawImage(bmp, 0, 0, w, h);
   return { blob: await new Promise((r) => out.toBlob(r, "image/jpeg", 0.86)), ext: "jpg", type: "image/jpeg", cut: false };
 };
+
+// Recut (museum editor): cut an existing photo out again with the model. It only ever takes away (leftover
+// backdrop, shadows, stray bits); it never adds anything that is not in the photo now. Returns a transparent PNG
+// blob, or null when the model can't find one clear object.
+window.momsRecut = async function (blob) {
+  const bmp = await createImageBitmap(blob);
+  const k0 = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+  const w = Math.max(8, Math.round(bmp.width * k0)), h = Math.max(8, Math.round(bmp.height * k0));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; x.drawImage(bmp, 0, 0, w, h);
+  const img = x.getImageData(0, 0, w, h), d = img.data;
+  // the model sees the photo on a plain backdrop: white, or dark grey when the object itself is mostly light
+  let lum = 0, n = 0;
+  for (let i = 0; i < w * h; i += 7) if (d[i * 4 + 3] > 200) { lum += 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; n++; }
+  const flat = document.createElement("canvas"); flat.width = w; flat.height = h;
+  const fx = flat.getContext("2d"); fx.fillStyle = n && lum / n > 200 ? "#3a3a3a" : "#fff"; fx.fillRect(0, 0, w, h); fx.drawImage(c, 0, 0);
+  const m = new Uint8ClampedArray(w * h * 4);
+  if (!(await mlCut(flat, w, h, m))) return null;
+  for (let i = 0; i < w * h; i++) d[i * 4 + 3] = Math.min(d[i * 4 + 3], m[i * 4 + 3]);
+  keepMainPieces(d, w, h);
+  x.putImageData(img, 0, 0);
+  return new Promise((r) => c.toBlob(r, "image/png"));
+};

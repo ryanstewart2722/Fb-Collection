@@ -12,6 +12,40 @@ const SECTIONS = {
   obstacles: { title: "Obstacles", fields: [["name", "Name"], ["maker", "Maker"], ["material", "Material"]] },
   misc:      { title: "Misc.",     fields: [["name", "Name"], ["maker", "Brand"], ["material", "Material"], ["year", "Year"]] },
 };
+// more details, all optional: shown in the side panel under the main boxes (not in the list, so it stays readable)
+const EXTRA = {
+  setups:    [["maker", "Deck brand"], ["collab", "Collab brand (deck)"], ["deck_size", "Deck size"], ["deck_mold", "Deck mold"], ["deck_shape", "Deck shape"], ["truck_maker", "Truck maker"], ["truck_size", "Truck size"], ["truck_color", "Truck color"], ["truck_collab", "Truck collab brand"], ["wheel_maker", "Wheel maker"], ["wheel_color", "Wheel color"], ["wheel_material", "Wheel material"], ["wheel_duro", "Wheel duro"], ["wheel_collab", "Wheel collab brand"], ["year", "Year"], ["notes", "Notes"]],
+  decks:     [["collab", "Collab brand"], ["shape", "Shape"], ["graphic", "Graphic"], ["color", "Color"], ["year", "Year"], ["made_in", "Made in"], ["notes", "Notes"]],
+  trucks:    [["maker", "Maker"], ["collab", "Collab brand"], ["year", "Year"], ["notes", "Notes"]],
+  wheels:    [["collab", "Collab brand"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
+  obstacles: [["collab", "Collab brand"], ["color", "Color"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
+  misc:      [["collab", "Collab brand"], ["color", "Color"], ["size", "Size"], ["notes", "Notes"]],
+};
+// Typing suggestions (phone and desktop), like the old editor: the museum's brands, and the shapes, sizes, molds, colors... already in use. Anything else can still be typed.
+const SUGGEST = { maker: "brand", collab: "brand", truck_maker: "brand", wheel_maker: "brand", truck_collab: "brand", wheel_collab: "brand",
+  mold: "mold", deck_mold: "mold", shape: "shape", deck_shape: "shape", size: "size", deck_size: "size", truck_size: "size",
+  color: "color", truck_color: "color", wheel_color: "color", material: "material", wheel_material: "material", duro: "duro", wheel_duro: "duro", made_in: "madein" };
+const listAttr = (k) => (SUGGEST[k] ? ` list="dl-${SUGGEST[k]}"` : "");
+let suggestReady = null;
+function loadSuggestions() {
+  return (suggestReady ||= (async () => {
+    const top = (arr) => { const c = new Map(); arr.forEach((v) => { v = String(v ?? "").trim(); if (v && v.length <= 40 && !/^(unknown|n\/?a|none|-|\?)$/i.test(v)) c.set(v, (c.get(v) || 0) + 1); }); return [...c].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 200); };
+    const get = async (t, cols) => { const { data } = await sb.from(t).select(cols).limit(5000); return data || []; };
+    const [brands, decks, trucks, wheels, obst, misc] = await Promise.all([get("brands", "name,made_in"), get("decks", "molds,size,color,shape,made_in"), get("trucks", "size,color"), get("wheels", "color,material,duro"), get("obstacles", "color,material,size"), get("misc", "color,material,size")]);
+    const lists = {
+      brand: brands.map((b) => b.name).filter(Boolean).sort((a, b) => a.localeCompare(b)),
+      mold: top(decks.flatMap((d) => d.molds || [])), shape: top(decks.map((d) => d.shape)),
+      size: top([...decks, ...trucks, ...obst, ...misc].map((x) => x.size)),
+      color: top([...decks, ...trucks, ...wheels, ...obst, ...misc].map((x) => x.color)),
+      material: top([...wheels, ...obst, ...misc].map((x) => x.material)), duro: top(wheels.map((w) => w.duro)),
+      madein: top([...decks, ...brands].map((x) => x.made_in)),
+    };
+    document.getElementById("dl-box")?.remove();
+    const box = document.createElement("div"); box.id = "dl-box"; box.hidden = true;
+    box.innerHTML = Object.entries(lists).map(([k, vals]) => `<datalist id="dl-${k}">${vals.map((v) => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
+    document.body.appendChild(box);
+  })().catch(() => {}));
+}
 const PARTS = { decks: "Deck", trucks: "Trucks", wheels: "Wheels" };   // what a setup is made of
 const NO_DECK = "No deck";
 const COLS = ["section", "name", "details", "image_path", "source_path", "image_path_2", "source_path_2", "position"];
@@ -19,25 +53,39 @@ const COLS = ["section", "name", "details", "image_path", "source_path", "image_
 let uid = null, items = new Map(), links = new Map(), museum = {}, urls = new Map();
 const history = [];
 let asList = (() => { try { return localStorage.getItem("organize-view") === "list"; } catch { return false; } })();
+let me_ = null, myName = "", other = null, skipCut = false, admin = false, RECUTS = {};
+const okCuts = new Set();
 let selecting = false, picked = new Set(), openId = null, busy = Promise.resolve(), lastSection = "decks";
 
 /* ---------- loading ---------- */
 async function load() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { app.innerHTML = `<p class="o-note">Sign in to organize your collection. <a href="/signin.html?next=organize.html">Sign in</a></p>`; return; }
-  uid = session.user.id;
+  uid = me_ = session.user.id;
+  const me = await sb.from("profiles").select("role,username").eq("id", uid).maybeSingle();
+  myName = me.data?.username || "";
+  admin = ["admin", "editor"].includes(me.data?.role);
+  try { const r = await fetch("/user-cuts/index.json", { cache: "no-cache" }); if (r.ok) RECUTS = await r.json(); } catch { /* none yet */ }
+  const name = new URLSearchParams(location.search).get("u");
+  if (name && admin) {
+    const p = await sb.from("profiles").select("id,username").eq("username", name).maybeSingle();
+    if (!p.data) { app.innerHTML = `<p class="o-note">There's no collection called ${esc(name)}.</p>`; return; }
+    uid = p.data.id; other = uid === me_ ? null : p.data.username;
+  }
   await refresh();
 }
 async function refresh() {
-  const { data, error } = await sb.from("collection_items").select("*").eq("user_id", uid).neq("status", "removed").order("position").order("created_at");
+  const { data, error } = await sb.from("collection_items").select("*").eq("user_id", uid).order("position").order("created_at");
   if (error) { app.innerHTML = `<p class="o-note">Couldn't load your collection. ${esc(error.message)}</p>`; return; }
+  if (!other) data.splice(0, data.length, ...data.filter((r) => r.status !== "removed"));   // someone else's hidden entries stay visible to the museum's owner
+  realId.clear();
   items = new Map(data.map((r) => [r.id, r]));
   links = new Map(data.map((r) => [r.id, []]));
   if (data.length) {
     const res = await sb.from("collection_item_links").select("item_id,museum_type,museum_id,link_status").in("item_id", data.map((r) => r.id));
     (res.data || []).forEach((l) => links.get(l.item_id)?.push({ museum_type: l.museum_type, museum_id: l.museum_id, link_status: l.link_status }));
   }
-  await Promise.all([loadMuseum(), signPhotos()]);
+  await Promise.all([loadMuseum(), signPhotos(), loadCuts()]);
   render();
 }
 async function loadMuseum() {
@@ -48,11 +96,19 @@ async function loadMuseum() {
     (data || []).forEach((r) => (museum[t + ":" + r.id] = r));
   }));
 }
+// the same rule the public page uses for which cut of a photo is showing
+const recut = (i) => { const rc = RECUTS[i.id]; return rc && rc.file && i.source_path && rc.src === i.source_path ? rc : null; };
+const cutUrl = (rc) => "/" + rc.file + "?c=1";
+const usesRefined = (i) => { const rc = recut(i), pick = i.details?.cut; return !!rc && pick !== "quick" && (!rc.bad || pick === "refined"); };
+const shown = (i) => (usesRefined(i) && okCuts.has(RECUTS[i.id].file) ? cutUrl(RECUTS[i.id]) : src(i.image_path));
+async function loadCuts() {   // only use a re-cut once it really loads
+  await Promise.all([...items.values()].map((i) => { const rc = recut(i); if (!rc || okCuts.has(rc.file)) return; return new Promise((done) => { const im = new Image(); im.onload = () => { okCuts.add(rc.file); done(); }; im.onerror = done; im.src = cutUrl(rc); }); }));
+}
 const isUrl = (p) => /^(https?:|blob:|data:|\/)/.test(p || "");
 async function signPhotos() {
   const want = new Set();
   const add = (p) => { if (p && !isUrl(p) && !urls.has(p)) want.add(p); };
-  items.forEach((i) => { add(i.image_path); add(i.image_path_2); Object.values(i.details?.parts || {}).forEach((p) => add(p.image_path)); });
+  items.forEach((i) => { add(i.image_path); add(i.image_path_2); if (admin) { add(i.source_path); add(i.source_path_2); } Object.values(i.details?.parts || {}).forEach((p) => add(p.image_path)); });
   if (!want.size) return;
   const { data } = await sb.storage.from("uploads").createSignedUrls([...want], 3600);
   (data || []).forEach((d) => d.signedUrl && urls.set(d.path, d.signedUrl));
@@ -64,29 +120,31 @@ const src = (p) => (!p ? "" : isUrl(p) ? p : urls.get(p) || "");
 const snap = (id) => (items.has(id) ? structuredClone({ row: items.get(id), links: links.get(id) || [] }) : null);
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const must = (r) => { if (r.error) throw new Error(r.error.message); return r; };
+const realId = new Map();   // a new item's id on this screen -> the id the database gave it
+const real = (id) => realId.get(id) || id;
 async function save(id, had, after) {   // put one item in the database; `had` is how it was before
   if (!after) {
-    const r = must(await sb.from("collection_items").delete().eq("id", id).select("id"));
+    const r = must(await sb.from("collection_items").delete().eq("id", real(id)).select("id"));
     if (!r.data?.length) throw new Error("Not allowed to remove that.");
     return;
   }
   const fields = Object.fromEntries(COLS.map((k) => [k, after.row[k] ?? null]));
   fields.details ||= {};
   let r = null;
-  if (!had) r = must(await sb.from("collection_items").insert({ id, ...fields }).select());
+  if (!had) { r = must(await sb.from("collection_items").insert(fields).select()); realId.set(id, r.data[0].id); }
   else if (COLS.some((k) => !same(had.row[k], fields[k]))) {
-    r = must(await sb.from("collection_items").update(fields).eq("id", id).select());
+    r = must(await sb.from("collection_items").update(fields).eq("id", real(id)).select());
     if (!r.data?.length) throw new Error("Not allowed to change that.");
   }
   if (r && items.has(id)) items.set(id, { ...items.get(id), status: r.data[0].status, created_at: r.data[0].created_at });
   // museum links only need looking at when they changed, or on a rename (the database drops them then)
   if (had ? same(had.links, after.links) && had.row.name === fields.name : !after.links?.length) return;
-  const now = must(await sb.from("collection_item_links").select("museum_type,museum_id").eq("item_id", id)).data || [];
+  const now = must(await sb.from("collection_item_links").select("museum_type,museum_id").eq("item_id", real(id))).data || [];
   const key = (l) => l.museum_type + ":" + l.museum_id;
   const want = new Map((after.links || []).map((l) => [key(l), l])), have = new Set(now.map(key));
-  for (const l of now) if (!want.has(key(l))) must(await sb.from("collection_item_links").delete().eq("item_id", id).eq("museum_type", l.museum_type).eq("museum_id", l.museum_id));
+  for (const l of now) if (!want.has(key(l))) must(await sb.from("collection_item_links").delete().eq("item_id", real(id)).eq("museum_type", l.museum_type).eq("museum_id", l.museum_id));
   const add = [...want.values()].filter((l) => !have.has(key(l)));
-  if (add.length) must(await sb.from("collection_item_links").insert(add.map((l) => ({ item_id: id, museum_type: l.museum_type, museum_id: l.museum_id, link_status: l.link_status || "pending" }))));
+  if (add.length) must(await sb.from("collection_item_links").insert(add.map((l) => ({ item_id: real(id), museum_type: l.museum_type, museum_id: l.museum_id, link_status: l.link_status || "pending" }))));
 }
 async function write(changes, before) {   // many at once; removals last, so nothing is lost if something fails
   const had = new Map(before);
@@ -105,7 +163,9 @@ function commit(label, changes, { remember = true } = {}) {   // the screen chan
   return (busy = busy.then(async () => {
     try {
       await write(changes, before);
-      await Promise.all([loadMuseum(), signPhotos()]);
+      const had = okCuts.size;
+      await Promise.all([loadMuseum(), signPhotos(), loadCuts()]);
+      if (okCuts.size !== had) render();   // only when a new cut arrived, so typing is never interrupted
     } catch (e) {
       history.length = 0; await refresh(); say("That didn't save: " + e.message);
     }
@@ -124,6 +184,7 @@ function say(text, canUndo) {
 }
 
 /* ---------- what is on screen ---------- */
+const isHidden = (i) => (other ? i.status === "removed" : !!i.details?.hidden);
 const inSection = (s) => [...items.values()].filter((i) => i.section === s).sort((a, b) => (a.position || 0) - (b.position || 0) || String(a.created_at).localeCompare(String(b.created_at)));
 const linkOf = (id, type) => (links.get(id) || []).find((l) => l.museum_type === type);
 function partOf(setup, kind) {   // what a setup has in one of its three places
@@ -143,25 +204,25 @@ function partTiles(i) {   // a setup's deck, trucks and wheels, shown in its sid
 }
 function card(i) {
   const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
-  const photo = src(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
-  return `<article class="o-card${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${i.details?.hidden ? " is-hidden" : ""}" data-id="${i.id}">
+  const photo = shown(i) || (i.section !== "setups" && m?.image_path) || "";
+  return `<article class="o-card${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${isHidden(i) ? " is-hidden" : ""}" data-id="${i.id}">
     <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" decoding="sync" draggable="false">` : `<span>Drop a photo</span>`}${i.image_path_2 ? `<em class="o-two">2</em>` : ""}</div>
     <p class="o-name">${esc(i.name)}</p>
-    ${i.details?.hidden ? `<p class="o-flag">Hidden</p>` : ""}${i.details?.photo_stale ? `<p class="o-flag">Photo out of date</p>` : ""}${i.status === "pending" ? `<p class="o-flag">Waiting for review</p>` : ""}
+    ${isHidden(i) ? `<p class="o-flag">Hidden</p>` : ""}${i.details?.photo_stale ? `<p class="o-flag">Photo out of date</p>` : ""}${i.status === "pending" ? `<p class="o-flag">Waiting for review</p>` : ""}
   </article>`;
 }
 const fieldValue = (i, k) => (k === "name" ? i.name : i.details?.[k] ?? (k === "maker" ? i.details?.brand : "")) || "";
 function row(i) {   // list view: type in the boxes, drag by the dots or the picture
   const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
-  const own = (p) => (p ? src(p) : ""), photo = own(i.image_path) || (i.section !== "setups" && m?.image_path) || "";
+  const own = (p) => (p ? src(p) : ""), photo = shown(i) || (i.section !== "setups" && m?.image_path) || "";
   const two = own(i.image_path_2) || (!i.image_path && i.section !== "setups" && m?.image_path_2) || "";
-  return `<article class="o-card o-row${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${i.details?.hidden ? " is-hidden" : ""}" data-id="${i.id}">
+  return `<article class="o-card o-row${picked.has(i.id) ? " picked" : ""}${openId === i.id ? " open" : ""}${isHidden(i) ? " is-hidden" : ""}" data-id="${i.id}">
     <span class="o-grip" aria-hidden="true">⠿</span>
     <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" decoding="sync" draggable="false">` : `<span>+</span>`}</div>
     <div class="o-pic">${two ? `<img src="${esc(two)}" alt="" decoding="sync" draggable="false">` : ""}</div>
-    ${SECTIONS[i.section].fields.map(([k, label]) => `<input data-field="${k}" value="${esc(fieldValue(i, k))}" placeholder="${label}" aria-label="${label}" autocomplete="off">`).join("")}
+    ${SECTIONS[i.section].fields.map(([k, label]) => `<input data-field="${k}" value="${esc(fieldValue(i, k))}" placeholder="${label}" aria-label="${label}" autocomplete="off"${listAttr(k)}>`).join("")}
     ${i.section === "setups" ? partRow(i) : ""}
-    <button type="button" data-act="more">More</button><button type="button" data-act="hide-one">${i.details?.hidden ? "Show" : "Hide"}</button>
+    <button type="button" data-act="more">More</button><button type="button" data-act="hide-one">${isHidden(i) ? "Show" : "Hide"}</button>
   </article>`;
 }
 function group(s) {
@@ -170,13 +231,16 @@ function group(s) {
   return `<div class="o-listwrap"><div class="o-list ${s}">${all.length ? `<div class="o-listhead"><span></span><span></span><span></span>${SECTIONS[s].fields.map((f) => `<span>${f[1]}</span>`).join("")}${s === "setups" ? "<span>Drag a part</span>" : ""}<span></span><span></span></div>` + all.map(row).join("") : empty}</div></div>`;
 }
 function render() {
+  loadSuggestions();
   const y = scrollY, at = document.activeElement, focus = at?.dataset?.field && at.closest(".o-row") ? [at.closest(".o-row").dataset.id, at.dataset.field] : null;
-  app.innerHTML = `<div class="o-bar">
+  app.innerHTML = `${other ? `<p class="o-note">You're editing <a href="/u/${esc(other)}">${esc(other)}</a>'s collection.</p>` : ""}<div class="o-bar">
       <button type="button" class="o-btn" data-act="undo" ${history.length ? "" : "disabled"}>Undo</button>
+      <button type="button" class="o-btn o-done" data-act="done">Done</button>
       <span class="o-views"><button type="button" data-act="view-images" class="${asList ? "" : "on"}">Images</button> / <button type="button" data-act="view-list" class="${asList ? "on" : ""}">List</button></span>
     </div>
     ${Object.entries(SECTIONS).map(([s, sec]) => `<section class="o-sec" data-section="${s}">
       <h2>${sec.title} <small>${inSection(s).length}</small></h2>
+      ${other ? "" : `<button type="button" class="o-btn o-add" data-act="add" data-section="${s}">+ Add new</button>`}
       ${group(s)}
     </section>`).join("")}
     ${openId && items.has(openId) ? panel(items.get(openId)) : ""}`;
@@ -189,7 +253,7 @@ function photos(i) {   // both photos; an item without its own shows the museum'
   const m = (links.get(i.id) || []).map((l) => museum[l.museum_type + ":" + l.museum_id]).find((x) => x?.image_path);
   const own = i.image_path || i.image_path_2;
   const list = own ? [[i.image_path, "nophoto"], [i.image_path_2, "nophoto2"]] : i.section !== "setups" && m ? [[m.image_path], [m.image_path_2]] : [];
-  const figs = list.filter(([p]) => p).map(([p, act]) => `<figure><img src="${esc(src(p))}" alt="">${act ? `<button type="button" data-act="${act}">Remove</button>` : ""}</figure>`).join("");
+  const figs = list.filter(([p]) => p).map(([p, act]) => `<figure><img src="${esc(act === "nophoto" ? shown(i) : src(p))}" alt="">${act ? `<button type="button" data-act="${act}">Remove</button>` : ""}</figure>`).join("");
   return figs ? `<div class="o-panel-photos">${figs}</div>` : "";
 }
 function panel(i) {
@@ -197,11 +261,25 @@ function panel(i) {
   return `<aside class="o-panel"><p class="o-panel-head"><b>${SECTIONS[i.section].title.replace(/s$/, "")}</b><button type="button" data-act="close">Close</button></p>
     ${photos(i)}
     ${i.section === "setups" ? partTiles(i) : ""}
-    ${SECTIONS[i.section].fields.map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}"></label>`).join("")}
+    ${SECTIONS[i.section].fields.map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}" autocomplete="off"${listAttr(k)}></label>`).join("")}
+    ${(EXTRA[i.section] || []).length ? `<p class="o-more-head">More details</p>` + EXTRA[i.section].map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}" autocomplete="off"${listAttr(k)}></label>`).join("") : ""}
     ${i.image_path && i.image_path_2 ? `<button type="button" class="o-btn" data-act="swapphoto">Swap the two photos</button>` : ""}
+    ${i.image_path ? `<label class="o-btn">Replace main picture<input type="file" accept="image/*" hidden id="o-main"></label>` : ""}
     <label class="o-btn">${i.image_path ? "Add or replace photo 2" : "Add photo"}<input type="file" accept="image/*" hidden id="o-one"></label>
-    <button type="button" class="o-btn" data-act="hide">${i.details?.hidden ? "Show on my page" : "Hide from my page"}</button>
-    <button type="button" class="o-btn" data-act="delete">Remove from collection</button></aside>`;
+    ${i.image_path ? `<button type="button" class="o-btn" data-act="main">${i.details?.main ? "Main photo ✓" : "Make this my main photo"}</button>` : ""}
+    ${admin ? `<label class="o-check"><input type="checkbox" id="skip-cut"${skipCut ? " checked" : ""}> Skip cutout, use my photo exactly as it is (transparent PNGs only)</label>${cuts(i)}` : ""}
+    <button type="button" class="o-btn" data-act="hide">${isHidden(i) ? "Show on the page" : "Hide from the page"}</button>
+    ${other ? "" : `<button type="button" class="o-btn" data-act="delete">Remove from collection</button>`}</aside>`;
+}
+
+// for the museum's owner: the photo as it was uploaded, and both cut-outs of it
+function cuts(i) {
+  const fig = (url, label, extra) => (url ? `<figure><a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${label}"></a><figcaption>${label}${extra || ""}</figcaption></figure>` : "");
+  const original = (p, label) => { const u = src(p); return fig(u, label, u ? ` · <a href="${esc(u + (u.includes("?") ? "&" : "?") + "download=")}" download>Download</a>` : ""); };
+  const rc = recut(i), now = usesRefined(i) ? "refined" : "quick";
+  const pick = (key) => (!rc ? "" : now === key ? " · Showing" : ` · <button type="button" data-act="cut" data-cut="${key}">Use this one</button>`);
+  const out = original(i.source_path, "Original") + (rc ? fig(src(i.image_path), "Quick cut", pick("quick")) + fig(cutUrl(rc), "Refined cut", pick("refined")) : "") + original(i.source_path_2, "Original 2");
+  return out ? `<div class="o-cuts">${out}</div>${rc?.bad ? `<p class="o-tip">The refined cut failed the quality check.</p>` : ""}` : "";
 }
 
 /* ---------- changing things ---------- */
@@ -245,12 +323,15 @@ function swapParts(fromId, toId, kind) {
     edit(toId, (row, s) => { setPart(s, kind, a); stale(row); }),
   ]);
 }
+const notTheirs = () => say("On someone else's collection you can edit, move and hide, but not add or remove items.");
 function takeOff(setupId, kind, section) {
+  if (other) return notTheirs();
   const part = partOf(items.get(setupId), kind);
   if (!part) return;
   commit(`Took the ${PARTS[kind].toLowerCase()} off`, [looseItem(part, section || kind), edit(setupId, (row, s) => { setPart(s, kind, null); stale(row); })]);
 }
 function putOn(itemId, setupId) {   // a loose deck, trucks or wheels goes onto a setup; what was there goes back to its section
+  if (other) return notTheirs();
   const item = items.get(itemId), kind = item.section, old = partOf(items.get(setupId), kind);
   const link = linkOf(itemId, kind);
   const changes = [edit(setupId, (row, s) => { setPart(s, kind, { name: item.name, link, stash: stashOf(item) }); stale(row); }), [itemId, null]];
@@ -261,34 +342,44 @@ const remove = (ids) => { if (ids.length && confirm(`Remove ${ids.length === 1 ?
 
 function hide(ids) {   // stays in the collection, just not on the public page; all hidden already = show them again
   if (!ids.length) return;
+  if (other) return takeDown(ids[0]);
   const to = !ids.every((id) => items.get(id).details?.hidden);
   commit(`${to ? "Hidden" : "Showing"}${ids.length > 1 ? " " + ids.length : ""}`, ids.map((id) => edit(id, (r) => setDetail(r, "hidden", to || null))));
+}
+
+async function takeDown(id) {   // the museum's owner hiding someone else's entry: nobody but the owner sees it, nothing is deleted
+  const status = items.get(id).status === "removed" ? "approved" : "removed";
+  await busy;
+  const r = await sb.from("collection_items").update({ status }).eq("id", real(id)).select("status");
+  if (r.error || !r.data?.length) return say("Couldn't change that. " + (r.error?.message || "Not allowed."));
+  items.get(id).status = status; render(); say(status === "removed" ? "Hidden. Press Show to bring it back." : "Showing again");
 }
 
 /* ---------- photos ---------- */
 async function upload(file, section) {
   const p = await window.momsPreparePhoto(file, section), id = crypto.randomUUID();
-  const image_path = `${uid}/${id}.${p.ext}`;
+  const image_path = `${me_}/${id}.${p.ext}`;
   const up = await sb.storage.from("uploads").upload(image_path, p.blob, { contentType: p.type, cacheControl: "3600" });
   if (up.error) throw up.error;
   let source_path = null;
-  if (p.source) { const sp = `${uid}/${id}-src.jpg`, u2 = await sb.storage.from("uploads").upload(sp, p.source, { contentType: "image/jpeg", cacheControl: "3600" }); if (!u2.error) source_path = sp; }
+  if (p.source) { const sp = `${me_}/${id}-src.jpg`, u2 = await sb.storage.from("uploads").upload(sp, p.source, { contentType: "image/jpeg", cacheControl: "3600" }); if (!u2.error) source_path = sp; }
   else if (!p.cut) source_path = image_path;
   urls.set(image_path, URL.createObjectURL(p.blob));
   return { image_path, source_path };
 }
 const fileName = (f) => { const n = f.name.replace(/\.\w+$/, "").replace(/[_-]+/g, " ").trim(); return !n || /^(img|image|dsc|pxl|photo|screenshot|screen shot)\b|^[\d ]+$|^[0-9a-f ]{16,}$/i.test(n) ? "New item" : n; };
-async function addPhotos(files, section, ontoId) {
+async function addPhotos(files, section, ontoId, replace) {
   files = [...files].filter((f) => f.type.startsWith("image/"));
   if (!files.length) return;
   for (let k = 0; k < files.length; k++) {
     say(`Cutting out photo ${k + 1} of ${files.length}…`);
     try {
       const target = k === 0 && ontoId && items.get(ontoId);
+      if (other && !target) return notTheirs();
       const up = await upload(files[k], target ? target.section : section);
       if (target) {
-        const slot = target.image_path ? ["image_path_2", "source_path_2"] : ["image_path", "source_path"];
-        await commit(slot[0] === "image_path" ? "Added the photo" : "Added as the second photo", [edit(ontoId, (row) => { row[slot[0]] = up.image_path; row[slot[1]] = up.source_path; setDetail(row, "photo_stale", null); })]);
+        const slot = target.image_path && !replace ? ["image_path_2", "source_path_2"] : ["image_path", "source_path"];
+        await commit(slot[0] === "image_path" ? "Added the photo" : "Added as the second photo", [edit(ontoId, (row) => { row[slot[0]] = up.image_path; row[slot[1]] = up.source_path; setDetail(row, "photo_stale", null); if (slot[0] === "image_path") setDetail(row, "cut", null); })]);
       } else {
         const id = crypto.randomUUID(), b = blank(id, section, fileName(files[k]), nextPos(section));
         Object.assign(b.row, up);
@@ -413,11 +504,28 @@ document.addEventListener("click", (e) => {
   if (suppressClick) { e.preventDefault(); return; }
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "undo") return undo();
+  if (act === "done") {   // back to the collection page, once anything just typed has saved
+    document.activeElement?.blur?.();
+    const who = other || myName;
+    return void setTimeout(() => busy.finally(() => { location.href = who ? "/u/" + encodeURIComponent(who) : "/"; }), 50);
+  }
   if (act === "view-list" || act === "view-images") { asList = act === "view-list"; try { localStorage.setItem("organize-view", asList ? "list" : "images"); } catch {} return render(); }
   if (act === "more") { openId = e.target.closest(".o-card").dataset.id; return render(); }
   if (act === "hide-one") return hide([e.target.closest(".o-card").dataset.id]);
   if (act === "close") { openId = null; return render(); }
   if (act === "delete") return remove([openId]);
+  if (act === "add") {
+    const section = e.target.closest("[data-section]").dataset.section, id = crypto.randomUUID();
+    openId = id;
+    commit("Added", [[id, blank(id, section, "New item", nextPos(section))]]);
+    const name = app.querySelector('.o-panel [data-field="name"]'); name?.focus(); name?.select();
+    return;
+  }
+  if (act === "main") {   // one main photo per person: it shows when someone hovers your name on the Users page
+    const on = !items.get(openId).details?.main;
+    return commit(on ? "That's your main photo" : "Not your main photo any more", [...items.values()].filter((i) => i.id === openId || (on && i.details?.main)).map((i) => edit(i.id, (r) => setDetail(r, "main", i.id === openId && on ? true : null))));
+  }
+  if (act === "cut") { const key = e.target.closest("[data-cut]").dataset.cut; return commit("Showing the " + key + " cut", [edit(openId, (r) => setDetail(r, "cut", key))]); }
   if (act === "hide") return hide([openId]);
   if (act === "nophoto") return commit("Removed the photo", [edit(openId, (r) => { r.image_path = r.image_path_2; r.source_path = r.source_path_2; r.image_path_2 = r.source_path_2 = null; })]);
   if (act === "nophoto2") return commit("Removed the second photo", [edit(openId, (r) => { r.image_path_2 = r.source_path_2 = null; })]);
@@ -431,6 +539,8 @@ document.addEventListener("click", (e) => {
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "o-one") return addPhotos(t.files, items.get(openId).section, openId);
+  if (t.id === "o-main") return addPhotos([t.files[0]], items.get(openId).section, openId, true);
+  if (t.id === "skip-cut") { skipCut = t.checked; return; }
   const k = t.dataset.field, id = t.closest(".o-row")?.dataset.id || openId;
   if (!k || !items.has(id)) return;
   const v = t.value.trim();

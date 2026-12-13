@@ -14,11 +14,20 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/png" href="favicon.png?v=18d4ac">
-  <link rel="icon" href="favicon.ico?v=18d4ac" sizes="any">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=18d4ac">
-  <link rel="stylesheet" href="style.css?v=488a23b0">
+  <link rel="icon" type="image/png" href="favicon.png?v=8635a7">
+  <link rel="icon" href="favicon.ico?v=8635a7" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=8635a7">
+  <link rel="stylesheet" href="style.css?v=92a0d194">
   <link rel="stylesheet" href="profile.css?v=89394ef8">
+  <style>
+    /* top-left, lined up with "Menu", big title at the same spot as Decks / Setups */
+    .auth.priv { max-width: none; margin: 0; padding: 49px var(--gutter) 120px; }
+    .auth.priv h1 { font-size: 34px; margin: 0 0 14px; }
+    @media (max-width: 760px) { .auth.priv { padding-top: 62px; } .auth.priv h1 { font-size: 28px; } }
+    .auth.priv > :not(.pv-mark) { max-width: 640px; }
+    .pv-mark { display: block; width: 143px; height: auto; margin: 70px 0 0 auto; }
+    @media (max-width: 760px) { .pv-mark { width: 50% !important; margin: 50px auto 0 !important; } }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -26,7 +35,7 @@
     <a class="title" href="/" aria-label="The Museum of Mini Skateboards"><span class="t-full">The Museum of Mini Skateboards</span><span class="t-short">MoMS</span></a>
     <span></span>
   </header>
-  <main class="auth" style="max-width:640px">
+  <main class="auth priv">
     <h1>Privacy</h1>
     <p class="auth-note">Last updated November 2026. The Museum of Mini Skateboards (museumofminiskateboards.org) is a small hobby project run by Ryan Stewart.</p>
 
@@ -40,10 +49,28 @@
     <h2 class="acct-h">How it is used and stored</h2>
     <p class="auth-note">We use your email only to sign you in and to reply if you write to us. We do not sell your information and we do not run ads or trackers. Account data and photos are stored with Supabase. Sign-in emails are sent through Resend. Collections are reviewed by the site owner before photos appear publicly.</p>
 
+    <h2 class="acct-h">What you can upload</h2>
+    <p class="auth-note">Only upload photos of mini skateboards and related collectibles. No drugs or drug paraphernalia (including cannabis), and nothing illegal, hateful, or explicit. We review everything and may remove any photo or item, or close an account, that breaks these rules.</p>
+
     <h2 class="acct-h">Deleting your data</h2>
     <p class="auth-note">Email <a class="auth-link" href="mailto:contact@museumofminiskateboards.org">contact@museumofminiskateboards.org</a> and we will delete your account, collection and photos.</p>
+    <img class="pv-mark" src="/momsboard.svg" alt="MoMS" width="143" height="64">
   </main>
   <script src="moms-config.js?v=e1dbbd27"></script>
-  <script src="site.js?v=e57553b1"></script>
+  <script src="site.js?v=20439b7c"></script>
+  <script>
+    /* line the icon up with the footer link block (left edge + width), however the footer is laid out */
+    (function () {
+      function fit() {
+        var m = document.querySelector(".pv-mark"), n = document.querySelector("footer .fb-links");
+        if (!m || !n || window.innerWidth <= 760) return;
+        var r = n.getBoundingClientRect(), a = m.parentNode.getBoundingClientRect();
+        if (!r.width) return;
+        m.style.width = r.width + "px"; m.style.marginLeft = (r.left - a.left - parseFloat(getComputedStyle(m.parentNode).paddingLeft)) + "px";
+      }
+      var t = setInterval(fit, 250); setTimeout(function () { clearInterval(t); }, 4000);
+      window.addEventListener("load", fit); window.addEventListener("resize", fit);
+    })();
+  </script>
 </body>
 </html>

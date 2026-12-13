@@ -22,6 +22,9 @@ html, body {
   font-size: 12px;
   -webkit-font-smoothing: antialiased;
 }
+/* below the footer (iPhone Safari shows the page's edge under its floating toolbar) is black like the footer, not a white bar */
+html:has(.site-footer) { background: #000; }
+html:has(.site-footer) body { background: #fff; }
 
 a { color: inherit; text-decoration: none; }
 
@@ -93,6 +96,8 @@ h2 {
 .grid.square { --item-h: clamp(100px, 14vw, 200px); --cell: var(--item-h); }
 /* the photos fill their square, so are scaled to a common size in museum.js (this is the fallback) */
 .grid.square .item img { transform: scale(.78); }
+/* Misc: an even grid of square cells; anything wider than its cell is cropped */
+.grid.grid-misc .item { overflow: hidden; }
 
 /* black info bar */
 .bar {
@@ -130,6 +135,8 @@ h2 {
   z-index: 2;
 }
 .preview.show { opacity: 1; }
+/* Misc: same height for every hover preview (small photos are enlarged, wide ones stop at the window's width) */
+.preview.even { height: min(520px, 65vh); width: auto; object-fit: contain; }
 /* touch: the shown image catches the tap that closes it */
 .touch .preview.show { pointer-events: auto; }
 /* mobile image view: the info bar sits on the screen (like the desktop bar over the big photo) and follows your scrolling */
@@ -270,6 +277,13 @@ h2 {
   .board-close { font-size: 12px; }
   .board-img { padding: 16px 0 0; }
   .board-img img { max-height: 62vh; }
+  /* two photos (every type: museum pages and collection items): the photos stay stacked and scroll, while the name and
+     details are held at the bottom of the screen. Once the second photo has gone by, the details carry on scrolling
+     from that same spot, so nothing jumps. site.js sets --pin-hide so only the name and Add to Favorites show while held. */
+  .board-img:has(img.second) { gap: 40px; padding-bottom: 12px; }
+  .board.pin .board-img { min-height: var(--pin-img-h, 0px); box-sizing: border-box; }   /* one photo: centred in the space above the held name */
+  .board:has(img.second) .board-info, .board.pin .board-info { position: sticky; top: auto; bottom: calc(-1 * var(--pin-hide, 0px)); align-self: auto; height: auto; z-index: 3; background: #fff; padding-top: 18px; }
+  .board:has(img.second) .board-info::before, .board.pin .board-info::before { content: ""; position: absolute; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); bottom: 100%; height: 36px; background: linear-gradient(rgba(255,255,255,0), #fff); pointer-events: none; }
   .board-info { padding-top: 28px; }
   .board-info h1 { font-size: 30px; margin-bottom: 18px; }
   .board-specs { grid-template-columns: 1fr; font-size: 15px; gap: 10px; }
@@ -529,6 +543,7 @@ body > main.auth { width: 100%; box-sizing: border-box; }
 
 /* museum search: a plain box in the controls row; matches float over the page and scroll */
 .controls .m-find { margin-right: auto; }
+.controls.no-find { justify-content: flex-start; }   /* collection pages: no Search, Image / List sits on the left */
 .m-find input[type="search"] { font: inherit; font-size: 12px; padding: 4px 8px; border: 1px solid #000; background: #fff; border-radius: 0; width: min(280px, 60vw); }
 .m-pop { position: fixed; z-index: 60; left: var(--gutter); top: 96px; width: min(640px, calc(100vw - 2 * var(--gutter))); max-height: calc(100vh - 130px); overflow-y: auto; background: #fff; border: 1px solid #000; }
 .m-pop[hidden] { display: none; }
@@ -750,3 +765,7 @@ body:not(.has-refine) .controls { padding-right: 0; }
   .board-more > * { flex: 0 0 auto; }
 }
 .board-use-list::-webkit-scrollbar, .board-more::-webkit-scrollbar { display: none; }
+.controls.no-find .toggle { margin-left: 0 !important; margin-right: auto; }
+
+/* desktop image view: only the board you're actually on is clickable */
+@media (hover: hover) { body:not(.scrub) .grid .item:not(.on) { cursor: default; } }

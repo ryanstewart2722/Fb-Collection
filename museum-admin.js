@@ -203,6 +203,7 @@ async function stepTo(dir) {
   renderForm();
 }
 function renderForm() {
+  recutPending = null;
   const t = TYPES[tab];
   const r = editing;
   const isNew = !r.id;
@@ -219,10 +220,12 @@ function renderForm() {
         <button class="ad-btn" data-act="photo">${img ? "Replace photo" : "Add photo"}</button>
         ${img && tab !== "decks" && tab !== "brands" ? `<button class="ad-btn" data-act="fill" title="Trim the photo and scale it up to fill the frame (90%). Save afterwards to put it on the site.">Make bigger</button>` : ""}
         ${img ? `<button class="ad-btn" data-act="rotate" title="Turn the photo upside down">Rotate 180°</button>` : ""}
+        ${img && tab !== "brands" ? `<button class="ad-btn" data-act="recut" title="Cut the photo out again to clean up leftover background, shadows and rough edges. You see the old and new side by side and pick one; save afterwards. The old file is kept.">Recut</button>` : ""}
         ${r.id && r.image_path ? `<button class="ad-btn" data-act="dl-photo" title="Download the photo that is on the site now, to edit it and put it back with Replace photo">Download photo</button>` : ""}
         ${tab === "brands" ? "" : `        <div class="me-photo2">
           ${(photo2?.preview || (!drop2 && r.image_path_2)) ? `<div class="me-photo-box"><img src="${esc(photo2?.preview || r.image_path_2)}" alt=""></div>` : ""}
           <button class="ad-btn" data-act="photo2">${(photo2?.preview || (!drop2 && r.image_path_2)) ? "Replace second photo" : "+ Add a second photo"}</button>
+          ${(photo2?.preview || (!drop2 && r.image_path_2)) ? `<button class="ad-btn" data-act="recut2" title="Cut the second photo out again. You see the old and new side by side and pick one; save afterwards. The old file is kept.">Recut second photo</button>` : ""}
           ${(photo2 || (!drop2 && r.image_path_2)) ? `<button class="ad-btn" data-act="rm-photo2">Remove second photo</button>` : ""}
           ${r.id && r.image_path && r.image_path_2 && !photo && !photo2 && !drop2 ? `<button class="ad-btn" data-act="swap-photos" title="Make the second photo the first, and the first the second">Swap photos 1 and 2</button>` : ""}
           ${r.id && !drop2 && r.image_path_2 ? `<button class="ad-btn" data-act="dl-photo2" title="Download the second photo that is on the site now">Download second photo</button>` : ""}
@@ -255,7 +258,7 @@ async function loadInUse() {
   let box = document.getElementById("inuse");
   if (!box) { box = document.createElement("section"); box.id = "inuse"; box.className = "me-inuse"; app.appendChild(box); }
   box.innerHTML = `<h3>In use</h3><p class="me-count">Loading…</p>`;
-  const { data: rows, error } = await sb.from("collection_item_links").select("link_status,created_at,item:collection_items!inner(id,section,name,image_path,profiles(username))").eq("museum_type", type).eq("museum_id", id).order("created_at");
+  const { data: rows, error } = await sb.from("collection_item_links").select("link_status,created_at,item:collection_items!inner(id,section,name,image_path,source_path,details,profiles(username))").eq("museum_type", type).eq("museum_id", id).order("created_at");
   if (error) throw error;
   const items = (rows || []).filter((l) => l.item).map((l) => ({ ...l.item, link_status: l.link_status }));
   if (tab !== type || editing?.id !== id) return;   // moved on while loading
@@ -264,11 +267,13 @@ async function loadInUse() {
   if (paths.length) (await sb.storage.from("uploads").createSignedUrls(paths, 3600)).data?.forEach((u) => (urls[u.path] = u.signedUrl));
   if (!inusePeople) inusePeople = (await sb.from("profiles").select("id,username").order("username")).data || [];
   const label = { decks: "Deck", setups: "Setup", wheels: "Wheels", trucks: "Trucks", obstacles: "Obstacle", misc: "Misc." };
+  inuseRows = items;
   box.innerHTML = `<h3>In use</h3>
     <p class="me-hint">Decks${secs.includes("decks") ? " and setups" : "'s setups"} from people's collections that show under this product's “In Use”. Add one yourself (no review needed) or remove one.</p>
     <div class="me-inuse-list">${(items || []).map((i) => `<div class="me-inuse-item" data-id="${esc(i.id)}">
       <div class="me-lk-img">${(/^https?:/.test(i.image_path || "") ? i.image_path : urls[i.image_path]) ? `<img src="${esc(/^https?:/.test(i.image_path || "") ? i.image_path : urls[i.image_path])}" alt="">` : "<span>No photo</span>"}</div>
       <b>${esc(i.name)}</b><span>${esc(label[i.section] || i.section)} · <a href="/u/${esc(i.profiles?.username || "")}" target="_blank" rel="noopener">${esc(i.profiles?.username || "?")}</a>${i.link_status === "pending" ? " · <em>waiting for approval</em>" : ""}</span>
+      ${i.image_path ? `<button class="ad-btn" data-act="iu-photo" title="Put this person's photo on the museum entry (the photo there now is replaced on the site; nothing is deleted)">Use this photo</button>` : ""}
       <button class="ad-btn me-danger" data-act="iu-rm">Remove</button></div>`).join("") || `<p class="me-empty">Nobody has added this yet.</p>`}</div>
     <div class="me-inuse-add">
       <select id="iu-person"><option value="">Add from someone's collection…</option>${inusePeople.map((p) => `<option value="${esc(p.id)}">${esc(p.username)}</option>`).join("")}</select>
@@ -276,6 +281,32 @@ async function loadInUse() {
       <button class="ad-btn ad-btn-dark" data-act="iu-add" hidden>Add to this product</button>
     </div>`;
 }
+let inuseRows = [];
+// "Use this photo": someone's collection photo becomes the museum entry's photo. Their better (refined) cut is used when there is one; it is copied into the museum's own public storage.
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act='iu-photo']");
+  if (!b || !editing?.id) return;
+  const it = inuseRows.find((x) => x.id === b.closest(".me-inuse-item").dataset.id);
+  if (!it || !confirm(`Use ${it.profiles?.username || "their"}'s photo for this ${TYPES[tab]?.one || "entry"}? The photo on the site now is replaced (nothing is deleted).`)) return;
+  b.disabled = true; setStatus("Copying the photo…");
+  try {
+    const cuts = await loadFeatCuts(), rc = cuts[it.id];
+    let url;
+    if (rc && rc.file && it.source_path && rc.src === it.source_path && it.details?.cut !== "quick" && (!rc.bad || it.details?.cut === "refined")) {
+      const blob = await (await fetch("/" + rc.file)).blob(), path = `refined/${it.id}.webp`;
+      const up = await sb.storage.from("user-photos").upload(path, blob, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
+      if (up.error) throw up.error;
+      url = sb.storage.from("user-photos").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+    } else url = await publishPhoto(it.image_path);
+    if (!url) throw { message: "no photo" };
+    const { data, error } = await sb.from(tab).update({ image_path: url }).eq("id", editing.id).select("id");
+    if (error || !data?.length) throw error || { message: "not allowed" };
+    editing.image_path = url;
+    const wasDirty = formDirty; renderForm2(); formDirty = wasDirty;   // the photo is already saved; typed changes (if any) still count
+    setStatus("Photo updated ✓ It's on the site now.");
+  } catch (err) { setStatus("Couldn't use that photo: " + friendly(err), true); }
+  b.disabled = false;
+});
 document.addEventListener("change", async (e) => {
   if (e.target.id !== "iu-person") return;
   const item = $("#iu-item"), add = document.querySelector("[data-act='iu-add']");
@@ -339,9 +370,11 @@ async function save() {
   btn.disabled = true;
   setStatus("Saving…");
   try {
-    if (tab !== "brands") row.brand_id = await brandIdFor(v.brand_name);
+    const typed = tab !== "brands" ? xSplit(v.brand_name) : [];   // "A x B" in the Brand box = brand A, second brand B
+    if (tab !== "brands") row.brand_id = await brandIdFor(typed[0] || v.brand_name);
     if (tab !== "brands") {   // other brands on the same board
       const ids = [];
+      for (const nn of typed.slice(1)) { const id = await brandIdFor(nn); if (id && id !== row.brand_id && !ids.includes(id)) ids.push(id); }
       for (const el of app.querySelectorAll(".me-extra")) {
         const nn = el.querySelector("[data-x]").value.trim();
         if (!nn) continue;
@@ -371,7 +404,7 @@ async function save() {
       const url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       const { error } = await sb.from(tab).update({ image_path: url }).eq("id", saved.id);
       if (error) throw error;
-      await removeOurPhoto(editing.image_path); // the old one, if it was uploaded here
+      if (!photo.keepOld) await removeOurPhoto(editing.image_path); // the old one, if it was uploaded here (a recut keeps it)
       saved.image_path = url;
     }
 
@@ -383,7 +416,7 @@ async function save() {
       const url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       const { error } = await sb.from(tab).update({ image_path_2: url }).eq("id", saved.id);
       if (error) throw error;
-      await removeOurPhoto(editing.image_path_2);
+      if (!photo2.keepOld) await removeOurPhoto(editing.image_path_2);
       saved.image_path_2 = url;
     } else if (drop2 && editing.image_path_2) {
       const { error } = await sb.from(tab).update({ image_path_2: null }).eq("id", saved.id);
@@ -679,12 +712,62 @@ async function fillPhoto() {
     const blob = await (await fetch(src, { cache: "no-store" })).blob();
     const p = await preparePhoto(new File([blob], "photo.png", { type: blob.type || "image/png" }));
     if (photo?.preview) URL.revokeObjectURL(photo.preview);
-    photo = p;
+    photo = { ...p, keepOld: photo?.keepOld };
     app.querySelector(".me-photo-box").innerHTML = `<img src="${photo.preview}" alt="">`;
     formDirty = true;
     setStatus("Scaled up. Save to put it on the site.");
   } catch (err) { setStatus("Couldn't scale that photo: " + err.message, true); }
 }
+// Recut: cut the photo out again (photo.js, momsRecut), show old and new side by side, and let the admin pick.
+// It only takes away (leftover backdrop, shadows, stray bits). Using it still needs Save; the old file is never deleted.
+let recutPending = null;   // { slot: 1 | 2, p: prepared photo }
+const recutBox = (slot) => app.querySelector(slot === 2 ? ".me-photo2 .me-photo-box" : ".me-photo > .me-photo-box");
+function dropRecut(msg) {
+  if (recutPending?.p?.preview) URL.revokeObjectURL(recutPending.p.preview);
+  recutPending = null;
+  app.querySelectorAll(".me-recut").forEach((el) => el.remove());
+  if (msg) setStatus(msg);
+}
+async function recutPhoto(slot) {
+  const src = slot === 2 ? (photo2?.preview || (!drop2 && editing?.image_path_2)) : (photo?.preview || editing?.image_path);
+  if (!src) return;
+  dropRecut();
+  const btn = app.querySelector(`[data-act="${slot === 2 ? "recut2" : "recut"}"]`);
+  if (btn) btn.disabled = true;
+  setStatus("Recutting… the first one can take a few seconds.");
+  try {
+    if (!window.momsRecut) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "/photo.js?r=" + Date.now(); sc.onload = ok; sc.onerror = () => no(new Error("couldn't load the cut-out tool")); document.head.appendChild(sc); });
+    if (!window.momsRecut) throw new Error("couldn't load the cut-out tool");
+    const blob = await (await fetch(src, { cache: "no-store" })).blob();
+    if (/gif/i.test(blob.type)) throw new Error("GIFs can't be recut.");
+    const cut = await window.momsRecut(blob);
+    if (!cut) return setStatus("Couldn't find one clear thing to cut out in that photo. Nothing changed.", true);
+    const p = await preparePhoto(new File([cut], "recut.png", { type: "image/png" }));
+    recutPending = { slot, p };
+    recutBox(slot)?.insertAdjacentHTML("afterend", `<div class="me-recut">
+      <div class="me-recut-pair">
+        <figure><div class="me-recut-img"><img src="${esc(src)}" alt=""></div><figcaption>Now</figcaption></figure>
+        <figure><div class="me-recut-img"><img src="${p.preview}" alt=""></div><figcaption>Recut</figcaption></figure>
+      </div>
+      <div class="me-recut-actions"><button class="ad-btn ad-btn-dark" data-act="recut-use">Use recut</button><button class="ad-btn" data-act="recut-keep">Keep old</button></div>
+    </div>`);
+    setStatus("Compare the two, then pick one.");
+  } catch (err) {
+    setStatus("Couldn't recut that photo: " + (err.message || err), true);
+  } finally { if (btn) btn.disabled = false; }
+}
+function useRecut() {
+  if (!recutPending) return;
+  const { slot, p } = recutPending;
+  recutPending = null;   // the preview now belongs to the photo, so it is not revoked
+  if (slot === 2) { if (photo2?.preview) URL.revokeObjectURL(photo2.preview); photo2 = { ...p, keepOld: true }; drop2 = false; }
+  else { if (photo?.preview) URL.revokeObjectURL(photo.preview); photo = { ...p, keepOld: true }; }
+  const box = recutBox(slot); if (box) box.innerHTML = `<img src="${p.preview}" alt="">`;
+  app.querySelectorAll(".me-recut").forEach((el) => el.remove());
+  formDirty = true;
+  setStatus("Recut is in. Save to put it on the site. The old photo file is kept.");
+}
+
 async function rotatePhoto() {
   const src = photo?.preview || editing?.image_path;
   if (!src) return;
@@ -698,7 +781,7 @@ async function rotatePhoto() {
     x.drawImage(bitmap, 0, 0);
     const blob = await new Promise((res) => c.toBlob(res, "image/png"));
     if (photo?.preview) URL.revokeObjectURL(photo.preview);
-    photo = { blob, ext: "png", preview: URL.createObjectURL(blob) };
+    photo = { blob, ext: "png", preview: URL.createObjectURL(blob), keepOld: photo?.keepOld };
     app.querySelector(".me-photo-box").innerHTML = `<img src="${photo.preview}" alt="">`;
     formDirty = true;
     setStatus("Rotated. Save to put it on the site.");
@@ -846,6 +929,10 @@ app.addEventListener("click", async (e) => {
   if (act === "photo2") { target = 2; fileInput.value = ""; fileInput.click(); }
   if (act === "rm-photo2") { photo2 = null; drop2 = true; renderForm2(); }
   if (act === "rotate") rotatePhoto();
+  if (act === "recut") recutPhoto(1);
+  if (act === "recut2") recutPhoto(2);
+  if (act === "recut-use") useRecut();
+  if (act === "recut-keep") dropRecut("Kept the old photo. Nothing changed.");
   if (act === "fill") fillPhoto();
   if (act === "fit-misc") fitAllMisc();
   if (act === "swap-photos") swapPhotos();
@@ -1265,7 +1352,7 @@ function rvUserButtons(user) {
   return ["decks", "trucks", "wheels", "obstacles", "misc"].filter((k) => n[k]).map((k) => `<button class="ad-btn" data-act="rv-user-sec" data-user="${esc(user)}" data-section="${k}">Approve all ${k} (${n[k]})</button>`).join(" ");
 }
 // What can be typed on a waiting row. A submission keeps these in "fields"; a collection item in its name and "details".
-const RV_COMMON = [["name", "Name"], ["brand", "Brand"], ["color", "Color"]];
+const RV_COMMON = [["name", "Name"], ["brand", "Brand"], ["collab", "Second brand"], ["color", "Color"]];
 const RV_FIELDS = { decks: [["size", "Size"], ["mold", "Mold"], ["shape", "Shape"], ["year", "Year"], ["description", "Description"]],
   trucks: [["size", "Size"], ["year", "Year"], ["description", "Description"]], wheels: [["material", "Material"], ["duro", "Duro"], ["year", "Year"], ["description", "Description"]],
   obstacles: [["size", "Size"], ["material", "Material"], ["year", "Year"], ["description", "Description"]], misc: [["size", "Size"], ["material", "Material"], ["year", "Year"], ["description", "Description"]] };
@@ -1273,14 +1360,16 @@ const rvKey = (x, k) => (x.kind === "item" && k === "brand" ? "maker" : k);
 const rvValue = (x, k) => (x.kind === "item" ? (k === "name" ? x.r.name : x.r.details?.[rvKey(x, k)]) : x.r.fields?.[k]) || "";
 function rvCard(x, i) {
   const r = x.r, who = rvWho(x);
-  const box = ([k, label]) => `<label class="me-rv-f me-rv-${k}"><span>${label}</span><input class="me-q-in" data-rv="${k}" value="${esc(rvValue(x, k))}" aria-label="${label}" autocomplete="off"${k === "brand" ? ' list="rv-brands"' : ""}></label>`;
+  const box = ([k, label]) => `<label class="me-rv-f me-rv-${k}"><span>${label}</span><input class="me-q-in" data-rv="${k}" value="${esc(rvValue(x, k))}" aria-label="${label}" autocomplete="off"${k === "brand" || k === "collab" ? ' list="rv-brands"' : ""}></label>`;
   return `<div class="me-rv" data-i="${i}" data-sec="${esc(r.section)}" data-user="${esc(who)}">
     <div class="me-rv-img">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : `<span>No photo</span>`}${x.url2 ? `<img src="${esc(x.url2)}" alt="" title="Second photo" loading="lazy">` : ""}</div>
     <div class="me-rv-info">
       <div class="me-rv-fields">${[...RV_COMMON, ...(RV_FIELDS[r.section] || [])].map(box).join("")}</div>
+      <div class="me-rv-sim" data-sim="${i}"></div>
       <em>${x.kind === "item" ? "collection" : "museum submission"} · ${esc(r.section)} · by <a href="/u/${esc(who)}" target="_blank" rel="noopener">${esc(who)}</a>${r.fields?.notes ? ` · ${esc(r.fields.notes)}` : ""}</em>
     </div>
-    <div class="me-rv-act"><button class="ad-btn ad-btn-dark" data-act="rv-ok">${x.kind === "sub" ? "Add to museum" : "Approve"}</button> <button class="ad-btn me-danger" data-act="rv-no">Reject</button></div>
+    <div class="me-rv-act"><button class="ad-btn ad-btn-dark" data-act="rv-ok">${x.kind === "sub" ? "Add to museum" : "Approve"}</button> <button class="ad-btn" data-act="iu-pick" title="It's already in the museum: show this under that board's “In Use” instead">Add to In Use</button> <button class="ad-btn me-danger" data-act="rv-no">Reject</button></div>
+    <div class="me-iu-pick" hidden></div>
   </div>`;
 }
 // Typing saves by itself. The row's own data changes at once, so pressing Add straight after typing uses the new words.
@@ -1325,28 +1414,290 @@ async function renderReview() {
   const kinds = [["all", "All"], ["decks", "Decks"], ["trucks", "Trucks"], ["wheels", "Wheels"], ["obstacles", "Obstacles"], ["misc", "Misc."]];
   const filterBar = `<p class="me-filter">` + kinds.map(([k, label]) => `<button class="ad-btn" data-act="rv-filter" data-sec="${k}">${label}${k === "all" ? ` (${reviewItems.length})` : secCounts[k] ? ` (${secCounts[k]})` : ""}</button>`).join(" ") + `</p>`;
   const sortBar = `<p class="me-filter me-sort">Sort: ` + [["oldest", "Oldest first"], ["newest", "Newest first"], ["user", "By user"]].map(([k, label]) => `<button class="ad-btn" data-act="rv-sort" data-s="${k}">${label}</button>`).join(" ") + `<span id="rv-foldall" hidden> <button class="ad-btn" data-act="rv-foldall" data-fold="1">Collapse all</button> <button class="ad-btn" data-act="rv-foldall" data-fold="0">Expand all</button></span><span class="me-userpick" id="rv-userpick"></span></p>`;
-  app.innerHTML = `<p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist>`;
+  app.innerHTML = `<section class="me-inuse me-ds-box" id="ds-box"><h3>Details from collections</h3><p class="me-count">Loading…</p></section><p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist>`;
   applyReviewFilter();
+  fillSimilar().catch(() => {});
+  renderDetailSuggestions().catch(fail("Couldn't load the detail suggestions"));
 }
+
+/* ---------- Similar in the museum: on each waiting card, boards already in the museum that look like the same thing ---------- */
+const simRows = {};   // museum rows per section, loaded once
+const SIM_STOP = new Set(["the", "a", "an", "of", "and", "x", "mm", "deck", "decks", "board", "fingerboard", "truck", "trucks", "wheel", "wheels", "set", "edition", "pro", "model", "v1", "v2"]);
+const SIM_COLORS = new Set("black white red blue green yellow orange purple pink brown grey gray silver gold natural clear tan navy teal olive cream camo multicolor".split(" "));
+const simWords = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter((w) => w && !SIM_STOP.has(w) && !/^\d+(mm)?$/.test(w));
+async function simLoad(sec) {
+  if (!simRows[sec]) simRows[sec] = allRows(() => sb.from(sec).select("id,name,slug,image_path,brand_id,color").order("id"));
+  return simRows[sec];
+}
+function simFind(x, rows) {
+  const name = rvValue(x, "name"), bn = rvValue(x, "brand"), b = bn ? sameBrand(brands, bn) : null;
+  const w = simWords(name), color = simWords(rvValue(x, "color"));
+  if (!w.length) return [];
+  const ws = new Set(w);
+  return rows.map((r) => {
+    const rw = simWords(r.name); if (!rw.length) return null;
+    const hits = rw.filter((t) => ws.has(t)), hit = hits.length;
+    if (!hits.some((t) => !SIM_COLORS.has(t))) return null;   // a colour word alone isn't a match
+    let score = hit / Math.max(ws.size, new Set(rw).size);
+    const sameB = b && r.brand_id === b.id;
+    if (b && !sameB) return null;   // different brand: not the same board
+    if (!b && score < 0.6) return null;   // no brand typed: only very close names
+    if (color.length && simWords(r.color).some((c) => color.includes(c))) score += 0.2;
+    return { r, score };
+  }).filter((m) => m && m.score >= 0.34).sort((a, c) => c.score - a.score).slice(0, 4);
+}
+async function fillSimilar(only) {
+  const secs = ["decks", "trucks", "wheels", "obstacles", "misc"];
+  for (const el of document.querySelectorAll(".me-rv-sim")) {
+    const i = +el.dataset.sim, x = reviewItems[i];
+    if (!x || !secs.includes(x.r.section) || (only != null && only !== i)) continue;
+    const found = simFind(x, await simLoad(x.r.section));
+    x.sim = found.map((m) => m.r);
+    el.innerHTML = found.length ? `<b>Similar already in the museum:</b><div class="me-sim-list">${found.map((m, k) => `<div class="me-sim">
+      <a href="/board.html?type=${esc(x.r.section)}&slug=${esc(encodeURIComponent(m.r.slug || ""))}" target="_blank" rel="noopener" title="${esc(m.r.name)}">${m.r.image_path ? `<img src="${esc(m.r.image_path)}" alt="" loading="lazy">` : "<span>No photo</span>"}<small>${esc(m.r.name)}${m.r.color ? " · " + esc(m.r.color) : ""}</small></a>
+      ${x.url ? `<button class="ad-btn" data-act="sim-photo" data-k="${k}" title="Put this person's photo on that museum board (its photo now is replaced on the site; nothing is deleted)">Use this photo</button>` : ""}
+    </div>`).join("")}</div>` : "";
+  }
+}
+app.addEventListener("change", (e) => {   // name or brand typed again: look again
+  const input = e.target.closest("[data-rv='name'],[data-rv='brand']"); if (!input) return;
+  setTimeout(() => fillSimilar(+input.closest(".me-rv").dataset.i).catch(() => {}), 50);
+});
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act='sim-photo']"); if (!b) return;
+  const x = reviewItems[+b.closest(".me-rv").dataset.i], m = x?.sim?.[+b.dataset.k];
+  if (!x || !m || !confirm(`Use ${rvWho(x)}'s photo for “${m.name}” in the museum? Its photo now is replaced on the site (nothing is deleted). This card stays here to add or reject.`)) return;
+  b.disabled = true; setStatus("Copying the photo…");
+  try {
+    const url = await reviewPhoto(x);   // the cleaned-up photo when there is one
+    if (!url) throw { message: "no photo" };
+    const { data, error } = await sb.from(x.r.section).update({ image_path: url }).eq("id", m.id).select("id");
+    if (error || !data?.length) throw error || { message: "not allowed" };
+    m.image_path = url;
+    const img = b.closest(".me-sim").querySelector("img"); if (img) img.src = url;
+    setStatus("Photo updated on the museum board ✓");
+    b.textContent = "Used ✓";
+  } catch (err) { b.disabled = false; setStatus("Couldn't use that photo: " + friendly(err), true); }
+});
+
+/* ---------- Add to In Use: pick a board that's already in the museum (search for it) and show this person's item under its "In Use" ---------- */
+const IU_TYPES = { decks: ["decks"], trucks: ["trucks"], wheels: ["wheels"], obstacles: ["obstacles"], misc: ["misc"], setups: ["decks", "trucks", "wheels"] };
+function iuResults(box, x) {
+  const type = box.querySelector(".me-iu-type").value, q = simWords(box.querySelector(".me-iu-q").value);
+  simLoad(type).then((rows) => {
+    let found;
+    if (q.length) {
+      found = rows.map((r) => { const hay = simWords(r.name + " " + brandName(r.brand_id) + " " + (r.color || "")); const n = q.filter((w) => hay.some((h) => h.startsWith(w))).length; return n === q.length ? { r, n: hay.length } : null; })
+        .filter(Boolean).sort((a, c) => a.n - c.n).slice(0, 24).map((m) => m.r);
+    } else found = (x.sim || []).filter(() => type === x.r.section);
+    box.querySelector(".me-iu-list").innerHTML = found.map((r) => `<button type="button" class="me-iu-res" data-type="${esc(type)}" data-id="${r.id}" title="${esc(r.name)}">${r.image_path ? `<img src="${esc(r.image_path)}" alt="" loading="lazy">` : "<span>No photo</span>"}<small>${esc(brandName(r.brand_id))} · ${esc(r.name)}${r.color ? " · " + esc(r.color) : ""}</small></button>`).join("") || `<p class="me-empty">${q.length ? "Nothing found. Try fewer words." : "Type to search the museum."}</p>`;
+  }).catch((err) => setStatus("Couldn't search: " + friendly(err), true));
+}
+const brandName = (id) => brands.find((b) => b.id === id)?.name || "";
+let iuTimer;
+app.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act='iu-pick']"); if (!b) return;
+  const card = b.closest(".me-rv"), x = reviewItems[+card.dataset.i], box = card.querySelector(".me-iu-pick");
+  if (!x) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  const types = IU_TYPES[x.r.section] || ["decks"];
+  box.innerHTML = `<div class="me-iu-bar">${types.length > 1 ? `<select class="me-iu-type">${types.map((t) => `<option value="${t}">${t}</option>`).join("")}</select>` : `<select class="me-iu-type" hidden><option value="${types[0]}">${types[0]}</option></select>`}
+    <input class="me-q-in me-iu-q" placeholder="Search the museum: brand, name, color…" value="${esc([rvValue(x, "brand"), rvValue(x, "name")].filter(Boolean).join(" "))}" autocomplete="off"></div><div class="me-iu-list"></div>`;
+  box.hidden = false;
+  box.querySelector(".me-iu-q").focus();
+  iuResults(box, x);
+});
+app.addEventListener("input", (e) => {
+  if (!e.target.closest(".me-iu-q")) return;
+  const card = e.target.closest(".me-rv"), x = reviewItems[+card.dataset.i];
+  clearTimeout(iuTimer); iuTimer = setTimeout(() => iuResults(card.querySelector(".me-iu-pick"), x), 200);
+});
+app.addEventListener("change", (e) => {
+  if (!e.target.closest(".me-iu-type")) return;
+  const card = e.target.closest(".me-rv"); iuResults(card.querySelector(".me-iu-pick"), reviewItems[+card.dataset.i]);
+});
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest(".me-iu-res"); if (!b) return;
+  const card = b.closest(".me-rv"), x = reviewItems[+card.dataset.i]; if (!x) return;
+  const type = b.dataset.type, museum_id = +b.dataset.id, r = x.r;
+  const row = (await simLoad(type)).find((m) => m.id === museum_id);
+  card.querySelectorAll("button").forEach((t) => (t.disabled = true));
+  try {
+    await rvSaving;
+    let ids = [];
+    if (x.kind === "item") ids = [r.id];
+    else if (r.user_id && r.image_path) {
+      const found = await sb.from("collection_items").select("id").eq("user_id", r.user_id).neq("status", "removed").or(`image_path.eq.${r.image_path},source_path.eq.${r.image_path}`);
+      ids = (found.data || []).map((f) => f.id);
+    }
+    if (!ids.length && x.ciId) ids = [x.ciId];
+    if (!ids.length) {   // not in their collection yet: put it there (approved, with the photo and details from the submission), so it can show under In Use
+      if (!r.user_id) throw { message: "no one to add it for" };
+      const f = r.fields || {}, details = {};
+      const typed = xSplit(f.brand || "");
+      if (typed[0]) details.maker = typed[0];
+      const collab = [...typed.slice(1), ...xSplit(f.collab || "")].join(" x "); if (collab) details.collab = collab;
+      ["color", "size", "mold", "shape", "year", "material", "duro"].forEach((k) => { if (f[k]) details[k] = f[k]; });
+      const image_path = await reviewPhoto(x);
+      const { data: made, error } = await sb.from("collection_items").insert({ user_id: r.user_id, section: r.section, name: f.name || row?.name || "Untitled", details, image_path, status: "approved" }).select("id").single();
+      if (error) throw error;
+      ids = [made.id];
+    }
+    for (const item_id of ids) {
+      const ins = await sb.from("collection_item_links").insert({ item_id, museum_type: type, museum_id });
+      if (ins.error && !/duplicate|unique/i.test(ins.error.message || "")) throw ins.error;
+      const up = await sb.from("collection_item_links").update({ link_status: "approved" }).eq("item_id", item_id).eq("museum_type", type).eq("museum_id", museum_id);
+      if (up.error) throw up.error;
+    }
+    if (x.kind === "sub") {
+      const { error } = await sb.from("submissions").update({ status: "approved", review_note: `Added to In Use on ${type}/${row?.slug || museum_id}` }).eq("id", r.id);
+      if (error) throw error;
+      card.remove(); reviewItems[card.dataset.i] = null;
+      const left = reviewItems.filter(Boolean).length; setReviewBadge(left); $(".me-count").textContent = `${left} waiting for review`;
+    } else {
+      card.querySelectorAll("button").forEach((t) => (t.disabled = false));
+      card.querySelector(".me-iu-pick").hidden = true;
+    }
+    setStatus(`Added to In Use on “${row?.name || "the board"}” ✓`);
+  } catch (err) {
+    card.querySelectorAll("button").forEach((t) => (t.disabled = false));
+    setStatus("Couldn't add to In Use: " + friendly(err), true);
+  }
+});
+
+/* ---------- Details from collections: what people typed on items linked to a museum entry, for details that entry doesn't have yet ---------- */
+// [what they typed, the museum's column]. A setup feeds whichever part (deck, trucks or wheels) it is linked to.
+const DS_MAP = {
+  decks:     { decks: [["color", "color"], ["size", "size"], ["mold", "molds"], ["shape", "shape"], ["graphic", "graphic"], ["made_in", "made_in"], ["year", "release_date"], ["collab", "extra_brand_ids"]],
+               setups: [["deck_size", "size"], ["deck_mold", "molds"], ["deck_shape", "shape"], ["collab", "extra_brand_ids"], ["year", "release_date"]] },
+  trucks:    { trucks: [["color", "color"], ["size", "size"], ["year", "release_date"], ["collab", "extra_brand_ids"]],
+               setups: [["truck_color", "color"], ["truck_size", "size"], ["truck_collab", "extra_brand_ids"]] },
+  wheels:    { wheels: [["color", "color"], ["material", "material"], ["duro", "duro"], ["year", "release_date"], ["collab", "extra_brand_ids"]],
+               setups: [["wheel_color", "color"], ["wheel_material", "material"], ["wheel_duro", "duro"], ["wheel_collab", "extra_brand_ids"]] },
+  obstacles: { obstacles: [["color", "color"], ["material", "material"], ["size", "size"], ["year", "release_date"], ["collab", "extra_brand_ids"]] },
+  misc:      { misc: [["color", "color"], ["material", "material"], ["size", "size"], ["year", "release_date"], ["collab", "extra_brand_ids"]] },
+};
+const DS_LABEL = { color: "Color", size: "Size", molds: "Mold", shape: "Shape", graphic: "Graphic", made_in: "Made in", release_date: "Year", extra_brand_ids: "Collab brand", material: "Material", duro: "Duro" };
+const dsEmpty = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
+let dsRows = [];
+async function renderDetailSuggestions() {
+  const box = document.getElementById("ds-box"); if (!box) return;
+  const [lk, sk] = await Promise.all([
+    sb.from("collection_item_links").select("museum_type,museum_id,item:collection_items!inner(id,section,name,details,status,profiles(username))").eq("link_status", "approved").limit(10000),
+    sb.from("museum_detail_skips").select("museum_type,museum_id,field,value").limit(10000),
+  ]);
+  if (lk.error) throw lk.error;
+  const skip = new Set((sk.data || []).map((x) => [x.museum_type, x.museum_id, x.field, x.value.toLowerCase()].join("|")));
+  const want = {}, cand = [];
+  (lk.data || []).forEach((l) => {
+    const it = l.item, map = DS_MAP[l.museum_type]?.[it?.section];
+    if (!map || it.status !== "approved") return;
+    map.forEach(([k, col]) => {
+      const v = String(it.details?.[k] ?? "").trim();
+      if (!v || v.length > 60 || (col === "release_date" && !/^(19|20)\d\d$/.test(v))) return;
+      if (skip.has([l.museum_type, l.museum_id, col, v.toLowerCase()].join("|"))) return;
+      cand.push({ t: l.museum_type, id: l.museum_id, col, v, who: it.profiles?.username || "someone", item: it.id });
+      (want[l.museum_type] ||= new Set()).add(l.museum_id);
+    });
+  });
+  const rows = {};
+  await Promise.all(Object.entries(want).map(async ([t, ids]) => {
+    const cols = ["id", "name", "slug", "image_path", "brand_id", ...new Set(Object.values(DS_MAP[t]).flat().map((x) => x[1]))].join(",");
+    const list = [...ids];
+    for (let k = 0; k < list.length; k += 200) {
+      const { data } = await sb.from(t).select(cols).in("id", list.slice(k, k + 200));
+      (data || []).forEach((r) => (rows[t + ":" + r.id] = r));
+    }
+  }));
+  const seen = new Set();
+  dsRows = cand.filter((c) => {
+    const r = rows[c.t + ":" + c.id], key = [c.t, c.id, c.col, c.v.toLowerCase()].join("|");
+    if (!r || !dsEmpty(r[c.col]) || seen.has(key)) return false;
+    if (c.col === "extra_brand_ids") { const own = brands.find((b) => b.id === r.brand_id); if (own && brandKey(own.name) === brandKey(c.v)) return false; }   // the entry's own brand isn't a collab
+    seen.add(key); c.r = r; return true;
+  });
+  drawDetailSuggestions();
+}
+function drawDetailSuggestions() {
+  const box = document.getElementById("ds-box"); if (!box) return;
+  box.innerHTML = `<h3>Details from collections</h3>
+    <p class="me-hint">Things people typed on collection items linked to a museum entry, for details that entry doesn't have yet. Add puts it on the museum entry; No hides it for good. Nothing already filled in is ever changed.</p>
+    ${dsRows.length ? dsRows.map((c, i) => `<div class="me-ds" data-i="${i}">
+      <div class="me-lk-img">${c.r.image_path ? `<img src="${esc(c.r.image_path)}" alt="" loading="lazy">` : "<span>No photo</span>"}</div>
+      <span><a href="/board.html?type=${esc(c.t)}&slug=${esc(encodeURIComponent(c.r.slug || ""))}" target="_blank" rel="noopener"><b>${esc(c.r.name)}</b></a> <em>(${esc(TYPES[c.t]?.one || c.t)})</em><br>${esc(DS_LABEL[c.col] || c.col)}: <b>${esc(c.v)}</b> · from <a href="/item.html?id=${esc(c.item)}" target="_blank" rel="noopener">${esc(c.who)}</a></span>
+      <span class="me-ds-act"><button class="ad-btn ad-btn-dark" data-act="ds-ok">Add</button> <button class="ad-btn me-danger" data-act="ds-no">No</button></span>
+    </div>`).join("") : `<p class="me-empty">Nothing new from collections.</p>`}`;
+}
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act='ds-ok'],[data-act='ds-no']"); if (!b) return;
+  const c = dsRows[+b.closest(".me-ds").dataset.i]; if (!c) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.act === "ds-no") {
+      const { error } = await sb.from("museum_detail_skips").upsert({ museum_type: c.t, museum_id: c.id, field: c.col, value: c.v });
+      if (error) throw error;
+      dsRows = dsRows.filter((x) => !(x.t === c.t && x.id === c.id && x.col === c.col && x.v.toLowerCase() === c.v.toLowerCase()));
+      setStatus("Hidden.");
+    } else {
+      const { data: now, error: e1 } = await sb.from(c.t).select(c.col).eq("id", c.id).single();   // only ever fills an empty detail
+      if (e1) throw e1;
+      if (!dsEmpty(now[c.col])) { setStatus("That entry already has this detail, so nothing changed."); }
+      else {
+        let patch;
+        if (c.col === "molds") patch = { molds: [c.v] };
+        else if (c.col === "release_date") patch = { release_date: c.v + "-01-01", release_precision: "year" };
+        else if (c.col === "extra_brand_ids") patch = { extra_brand_ids: [await brandIdFor(c.v)] };
+        else patch = { [c.col]: c.v };
+        const { data, error } = await sb.from(c.t).update(patch).eq("id", c.id).select("id");
+        if (error || !data?.length) throw error || { message: "not allowed" };
+        setStatus("Added to the museum ✓");
+      }
+      dsRows = dsRows.filter((x) => !(x.t === c.t && x.id === c.id && x.col === c.col));
+    }
+    drawDetailSuggestions();
+  } catch (err) { b.disabled = false; setStatus("Couldn't save: " + friendly(err), true); }
+});
 // A museum submission that came from someone's collection should show (and publish) the better re-cut of that photo, not the first quick one.
 async function useRefinedCuts() {
+  // Each card shows the photo the person's collection shows: the refined cut-out when it's used there, otherwise the collection item's own photo
+  // (a hand-made cut-out or a cleaned-up copy). A submission is matched to its collection item by photo, or else by the same name.
   try {
-    const subs = reviewItems.filter((x) => x.kind === "sub" && x.r.image_path && !/^https?:/.test(x.r.image_path));
-    if (!subs.length) return;
-    const [items, index] = await Promise.all([
-      sb.from("collection_items").select("id,image_path,details").in("image_path", subs.map((x) => x.r.image_path)),
-      fetch("/user-cuts/index.json?" + Date.now()).then((r) => (r.ok ? r.json() : {})),
+    const users = [...new Set(reviewItems.filter((x) => x && x.kind === "sub").map((x) => x.r.user_id).filter(Boolean))];
+    const [mine, index] = await Promise.all([
+      users.length ? allRows(() => sb.from("collection_items").select("id,user_id,name,section,image_path,source_path,details").in("user_id", users).neq("status", "removed").order("id")) : [],
+      fetch("/user-cuts/index.json?" + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     ]);
-    const byPath = new Map((items.data || []).map((i) => [i.image_path, i]));
-    subs.forEach((x) => {
-      const it = byPath.get(x.r.image_path), e = it && index[it.id];
-      if (e && e.file && !e.bad && it.details?.cut !== "quick") { x.cutUrl = "/" + e.file; x.url = x.cutUrl; }
+    const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const findItem = (x) => {
+      if (x.kind === "item") return x.r;
+      const r = x.r, own = mine.filter((i) => i.user_id === r.user_id);
+      const byPhoto = r.image_path && own.find((i) => i.image_path === r.image_path || i.source_path === r.image_path);
+      if (byPhoto) return byPhoto;
+      const same = own.filter((i) => norm(i.name) === norm(r.fields?.name) && i.section === r.section);
+      return same.length === 1 ? same[0] : null;   // only when exactly one item has that name (two with the same name could be different things)
+    };
+    const signNeeded = [];
+    reviewItems.forEach((x) => {
+      if (!x) return;
+      const it = findItem(x); if (!it) return;
+      x.ciId = it.id;   // their collection item (used by Add to In Use)
+      const rc = index[it.id], pick = it.details?.cut;
+      if (rc && rc.file && it.source_path && rc.src === it.source_path && pick !== "quick" && (!rc.bad || pick === "refined")) { x.cutUrl = "/" + rc.file; x.url = x.cutUrl; return; }
+      if (x.kind === "sub" && it.image_path && it.image_path !== x.r.image_path) {   // their collection photo has been changed or cleaned up since: use that one
+        x.ciPath = it.image_path;
+        if (/^https?:/.test(it.image_path)) x.url = it.image_path; else signNeeded.push(x);
+      }
     });
-  } catch { /* the first photo is still there */ }
+    if (signNeeded.length) {
+      const { data } = await sb.storage.from("uploads").createSignedUrls(signNeeded.map((x) => x.ciPath), 3600);
+      const urls = {}; (data || []).forEach((u) => (urls[u.path] = u.signedUrl));
+      signNeeded.forEach((x) => { if (urls[x.ciPath]) x.url = urls[x.ciPath]; });
+    }
+  } catch (err) { console.warn("couldn't find the cleaned-up photos", err); /* the first photo is still there */ }
 }
 // What gets saved in the museum: the refined cut copied into our own storage, or the uploaded photo
 async function reviewPhoto(x) {
-  if (!x.cutUrl) return publishPhoto(x.r.image_path);
+  if (!x.cutUrl) return publishPhoto(x.ciPath || x.r.image_path);
   const blob = await (await fetch(x.cutUrl)).blob();
   const path = `refined/${x.r.id}.webp`;
   const up = await sb.storage.from("user-photos").upload(path, blob, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
@@ -1366,6 +1717,8 @@ async function publishPhoto(path) {
 let brandLock = Promise.resolve();
 // One at a time, and always looking at the live list, so clicking quickly can't make the same brand twice.
 // An existing brand is reused; otherwise the brand is made with the name exactly as typed.
+// "A x B" (or "A, B") is a collab: the brands in order. An x always splits.
+const xSplit = (v) => String(v || "").split(/,|\s+x\s+/i).map((t) => t.trim()).filter(Boolean);
 function brandIdFor(name) {
   const run = brandLock.then(async () => {
     name = String(name || "").trim().replace(/\s+/g, " ");
@@ -1383,9 +1736,12 @@ function brandIdFor(name) {
 async function addSubmission(x, setStep = () => {}) {
   const r = x.r, f = r.fields, table = r.section;
   setStep("finding or making the brand");
-  const brand_id = await brandIdFor(f.brand || "Unknown");
+  const typed = xSplit(f.brand || "");   // "A x B" in the Brand box = brand A, second brand B
+  const brand_id = await brandIdFor(typed[0] || "Unknown");
   setStep("copying the photo");
   const row = { brand_id, name: f.name, color: f.color || null, description: f.description || null, image_path: await reviewPhoto(x) };
+  const more = [...typed.slice(1), ...xSplit(f.collab || "")];
+  if (more.length) { setStep("finding or making the second brand"); const ids = []; for (const n of more) { const cid = await brandIdFor(n); if (cid !== brand_id && !ids.includes(cid)) ids.push(cid); } row.extra_brand_ids = ids; }   // collab: “first brand x second brand”
   if (table === "decks") { row.size = f.size || null; row.molds = f.mold ? f.mold.split(",").map((m) => m.trim()).filter(Boolean) : []; row.shape = f.shape || null; row.attributes = { source: "Museum submission", submitted_by: r.profiles?.username || null }; }
   if (table === "trucks" || table === "obstacles" || table === "misc") row.size = f.size || null;
   if (table === "obstacles" || table === "misc") row.material = f.material || null;

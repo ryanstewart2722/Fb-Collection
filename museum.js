@@ -15,19 +15,19 @@ const brandName = (r) => [r.brands?.name, ...(r.extra_brand_ids || []).map((id) 
 // Columns follow the Figma frames.
 const SECTIONS = [
   { type: "decks", title: "Decks", square: false,
-    select: "id,brand_id,name,mold_code,drop_no,drop_title,slug,color,size,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,mold_code,drop_no,drop_title,slug,color,size,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Deck name", (r) => momsDeckName(r)], ["Manufacturer", brandName], ["Year", (r) => momsYear(r.release_date)], ["Color", (r) => r.color]] },
   { type: "trucks", title: "Trucks", square: true,
-    select: "id,brand_id,name,slug,color,size,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,slug,color,size,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Manufacturer", (r) => r.name], ["Color", (r) => r.color], ["Size", (r) => r.size]] },
   { type: "wheels", title: "Wheels", square: true,
-    select: "id,brand_id,name,slug,color,material,duro,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
-    cols: [["Wheel/manufacturer", (r) => r.name], ["Color", (r) => r.color], ["Material", (r) => r.material], ["Duro", (r) => r.duro]] },
+    select: "id,brand_id,name,slug,color,material,duro,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
+    cols: [["Wheel", (r) => r.name], ["Manufacturer", brandName], ["Color", (r) => r.color], ["Material", (r) => r.material]] },
   { type: "obstacles", title: "Obstacles", square: true,
-    select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Obstacle", (r) => r.name], ["Brand", brandName], ["Material", (r) => r.material], ["Year", (r) => momsYear(r.release_date)]] },
   { type: "misc", title: "Misc.", square: true,
-    select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,extra_brand_ids,brands(name,slug)",
+    select: "id,brand_id,name,slug,color,size,material,release_date,release_precision,image_path,image_path_2,extra_brand_ids,brands(name,slug)",
     cols: [["Object name", (r) => r.name], ["Brand", brandName], ["Material", (r) => r.material], ["Year", (r) => momsYear(r.release_date)]] },
 ];
 SECTIONS.forEach((s) => Object.assign(s, { rows: [], total: 0 }));
@@ -84,10 +84,11 @@ function filterParams(s) {
 // An explicit choice in Refine ("New to old" / "Old to new") wins over both.
 const releaseDir = () => (F.order === "old" ? "asc" : F.order === "new" ? "desc" : F.year.length ? "asc" : "desc");
 const chronological = () => releaseDir() === "asc";
-const orderBy = () => {
-  if (F.order === "added") return "created_at.desc,id.desc";   // Refine > "Recently uploaded": newest uploads first, in every section
+const orderBy = (type) => {
+  const rank = (dir) => (type === "decks" ? `sort_rank.${dir}.nullslast,` : "");   // decks that share a day: drop and board number order
+  if (F.order === "added") return `created_at.desc,${rank("desc")}id.desc`;   // Refine > "Recently uploaded": newest uploads first, in every section
   const dir = releaseDir();
-  return (sort === "brand" ? "brands(name).asc," : "") + `release_date.${dir}.nullslast,id.${dir}`;
+  return (sort === "brand" ? "brands(name).asc," : "") + `release_date.${dir}.nullslast,${rank(dir)}id.${dir}`;
 };
 // A line goes between two rows only when the brand changes (in both Newest and Brand order).
 const groupKey = (r) => r.brands?.slug;   // a line goes between boards of different brands, in every order (Newest, Brand, Shuffle, upload order)   // no brand dividers when ordered by upload or shuffled   // no brand dividers when ordered by upload
@@ -108,9 +109,27 @@ function passes(s, r) {
   if (F.size[1] && !(mm <= +F.size[1])) return false;
   return true;
 }
+// Shuffle: a random order that spreads the brands out, so the big brands (Dynamic, Blackriver, Dr. M…) don't sit side by side.
+// Each next board comes from a brand picked at random (weighted by how many it has left), never the same brand twice in a row while another is left.
+function spreadShuffle(list, brandOf) {
+  const groups = new Map();
+  for (const x of list) { const k = brandOf(x) ?? ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+  for (const g of groups.values()) for (let i = g.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [g[i], g[j]] = [g[j], g[i]]; }
+  const out = []; let last = null, left = list.length;
+  while (left) {
+    const keys = [...groups.keys()].filter((k) => groups.get(k).length && (k !== last || groups.size === 1));
+    const pool = keys.length ? keys : [last];
+    let r = Math.random() * pool.reduce((a, k) => a + groups.get(k).length, 0), pick = pool[0];
+    for (const k of pool) { r -= groups.get(k).length; if (r <= 0) { pick = k; break; } }
+    out.push(groups.get(pick).pop()); left--; last = pick;
+    if (!groups.get(pick).length) groups.delete(pick);
+  }
+  return out;
+}
 function poolFor(s) {
   const rows = (MATCH?.[s.type] || []).map((e) => e.r).filter((r) => passes(s, r));
   if (sort === "match") return rows;   // best match first (the order the search gave)
+  if (sort === "shuffle") return spreadShuffle(rows, (r) => r.brand_id);
   const dir = releaseDir() === "asc" ? 1 : -1, date = (r) => r.release_date || "";
   return rows.sort((a, b) => (sort === "brand" ? String(a.brands?.name || "").localeCompare(String(b.brands?.name || "")) : 0) || (date(a) < date(b) ? -dir : date(a) > date(b) ? dir : 0));
 }
@@ -130,13 +149,12 @@ async function loadSection(s, reset) {
     if (reset || !s.shuf) {
       const ids = [];
       for (let off = 0; ; off += 1000) {
-        const { rows } = await momsFetch(`${s.type}?select=id&order=id.asc&limit=1000&offset=${off}${fp ? "&" + fp : ""}`);
-        ids.push(...rows.map((r) => r.id));
+        const { rows } = await momsFetch(`${s.type}?select=id,brand_id&order=id.asc&limit=1000&offset=${off}${fp ? "&" + fp : ""}`);
+        ids.push(...rows);
         if (rows.length < 1000) break;
       }
-      for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
       if (s.tok !== my) return;
-      s.shuf = ids;
+      s.shuf = spreadShuffle(ids, (r) => r.brand_id).map((r) => r.id);
     }
     s.total = s.shuf.length;
     const next = s.shuf.slice(s.rows.length, s.rows.length + take);
@@ -149,7 +167,7 @@ async function loadSection(s, reset) {
     return;
   }
   const { rows, total } = await momsFetch(
-    `${s.type}?select=${s.select}&order=${orderBy()}&limit=${take}&offset=${s.rows.length}${fp ? "&" + fp : ""}`, { count: true });
+    `${s.type}?select=${s.select}&order=${orderBy(s.type)}&limit=${take}&offset=${s.rows.length}${fp ? "&" + fp : ""}`, { count: true });
   if (s.tok !== my) return;
   s.rows.push(...rows);
   s.total = total;
@@ -216,7 +234,7 @@ async function loadAll() {
 function fitItem(item) {
   const img = item.querySelector("img");
   if (!img || !img.naturalHeight) return;
-  if (img.dataset.gifFit) { item.classList.remove("wide"); item.style.gridColumn = ""; return; }   // a GIF keeps one cell like every other deck
+  if (img.dataset.gifFit || item.parentElement.classList.contains("grid-misc")) { item.classList.remove("wide"); item.style.gridColumn = ""; return; }   // a GIF, and every Misc photo, keeps one square cell   // a GIF keeps one cell like every other deck
   const grid = item.parentElement, cs = getComputedStyle(grid);
   const tracks = cs.gridTemplateColumns.split(" ").map(parseFloat);
   const cols = tracks.length, cell = tracks[0];
@@ -240,6 +258,14 @@ function normalizeSquare(img) {
     for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return;
     const bw = (x1 - x0 + 1) / n, bh = (y1 - y0 + 1) / n;
+    if (img.closest(".grid-misc")) {
+      // Misc: every photo sits in the same square cell. Size the object by its height (what's too wide is cropped by the cell).
+      const a = img.naturalWidth / img.naturalHeight, dw = a >= 1 ? 1 : a, dh = a >= 1 ? 1 / a : 1;
+      const sw = bw * dw, sh = bh * dh, k = Math.min(0.8 / sh, 1 / sw);
+      const cx = 0.5 + ((x0 + x1 + 1) / 2 / n - 0.5) * dw, cy = 0.5 + ((y0 + y1 + 1) / 2 / n - 0.5) * dh;
+      img.style.transform = `scale(${k.toFixed(3)}) translate(${((0.5 - cx) * 100).toFixed(2)}%, ${((0.5 - cy) * 100).toFixed(2)}%)`;
+      return;
+    }
     const k = 0.78 / Math.max(bw, bh);
     const tx = (0.5 - (x0 + x1 + 1) / 2 / n) * 100, ty = (0.5 - (y0 + y1 + 1) / 2 / n) * 100;
     img.style.transform = `scale(${k.toFixed(3)}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`;
@@ -310,14 +336,15 @@ const stopWatching = () => { gridWatchers.forEach((w) => w.disconnect()); gridWa
 
 const warmed = new Set();   // photos already requested, so a hover never waits on the network
 const warm = (src) => { if (src && !warmed.has(src)) { warmed.add(src); new Image().src = src; measureGif(src); } };
-function showPreview(src) {
+function showPreview(src, type) {
   if (!src) return hidePreview();
+  preview.classList.toggle("even", type === "misc");   // Misc: every hover preview is the same height, whatever the photo's own size
   preview.src = src;
   measureGif(src);
   applyGifScale(src);   // the big preview gets the same GIF correction as the grid
   preview.classList.add("show");
 }
-function hidePreview() { preview.classList.remove("show"); }
+function hidePreview() { preview.classList.remove("show"); window.momsPreview2?.(""); }
 preview.addEventListener("load", () => applyGifScale(preview.src));   // the preview's own size is only known once the new photo has loaded
 
 let activeUrl = null;   // the board the big preview is showing (mobile image view)
@@ -394,7 +421,7 @@ function renderList() {
       bindItem(row, boardUrl(s, r), () => {
         clearActive();
         row.classList.add("on");
-        showPreview(photoFor(s, r));
+        showPreview(photoFor(s, r), s.type);
         const i = +row.dataset.i;   // fetch the neighbours now so scrolling down or up never waits
         for (let k = -3; k <= 6; k++) if (s.rows[i + k]) warm(photoFor(s, s.rows[i + k]));
       });
@@ -410,8 +437,8 @@ function renderGrid() {
     if (!rows.length) return "";
     return `<section class="grid-section">
       <h2>${esc(s.title)}</h2>
-      <div class="grid${s.square ? " square" : ""}" data-s="${si}">
-        ${rows.map((r) => `<div class="item link" data-i="${s.rows.indexOf(r)}"><img src="${esc(photoFor(s, r))}" alt="${esc(r.name)}" loading="lazy"${s.square ? ' crossorigin="anonymous"' : ""} onload="markWide(this)"></div>`).join("")}
+      <div class="grid${s.square ? " square" : ""}${s.type === "misc" ? " grid-misc" : ""}" data-s="${si}">
+        ${rows.map((r) => `<div class="item link" data-i="${s.rows.indexOf(r)}"><img src="${esc(photoFor(s, r))}"${r.image_path_2 ? ` data-src2="${esc(r.image_path_2)}"` : ""} alt="${esc(r.name)}" loading="lazy"${s.square ? ' crossorigin="anonymous"' : ""} onload="markWide(this)"></div>`).join("")}
         <div class="bar"></div>
       </div>
       ${moreButton(s, si)}
@@ -436,15 +463,12 @@ function renderGrid() {
       const r = s.rows[el.dataset.i];
       el.classList.add("on");
       grid.classList.add("hovering");
-      if (!mobile) {   // desktop: the bar sits in the gap under the hovered row
-        const img = el.querySelector("img");
-        const gap = parseFloat(getComputedStyle(grid).rowGap);
-        bar.style.top = el.offsetTop + img.offsetHeight + gap / 2 - 16 + "px";
-      }
+      if (!mobile) momsPlaceBar(bar, grid, el);   // desktop: the bar sits in the gap under the hovered row, kept on screen
       bar.innerHTML = spans(s.cols.map((c) => c[1](r)));
       bar.classList.add("show");
       activeUrl = boardUrl(s, r);
-      showPreview(photoFor(s, r));
+      showPreview(photoFor(s, r), s.type);
+      window.momsPreview2?.(r.image_path_2, el.querySelector("img"));   // the hovered board in the grid shows its second photo (top ply)
     };
 
     if (mobile) {
@@ -452,8 +476,8 @@ function renderGrid() {
       bar.addEventListener("click", () => activeUrl && (location.href = activeUrl));
       scrubGrids.push({ grid, els, activate });
     } else {
-      els.forEach((el) => bindItem(el, boardUrl(s, s.rows[el.dataset.i]), () => activate(el)));
-      if (canHover) grid.addEventListener("mouseleave", clearActive);
+      if (canHover) momsGridHover(grid, els, activate, clearActive, (el) => (location.href = boardUrl(s, s.rows[el.dataset.i])));   // hover only while on the board itself
+      else els.forEach((el) => bindItem(el, boardUrl(s, s.rows[el.dataset.i]), () => activate(el)));
     }
   });
   scrubUpdate();

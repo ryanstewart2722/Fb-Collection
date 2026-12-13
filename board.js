@@ -216,6 +216,7 @@ async function loadInUse(r) {
   TIGHT = { quick: tight?.quick || {}, sizes: tight?.sizes || {} };
   const items = res.ok ? await res.json() : [];
   const withPhoto = (await Promise.all(items.map(async (i) => { const url = await itemPhoto(i).catch(() => ""); return { ...i, url }; }))).filter((i) => i.url);
+  for (let k = withPhoto.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [withPhoto[k], withPhoto[j]] = [withPhoto[j], withPhoto[k]]; }   // In Use is in a new random order every visit
   withPhoto.forEach((i) => { const p = new Image(); p.src = i.url; });   // photos start downloading now, before the row is drawn
   return withPhoto;
 }
@@ -228,7 +229,7 @@ async function setupInUse(r, inUseP) {
     const who = i.profiles?.display_name || i.profiles?.username || "";
     const sized = i.size && i.size[0] && i.size[1];   // a finished, trimmed picture of known size: its exact space is held from the start
     const style = sized ? ` style="width:${Math.round(i.size[0] * SHOW_H / i.size[1])}px;height:${SHOW_H}px"` : "";
-    return `<a${i.section === "decks" || i.section === "setups" ? "" : ' class="sq"'} href="/u/${encodeURIComponent(i.profiles.username)}" title="${esc(who)}${i.name ? " \u00b7 " + esc(i.name) : ""}"><img${sized ? ' class="cut"' : ""}${style} src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy" decoding="async"></a>`;
+    return `<a${i.section === "decks" || i.section === "setups" ? "" : ' class="sq"'} href="/item.html?id=${encodeURIComponent(i.id)}" title="${esc(who)}${i.name ? " \u00b7 " + esc(i.name) : ""}"><img${sized ? ' class="cut"' : ""}${style} src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy" decoding="async"></a>`;
   }).join("");
   if (!withPhoto.length) list.innerHTML = "";   // nothing yet: no text, and the empty row folds away so In Use sits right above More by
   list.closest(".board-use")?.classList.toggle("use-none", !withPhoto.length);
@@ -237,6 +238,30 @@ async function setupInUse(r, inUseP) {
     const show = () => im.closest("a")?.classList.add("ready");
     trimEmpty(im, show); setTimeout(show, 4000);
   });
+
+  // admin only, very quiet: a tiny "edit" under In Use, then a × on each item unlinks it (the same link the item's own page shows under In Museum)
+  (async () => {
+    const session = await getSession(); if (!session || !withPhoto.length) return;
+    const { data: prof } = await sb.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+    if (prof?.role !== "admin") return;
+    const eb = document.createElement("button"); eb.type = "button"; eb.className = "im-edit"; eb.textContent = "edit";
+    list.after(eb);
+    let on = false;
+    eb.addEventListener("click", () => {
+      on = !on; eb.textContent = on ? "done" : "edit";
+      list.querySelectorAll("a").forEach((a) => { a.querySelector(".im-x")?.remove(); if (on) a.insertAdjacentHTML("afterbegin", `<button type="button" class="im-x" aria-label="Remove from In Use">\u00d7</button>`); });
+    });
+    list.addEventListener("click", async (e) => {
+      const x = e.target.closest(".im-x"); if (!x) return;
+      e.preventDefault(); e.stopPropagation();
+      const a = x.closest("a"), itemId = new URLSearchParams(a.getAttribute("href").split("?")[1] || "").get("id");
+      if (!itemId || !confirm("Remove \u201c" + (a.getAttribute("title") || "this") + "\u201d from In Use? It is also unlinked on that collection item.")) return;
+      const { data: gone, error } = await sb.from("collection_item_links").delete().eq("item_id", itemId).eq("museum_type", type).eq("museum_id", r.id).select("item_id");
+      if (error || !gone?.length) return alert("Couldn't remove it" + (error ? ": " + error.message : "."));
+      a.remove();
+      if (!list.querySelector("a")) { eb.remove(); list.closest(".board-use")?.classList.add("use-none"); }
+    }, true);
+  })();
 
   // Submit yours: pick one of your own items from a dropdown (no new photo)
   box.querySelector(".board-submit").addEventListener("click", async () => {
