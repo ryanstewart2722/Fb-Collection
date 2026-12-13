@@ -357,8 +357,12 @@ window.momsKeepScroll = function (box, fn, anchor) {
       if (cur !== me) return;   // moved on before it loaded
       const box = tile.offsetParent;
       if (!box) return;
+      const cs = getComputedStyle(tile);   // same box, fit and scaling as the board itself, so it shows at exactly the same size
       over.style.left = tile.offsetLeft + "px"; over.style.top = tile.offsetTop + "px";
       over.style.width = tile.offsetWidth + "px"; over.style.height = tile.offsetHeight + "px";
+      over.style.objectFit = cs.objectFit === "fill" ? "contain" : cs.objectFit; over.style.objectPosition = cs.objectPosition;
+      over.style.transform = cs.transform === "none" ? "" : cs.transform; over.style.transformOrigin = cs.transformOrigin;
+      over.style.padding = cs.padding; over.style.boxSizing = cs.boxSizing;
       if (getComputedStyle(box).position === "static") box.style.position = "relative";
       box.appendChild(over);
       tile.style.visibility = "hidden";
