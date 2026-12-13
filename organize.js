@@ -14,13 +14,38 @@ const SECTIONS = {
 };
 // more details, all optional: shown in the side panel under the main boxes (not in the list, so it stays readable)
 const EXTRA = {
-  setups:    [["collab", "Collab brand (deck)"], ["deck_size", "Deck size"], ["deck_mold", "Deck mold"], ["deck_shape", "Deck shape"], ["truck_maker", "Truck maker"], ["truck_size", "Truck size"], ["truck_color", "Truck color"], ["wheel_maker", "Wheel maker"], ["wheel_color", "Wheel color"], ["wheel_material", "Wheel material"], ["wheel_duro", "Wheel duro"], ["year", "Year"], ["notes", "Notes"]],
+  setups:    [["collab", "Collab brand (deck)"], ["deck_size", "Deck size"], ["deck_mold", "Deck mold"], ["deck_shape", "Deck shape"], ["truck_maker", "Truck maker"], ["truck_size", "Truck size"], ["truck_color", "Truck color"], ["truck_collab", "Truck collab brand"], ["wheel_maker", "Wheel maker"], ["wheel_color", "Wheel color"], ["wheel_material", "Wheel material"], ["wheel_duro", "Wheel duro"], ["wheel_collab", "Wheel collab brand"], ["year", "Year"], ["notes", "Notes"]],
   decks:     [["collab", "Collab brand"], ["shape", "Shape"], ["graphic", "Graphic"], ["color", "Color"], ["year", "Year"], ["made_in", "Made in"], ["notes", "Notes"]],
   trucks:    [["maker", "Maker"], ["collab", "Collab brand"], ["year", "Year"], ["notes", "Notes"]],
   wheels:    [["collab", "Collab brand"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
   obstacles: [["collab", "Collab brand"], ["color", "Color"], ["size", "Size"], ["year", "Year"], ["notes", "Notes"]],
   misc:      [["collab", "Collab brand"], ["color", "Color"], ["size", "Size"], ["notes", "Notes"]],
 };
+// Typing suggestions (phone and desktop), like the old editor: the museum's brands, and the shapes, sizes, molds, colors... already in use. Anything else can still be typed.
+const SUGGEST = { maker: "brand", collab: "brand", truck_maker: "brand", wheel_maker: "brand", truck_collab: "brand", wheel_collab: "brand",
+  mold: "mold", deck_mold: "mold", shape: "shape", deck_shape: "shape", size: "size", deck_size: "size", truck_size: "size",
+  color: "color", truck_color: "color", wheel_color: "color", material: "material", wheel_material: "material", duro: "duro", wheel_duro: "duro", made_in: "madein" };
+const listAttr = (k) => (SUGGEST[k] ? ` list="dl-${SUGGEST[k]}"` : "");
+let suggestReady = null;
+function loadSuggestions() {
+  return (suggestReady ||= (async () => {
+    const top = (arr) => { const c = new Map(); arr.forEach((v) => { v = String(v ?? "").trim(); if (v && v.length <= 40 && !/^(unknown|n\/?a|none|-|\?)$/i.test(v)) c.set(v, (c.get(v) || 0) + 1); }); return [...c].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 200); };
+    const get = async (t, cols) => { const { data } = await sb.from(t).select(cols).limit(5000); return data || []; };
+    const [brands, decks, trucks, wheels, obst, misc] = await Promise.all([get("brands", "name,made_in"), get("decks", "molds,size,color,shape,made_in"), get("trucks", "size,color"), get("wheels", "color,material,duro"), get("obstacles", "color,material,size"), get("misc", "color,material,size")]);
+    const lists = {
+      brand: brands.map((b) => b.name).filter(Boolean).sort((a, b) => a.localeCompare(b)),
+      mold: top(decks.flatMap((d) => d.molds || [])), shape: top(decks.map((d) => d.shape)),
+      size: top([...decks, ...trucks, ...obst, ...misc].map((x) => x.size)),
+      color: top([...decks, ...trucks, ...wheels, ...obst, ...misc].map((x) => x.color)),
+      material: top([...wheels, ...obst, ...misc].map((x) => x.material)), duro: top(wheels.map((w) => w.duro)),
+      madein: top([...decks, ...brands].map((x) => x.made_in)),
+    };
+    document.getElementById("dl-box")?.remove();
+    const box = document.createElement("div"); box.id = "dl-box"; box.hidden = true;
+    box.innerHTML = Object.entries(lists).map(([k, vals]) => `<datalist id="dl-${k}">${vals.map((v) => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
+    document.body.appendChild(box);
+  })().catch(() => {}));
+}
 const PARTS = { decks: "Deck", trucks: "Trucks", wheels: "Wheels" };   // what a setup is made of
 const NO_DECK = "No deck";
 const COLS = ["section", "name", "details", "image_path", "source_path", "image_path_2", "source_path_2", "position"];
@@ -195,7 +220,7 @@ function row(i) {   // list view: type in the boxes, drag by the dots or the pic
     <span class="o-grip" aria-hidden="true">⠿</span>
     <div class="o-pic">${photo ? `<img src="${esc(photo)}" alt="" decoding="sync" draggable="false">` : `<span>+</span>`}</div>
     <div class="o-pic">${two ? `<img src="${esc(two)}" alt="" decoding="sync" draggable="false">` : ""}</div>
-    ${SECTIONS[i.section].fields.map(([k, label]) => `<input data-field="${k}" value="${esc(fieldValue(i, k))}" placeholder="${label}" aria-label="${label}" autocomplete="off">`).join("")}
+    ${SECTIONS[i.section].fields.map(([k, label]) => `<input data-field="${k}" value="${esc(fieldValue(i, k))}" placeholder="${label}" aria-label="${label}" autocomplete="off"${listAttr(k)}>`).join("")}
     ${i.section === "setups" ? partRow(i) : ""}
     <button type="button" data-act="more">More</button><button type="button" data-act="hide-one">${isHidden(i) ? "Show" : "Hide"}</button>
   </article>`;
@@ -206,6 +231,7 @@ function group(s) {
   return `<div class="o-listwrap"><div class="o-list ${s}">${all.length ? `<div class="o-listhead"><span></span><span></span><span></span>${SECTIONS[s].fields.map((f) => `<span>${f[1]}</span>`).join("")}${s === "setups" ? "<span>Drag a part</span>" : ""}<span></span><span></span></div>` + all.map(row).join("") : empty}</div></div>`;
 }
 function render() {
+  loadSuggestions();
   const y = scrollY, at = document.activeElement, focus = at?.dataset?.field && at.closest(".o-row") ? [at.closest(".o-row").dataset.id, at.dataset.field] : null;
   app.innerHTML = `${other ? `<p class="o-note">You're editing <a href="/u/${esc(other)}">${esc(other)}</a>'s collection.</p>` : ""}<div class="o-bar">
       <button type="button" class="o-btn" data-act="undo" ${history.length ? "" : "disabled"}>Undo</button>
@@ -235,8 +261,8 @@ function panel(i) {
   return `<aside class="o-panel"><p class="o-panel-head"><b>${SECTIONS[i.section].title.replace(/s$/, "")}</b><button type="button" data-act="close">Close</button></p>
     ${photos(i)}
     ${i.section === "setups" ? partTiles(i) : ""}
-    ${SECTIONS[i.section].fields.map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}"></label>`).join("")}
-    ${(EXTRA[i.section] || []).length ? `<p class="o-more-head">More details</p>` + EXTRA[i.section].map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}" autocomplete="off"></label>`).join("") : ""}
+    ${SECTIONS[i.section].fields.map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}" autocomplete="off"${listAttr(k)}></label>`).join("")}
+    ${(EXTRA[i.section] || []).length ? `<p class="o-more-head">More details</p>` + EXTRA[i.section].map(([k, label]) => `<label>${label}<input data-field="${k}" value="${esc(val(k))}" autocomplete="off"${listAttr(k)}></label>`).join("") : ""}
     ${i.image_path && i.image_path_2 ? `<button type="button" class="o-btn" data-act="swapphoto">Swap the two photos</button>` : ""}
     ${i.image_path ? `<label class="o-btn">Replace main picture<input type="file" accept="image/*" hidden id="o-main"></label>` : ""}
     <label class="o-btn">${i.image_path ? "Add or replace photo 2" : "Add photo"}<input type="file" accept="image/*" hidden id="o-one"></label>
