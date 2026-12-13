@@ -255,7 +255,7 @@ function renderGrid() {
   return sections().filter((s) => FEATURED || s.items.some((i) => i.url)).map((s) => `<section class="grid-section">
     <h2>${esc(s.title)}</h2>
     <div class="grid${TALL.has(s.id) ? "" : " square"}" data-s="${s.id}">
-      ${vis(s.id, s.items.filter((i) => i.url)).map((i) => `<div class="item" data-id="${esc(i.id)}"><img src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy"${FEATURED && (s.id === "setups" || s.id === "decks") ? ' crossorigin="anonymous"' : ""}></div>`).join("")}
+      ${vis(s.id, s.items.filter((i) => i.url)).map((i) => `<div class="item" data-id="${esc(i.id)}"><img src="${esc(i.url)}"${i.url2 ? ` data-src2="${esc(i.url2)}"` : ""} alt="${esc(i.name)}" loading="lazy"${FEATURED && (s.id === "setups" || s.id === "decks") ? ' crossorigin="anonymous"' : ""}></div>`).join("")}
       ${FEATURED && !s.items.some((i) => i.url) ? `<p class="p-empty">Nothing here yet.</p>` : ""}
       <div class="bar" style="--cols:${colsFor(SCHEMA[s.id].fields.length)}"></div>
     </div>${moreRow(s.id, s.items.filter((i) => i.url).length)}</section>`).join("");

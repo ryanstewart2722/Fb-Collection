@@ -438,7 +438,7 @@ function renderGrid() {
     return `<section class="grid-section">
       <h2>${esc(s.title)}</h2>
       <div class="grid${s.square ? " square" : ""}${s.type === "misc" ? " grid-misc" : ""}" data-s="${si}">
-        ${rows.map((r) => `<div class="item link" data-i="${s.rows.indexOf(r)}"><img src="${esc(photoFor(s, r))}" alt="${esc(r.name)}" loading="lazy"${s.square ? ' crossorigin="anonymous"' : ""} onload="markWide(this)"></div>`).join("")}
+        ${rows.map((r) => `<div class="item link" data-i="${s.rows.indexOf(r)}"><img src="${esc(photoFor(s, r))}"${r.image_path_2 ? ` data-src2="${esc(r.image_path_2)}"` : ""} alt="${esc(r.name)}" loading="lazy"${s.square ? ' crossorigin="anonymous"' : ""} onload="markWide(this)"></div>`).join("")}
         <div class="bar"></div>
       </div>
       ${moreButton(s, si)}

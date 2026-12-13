@@ -345,6 +345,17 @@ window.momsKeepScroll = function (box, fn, anchor) {
     cur.tile.style.visibility = "";
     cur = null;
   };
+  // Get each second photo ahead of time: once a board is near the screen and its own photo has loaded, its second photo loads quietly, so hovering never waits.
+  const warmed = new Map();
+  const warm = (src) => { if (src && !warmed.has(src)) { const im = new Image(); im.decoding = "async"; im.src = src; warmed.set(src, im); } };
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((list) => list.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const im = e.target; io.unobserve(im);
+    if (im.complete) warm(im.dataset.src2); else im.addEventListener("load", () => warm(im.dataset.src2), { once: true });
+  }), { rootMargin: "300px 0px" }) : null;
+  const seen = new WeakSet();
+  const scan = () => { if (!io || !matchMedia("(hover: hover)").matches) return; document.querySelectorAll("img[data-src2]").forEach((im) => { if (!seen.has(im)) { seen.add(im); io.observe(im); } }); };
+  new MutationObserver(() => { clearTimeout(scan.t); scan.t = setTimeout(scan, 150); }).observe(document.documentElement, { childList: true, subtree: true });
   window.momsPreview2 = function (src, tile) {
     if (tile && cur && cur.tile === tile && cur.src === src) return;
     restore();
@@ -367,6 +378,8 @@ window.momsKeepScroll = function (box, fn, anchor) {
       box.appendChild(over);
       tile.style.visibility = "hidden";
     };
+    const ready = warmed.get(src);
     over.src = src;
+    if (ready && ready.complete && ready.naturalWidth) over.onload();   // already loaded: show it straight away
   };
 })();
