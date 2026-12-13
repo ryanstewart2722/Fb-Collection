@@ -1,10 +1,11 @@
-# Once a week, look through the brand shops (scripts/brand_shops.json) for items the museum does not have yet
+# Every day, look through the brand shops (scripts/brand_shops.json) for items the museum does not have yet
 # and refresh the list on the staging site (finds.html). It never adds anything to the museum.
-name: Weekly brand scan
+# Closed shops (w0rm, Jazzclub 2001) stay in the list, so they are read again as soon as they reopen.
+name: Daily brand scan
 
 on:
   schedule:
-    - cron: "0 15 * * 1" # Mondays, 15:00 UTC (GitHub may run it a little late)
+    - cron: "0 15 * * *" # every day, 15:00 UTC (GitHub may run it a little late)
   workflow_dispatch: # lets you run it by hand from the Actions tab
 
 permissions:
@@ -43,6 +44,6 @@ jobs:
           git config user.email "moms-brand-scan@users.noreply.github.com"
           git add finds.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          git commit -qm "Weekly brand scan"
+          git commit -qm "Daily brand scan"
           git pull --rebase -q origin staging
           git push -q origin HEAD:staging
