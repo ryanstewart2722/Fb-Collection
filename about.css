@@ -120,3 +120,5 @@ html:has(.site-footer) body.ab-night { background-color: #000; }
   .ab-night .ab-nav { background: #000; border-bottom-color: #222; }
   .ab-about, .ab-tips { margin-bottom: 80px; }
 }
+
+.ab-tools a.ab-btn { text-decoration: none; display: inline-block; }

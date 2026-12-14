@@ -123,17 +123,25 @@
     if (!EDITING_ON || !session) return;
     me = session.user.id;
     const { data: prof } = await sb.from("profiles").select("role").eq("id", me).maybeSingle();
-    if (prof?.role === "admin" || prof?.role === "moderator") editBar.hidden = false;
+    if (prof?.role === "admin" || prof?.role === "moderator") {
+      editBar.hidden = false;
+      // Opened from the museum editor's "About page" tab: start editing straight away
+      if (new URLSearchParams(location.search).get("edit") === "1") { history.replaceState(null, "", location.pathname + location.hash); startEdit(true); }
+    }
   })().catch(() => {});
 
-  function startEdit() {
+  let fromEditor = false;
+  const backBtn = $(".ab-back");
+  function startEdit(fromMuseumEditor) {
     editing = true;
     before = Object.fromEntries(blocks.map((b) => [b.dataset.key, clean(b.innerHTML)]));
     try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* older browsers */ }
     blocks.forEach((b) => { b.contentEditable = "true"; b.spellcheck = true; });
     document.body.classList.add("ab-editing");
     editBar.hidden = true; tools.hidden = false;
-    say("Click any text to change it. To make a link, select words and press Link.");
+    say("Click any text to type. Click an underlined word to change its link, or select words and press Link. Press Save when done.");
+    fromEditor = fromEditor || !!fromMuseumEditor;
+    backBtn.hidden = !fromEditor;
   }
   function stopEdit() {
     editing = false;
