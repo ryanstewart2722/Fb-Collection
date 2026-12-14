@@ -121,4 +121,4 @@ html:has(.site-footer) body.ab-night { background-color: #000; }
   .ab-about, .ab-tips { margin-bottom: 80px; }
 }
 
-.ab-tools a.ab-btn { text-decoration: none; display: inline-block; }
+.ab-tools a.ab-btn { text-decoration: none; display: inline-block; white-space: nowrap; }
