@@ -111,8 +111,8 @@
   markNav();
 
   /* ---------- Editing (admins and moderators) ---------- */
-  // Turned off for now (Ryan, 2026-12-13). Set to true to bring the "Edit page" button back for admins.
-  const EDITING_ON = false;
+  // On (Ryan, 2026-12-13). Set to false to hide to bring the "Edit page" button back for admins.
+  const EDITING_ON = true;
   const editBar = $(".ab-edit"), tools = $(".ab-tools"), msg = $(".ab-msg"), pop = $(".ab-pop"), popUrl = $(".ab-pop-url");
   let editing = false, before = {}, me = null, popLink = null;
   const say = (t, bad) => { msg.textContent = t || ""; msg.classList.toggle("bad", !!bad); };
