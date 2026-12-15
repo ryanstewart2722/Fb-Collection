@@ -1,0 +1,5 @@
+# GitHub Pages: keep the working notes for Claude off the live site.
+# (Folders starting with _ , like _workspace, are already left out.)
+exclude:
+  - AGENTS.md
+  - CLAUDE.md
