@@ -24,6 +24,9 @@
     // /p/<kind>/<name> is a museum product page (its own little page carries the preview picture once one has been made)
     var p = location.pathname.match(/^\/p\/(decks|wheels|trucks|obstacles|misc)\/([^\/]+)\/?$/);
     if (p) location.replace("/board.html?type=" + p[1] + "&slug=" + p[2] + location.hash);
+    // /i/<id> is one item from someone's collection (its own little page carries the preview picture once one has been made)
+    var it = location.pathname.match(/^\/i\/([0-9a-f-]{36})\/?$/);
+    if (it) location.replace("/item.html?id=" + it[1] + location.hash);
   </script>
 </head>
 <body>

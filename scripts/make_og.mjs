@@ -8,7 +8,11 @@
 //   small page at p/<type>/<slug>/ with the preview tags, which then sends the visitor on to board.html. Products are
 //   taken PRODUCT_LIMIT at a time (new and changed ones first), so the first runs fill in the backlog.
 // Pictures are re-taken when someone's number of entries changes, or after a week (products: when they change).
-//   OG_ONLY=products node scripts/make_og.mjs   (just the products)
+// - every collection item that anyone can see (approved, not hidden, in a public collection) gets a screenshot of its own page
+//   (og/i/<id>.jpg) and a small page at i/<id>/ with the preview tags, which then sends the visitor on to item.html?id=<id>.
+//   item.js shows /i/<id>/ in the address bar, so that is the link people copy. Items that are removed, hidden or made private
+//   lose their picture and little page on the next run.
+//   OG_ONLY=products node scripts/make_og.mjs   (just the products)      OG_ONLY=items node scripts/make_og.mjs   (just the collection items)
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";
@@ -24,8 +28,9 @@ const index = fs.existsSync(INDEX) ? JSON.parse(fs.readFileSync(INDEX, "utf8")) 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 fs.mkdirSync(OG, { recursive: true });
 
-const ONLY_PRODUCTS = process.env.OG_ONLY === "products";
-const res = ONLY_PRODUCTS ? { json: async () => [] } : await fetch(`${URL_}/rest/v1/rpc/list_public_profiles`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: "{}" });
+const ONLY = process.env.OG_ONLY || "";
+const ONLY_PRODUCTS = ONLY === "products", ONLY_ITEMS = ONLY === "items";
+const res = ONLY ? { json: async () => [] } : await fetch(`${URL_}/rest/v1/rpc/list_public_profiles`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: "{}" });
 const people = (await res.json()).filter((p) => /^[a-z0-9_]+$/.test(p.username) && Number(p.items) > 0);
 
 const browser = await chromium.launch(process.env.OG_CHROME ? { executablePath: process.env.OG_CHROME } : { channel: "chrome" });
@@ -46,7 +51,7 @@ const stale = (key, sig) => !index[key] || index[key].sig !== sig || Date.now() 
 
 // the pages that are the same for everyone (the home picture is re-taken whenever a product is added)
 let homeSig = "static3";
-if (!ONLY_PRODUCTS) {
+if (!ONLY) {
   try {
     const newest = [];
     for (const t of ["decks", "wheels", "trucks", "obstacles", "misc"]) {
@@ -56,7 +61,7 @@ if (!ONLY_PRODUCTS) {
     homeSig = "home4-" + newest.join("-");
   } catch (e) { /* keep the plain signature */ }
 }
-for (const [key, url, wait, openMenu] of ONLY_PRODUCTS ? [] : [
+for (const [key, url, wait, openMenu] of ONLY ? [] : [
   ["home", `${SITE}/?view=image`, "#app .item img", true],
   ["home-list", `${SITE}/?view=list`, "#app .row.link", true],
   ["featured", `${SITE}/featured.html#image`, "#app .item img", true],
@@ -69,14 +74,14 @@ for (const [key, url, wait, openMenu] of ONLY_PRODUCTS ? [] : [
 }
 
 // the Featured page: its own page carries the image-view picture, and a little page (/featured-list/) carries the list-view one
-if (!ONLY_PRODUCTS && index["featured"] && fs.existsSync(path.join(OG, "featured.jpg"))) {
+if (!ONLY && index["featured"] && fs.existsSync(path.join(OG, "featured.jpg"))) {
   const f = path.join(ROOT, "featured.html");
   if (fs.existsSync(f)) {
     const cur = fs.readFileSync(f, "utf8"), next = cur.replace(/og\/featured\.jpg(\?v=\d+)?/g, `og/featured.jpg?v=${index["featured"].at}`);
     if (next !== cur) fs.writeFileSync(f, next);
   }
 }
-if (!ONLY_PRODUCTS && index["featured-list"] && fs.existsSync(path.join(OG, "featured-list.jpg"))) {
+if (!ONLY && index["featured-list"] && fs.existsSync(path.join(OG, "featured-list.jpg"))) {
   fs.mkdirSync(path.join(ROOT, "featured-list"), { recursive: true });
   fs.writeFileSync(path.join(ROOT, "featured-list", "index.html"), `<!doctype html>
 <html lang="en">
@@ -100,7 +105,7 @@ if (!ONLY_PRODUCTS && index["featured-list"] && fs.existsSync(path.join(OG, "fea
 }
 
 // the list view of the museum has its own little page (/list/) so a shared link to it shows the list picture
-if (!ONLY_PRODUCTS && index["home-list"] && fs.existsSync(path.join(OG, "home-list.jpg"))) {
+if (!ONLY && index["home-list"] && fs.existsSync(path.join(OG, "home-list.jpg"))) {
   fs.mkdirSync(path.join(ROOT, "list"), { recursive: true });
   fs.writeFileSync(path.join(ROOT, "list", "index.html"), `<!doctype html>
 <html lang="en">
@@ -166,7 +171,7 @@ const TYPES = ["decks", "wheels", "trucks", "obstacles", "misc"];
 const LIMIT = Number(process.env.PRODUCT_LIMIT || 3000), CONC = 5;
 const NICE = { decks: "deck", wheels: "wheels", trucks: "trucks", obstacles: "obstacle", misc: "item" };
 const products = [];
-for (const t of TYPES) {
+for (const t of ONLY_ITEMS ? [] : TYPES) {
   for (let from = 0; ; from += 1000) {
     const r = await fetch(`${URL_}/rest/v1/${t}?select=id,slug,name,image_path,image_path_2,release_date,brands(name)&order=id.asc&limit=1000&offset=${from}`, { headers: { apikey: KEY } });
     if (!r.ok) break;
@@ -225,9 +230,9 @@ async function worker() {
 const total = todo.length;
 await Promise.all(Array.from({ length: CONC }, worker));
 console.log(`products: ${total} taken, ${products.filter((x) => !index[pkey(x)]).length} still waiting`);
-// products that are gone
+// products that are gone (not when this run only did the collection items: it didn't load the products)
 const live = new Set(products.map(pkey));
-for (const k of Object.keys(index)) {
+if (!ONLY_ITEMS) for (const k of Object.keys(index)) {
   if (k.startsWith("p:") && !live.has(k)) {
     const [, t, id] = k.split(":");
     fs.rmSync(path.join(OG, "p", `${t}-${id}.jpg`), { force: true });
@@ -235,15 +240,93 @@ for (const k of Object.keys(index)) {
   }
 }
 // sweep: product pictures that nothing points at any more
-for (const f of fs.readdirSync(path.join(OG, "p"))) {
+if (!ONLY_ITEMS) for (const f of fs.readdirSync(path.join(OG, "p"))) {
   const m = f.match(/^(decks|wheels|trucks|obstacles|misc)-(\d+)\.jpg$/);
   if (!m || !live.has(`p:${m[1]}:${m[2]}`)) fs.rmSync(path.join(OG, "p", f), { force: true });
+}
+
+// ---------- collection items ----------
+if (!ONLY_PRODUCTS) {
+  const ITEM_LIMIT = Number(process.env.ITEM_LIMIT || 1500);
+  const items = [];
+  let itemsOk = true;
+  for (let from = 0; ; from += 1000) {   // the site's own visitor key: it only ever sees approved items in public collections
+    const r = await fetch(`${URL_}/rest/v1/collection_items?select=id,name,section,image_path,image_path_2,details,updated_at,profiles(username,display_name)&status=eq.approved&order=created_at.asc&limit=1000&offset=${from}`, { headers: { apikey: KEY } });
+    if (!r.ok) { itemsOk = false; break; }
+    const rows = await r.json();
+    items.push(...rows.filter((x) => /^[0-9a-f-]{36}$/.test(x.id) && !x.details?.hidden && (x.image_path || x.image_path_2)));
+    if (rows.length < 1000) break;
+  }
+  const ikey = (x) => `i:${x.id}`;
+  const ihash = (x) => [...(`${x.name}|${x.image_path}|${x.image_path_2 || ""}|${x.updated_at}|${x.profiles?.username || ""}|${x.profiles?.display_name || ""}|v1`)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+  const itodo = items.filter((x) => !index[ikey(x)] || index[ikey(x)].sig !== ihash(x)).reverse().slice(0, ITEM_LIMIT);   // newest first
+  fs.mkdirSync(path.join(OG, "i"), { recursive: true });
+  const istub = (x, at) => {
+    const who = x.profiles?.display_name || x.profiles?.username || "";
+    const title = [x.name, who].filter(Boolean).join(" · ");
+    const dir = path.join(ROOT, "i", x.id); fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "index.html"), `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(title)} · MoMS</title>
+  <meta name="description" content="${esc(x.name)}${who ? ` from ${esc(who)}'s collection` : ""} in the Museum of Mini Skateboards.">
+  <meta property="og:site_name" content="The Museum of Mini Skateboards">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${esc(title)} · MoMS">
+  <meta property="og:description" content="${who ? `From ${esc(who)}'s collection in the Museum of Mini Skateboards.` : "From a collection in the Museum of Mini Skateboards."}">
+  <meta property="og:url" content="${SITE}/i/${x.id}/">
+  <meta property="og:image" content="${SITE}/og/i/${x.id}.jpg?v=${at}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>location.replace("/item.html?id=${x.id}" + location.hash);</script>
+</head>
+<body></body>
+</html>
+`);
+  };
+  async function iworker() {
+    const pg = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+    while (itodo.length) {
+      const x = itodo.shift();
+      try {
+        await pg.goto(`${SITE}/item.html?id=${x.id}`, { waitUntil: "networkidle", timeout: 45000 });
+        await pg.waitForSelector(".board-img img", { timeout: 20000 });
+        await pg.waitForFunction(() => [...document.querySelectorAll(".board-img img")].every((i) => i.complete), null, { timeout: 20000 }).catch(() => {});
+        await pg.waitForTimeout(1300);   // the page fades in
+        await pg.screenshot({ path: path.join(OG, "i", `${x.id}.jpg`), type: "jpeg", quality: 62 });
+        const at = Date.now();
+        istub(x, at);
+        index[ikey(x)] = { sig: ihash(x), at };
+      } catch (e) { console.log(`skipped item ${x.id}: ${e.message.split("\n")[0]}`); }
+    }
+    await pg.close();
+  }
+  const itotal = itodo.length;
+  await Promise.all(Array.from({ length: CONC }, iworker));
+  console.log(`collection items: ${itotal} taken, ${items.filter((x) => !index[ikey(x)]).length} still waiting`);
+  // items that are gone, hidden or now private: their picture and little page go too (only when the list loaded fully)
+  if (itemsOk) {
+    const ilive = new Set(items.map(ikey));
+    for (const k of Object.keys(index)) {
+      if (k.startsWith("i:") && !ilive.has(k)) {
+        const id = k.slice(2);
+        fs.rmSync(path.join(OG, "i", `${id}.jpg`), { force: true });
+        fs.rmSync(path.join(ROOT, "i", id), { recursive: true, force: true });
+        delete index[k];
+      }
+    }
+    for (const f of fs.readdirSync(path.join(OG, "i"))) { const m = f.match(/^(.+)\.jpg$/); if (!m || !ilive.has(`i:${m[1]}`)) fs.rmSync(path.join(OG, "i", f), { force: true }); }
+    if (fs.existsSync(path.join(ROOT, "i"))) for (const d of fs.readdirSync(path.join(ROOT, "i"))) if (!ilive.has(`i:${d}`)) fs.rmSync(path.join(ROOT, "i", d), { recursive: true, force: true });
+  }
 }
 await browser.close();
 
 // tidy: collections that are gone, private, or empty
 for (const k of Object.keys(index)) {
-  if (k.startsWith("u:") && !now.has(k.slice(2)) && !ONLY_PRODUCTS) {
+  if (k.startsWith("u:") && !now.has(k.slice(2)) && !ONLY) {
     const u = k.slice(2);
     for (const f of [path.join(OG, `${u}.jpg`), path.join(ROOT, "u", u, "index.html")]) fs.rmSync(f, { force: true });
     fs.rmSync(path.join(ROOT, "u", u), { recursive: true, force: true });
