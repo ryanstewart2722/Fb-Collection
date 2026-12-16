@@ -6,3 +6,6 @@ Images/*.png
 Images/museum/knife/
 staging/test-accounts.txt
 staging/dist/
+
+# Duplicates set aside (never deleted); see _workspace/CONTEXT.md
+_archive/

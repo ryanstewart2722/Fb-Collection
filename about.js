@@ -60,6 +60,7 @@
     const byKey = Object.fromEntries((data || []).map((r) => [r.key, r.html]));
     blocks.forEach((b) => { if (byKey[b.dataset.key] != null) b.innerHTML = clean(byKey[b.dataset.key]); });
     blocks.forEach(dressLinks);
+    if (typeof measureNight === "function") { measureNight(); markNight(); }
   }
   blocks.forEach(dressLinks);
   load().catch((e) => console.warn(e));
@@ -79,12 +80,39 @@
     sections.forEach((s) => { if (s.getBoundingClientRect().top <= line) cur = s; });
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = sections[sections.length - 1];
     navLinks.forEach((a) => a.classList.toggle("on", a.dataset.to === cur.id));
+    markNight();
   }
+
+  // The page fades to black for Tips and back to white for Contact. Both switches happen at the exact
+  // middle of the empty space between two sections (measured at the middle of the window), so the fade
+  // in and the fade out feel the same.
+  const contentEdge = (sec, end) => {
+    const r = [...sec.querySelectorAll("img, p, .ab-h, .ab-caps")]
+      .map((e) => e.getBoundingClientRect()).filter((b) => b.height > 0)
+      .map((b) => (end ? b.bottom : b.top) + window.scrollY);
+    return r.length ? (end ? Math.max(...r) : Math.min(...r)) : 0;
+  };
+  let darkFrom = 0, darkTo = 0;
+  function measureNight() {
+    const [a, t, c] = ["about", "tips", "contact"].map((id) => document.getElementById(id));
+    if (!a || !t || !c) return;
+    darkFrom = (contentEdge(a, true) + contentEdge(t, false)) / 2;
+    darkTo = (contentEdge(t, true) + contentEdge(c, false)) / 2;
+  }
+  function markNight() {
+    const mid = window.scrollY + window.innerHeight / 2;
+    document.body.classList.toggle("ab-night", darkTo > darkFrom && mid >= darkFrom && mid < darkTo);
+  }
+  measureNight();
+  window.addEventListener("load", () => { measureNight(); markNight(); });
+  window.addEventListener("resize", measureNight);
   window.addEventListener("scroll", markNav, { passive: true });
   window.addEventListener("resize", markNav);
   markNav();
 
   /* ---------- Editing (admins and moderators) ---------- */
+  // On (Ryan, 2026-12-13). Set to false to hide to bring the "Edit page" button back for admins.
+  const EDITING_ON = true;
   const editBar = $(".ab-edit"), tools = $(".ab-tools"), msg = $(".ab-msg"), pop = $(".ab-pop"), popUrl = $(".ab-pop-url");
   let editing = false, before = {}, me = null, popLink = null;
   const say = (t, bad) => { msg.textContent = t || ""; msg.classList.toggle("bad", !!bad); };
@@ -92,20 +120,28 @@
 
   (async () => {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) return;
+    if (!EDITING_ON || !session) return;
     me = session.user.id;
     const { data: prof } = await sb.from("profiles").select("role").eq("id", me).maybeSingle();
-    if (prof?.role === "admin" || prof?.role === "moderator") editBar.hidden = false;
+    if (prof?.role === "admin" || prof?.role === "moderator") {
+      editBar.hidden = false;
+      // Opened from the museum editor's "About page" tab: start editing straight away
+      if (new URLSearchParams(location.search).get("edit") === "1") { history.replaceState(null, "", location.pathname + location.hash); startEdit(true); }
+    }
   })().catch(() => {});
 
-  function startEdit() {
+  let fromEditor = false;
+  const backBtn = $(".ab-back");
+  function startEdit(fromMuseumEditor) {
     editing = true;
     before = Object.fromEntries(blocks.map((b) => [b.dataset.key, clean(b.innerHTML)]));
     try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* older browsers */ }
     blocks.forEach((b) => { b.contentEditable = "true"; b.spellcheck = true; });
     document.body.classList.add("ab-editing");
     editBar.hidden = true; tools.hidden = false;
-    say("Click any text to change it. To make a link, select words and press Link.");
+    say("Click any text to type. Click an underlined word to change its link, or select words and press Link. Press Save when done.");
+    fromEditor = fromEditor || !!fromMuseumEditor;
+    backBtn.hidden = !fromEditor;
   }
   function stopEdit() {
     editing = false;

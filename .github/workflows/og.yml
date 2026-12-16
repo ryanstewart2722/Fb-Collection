@@ -1,6 +1,7 @@
 # Link-preview pictures (what shows when someone shares a link): a screenshot of each page and of every public
 # collection, plus a small page at u/<username>/ that carries the preview tags. Every museum product gets one too
-# (p/<kind>/<name>/), the rest within about 20 minutes. See scripts/make_og.mjs.
+# (p/<kind>/<name>/), every public collection item (i/<id>/) and every brand (b/<brand>/). The database starts it a few
+# minutes after something changes (see the og_kick job in Supabase); the schedule below is the backup. See scripts/make_og.mjs.
 name: Link preview pictures
 
 on:
@@ -39,7 +40,7 @@ jobs:
         run: |
           git config user.name "moms-og"
           git config user.email "moms-og@users.noreply.github.com"
-          git add og u p list featured-list featured.html
+          git add og u p i b list featured-list *.html decks misc obstacles trucks wheels
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -qm "Link preview pictures"
           for i in 1 2 3; do git pull --rebase -q -X theirs origin main && git push -q origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done

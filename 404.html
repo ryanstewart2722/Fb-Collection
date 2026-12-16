@@ -15,7 +15,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="/favicon.png?v=8635a7">
-  <link rel="stylesheet" href="/style.css?v=92a0d194">
+  <link rel="stylesheet" href="/style.css?v=7f0820af">
   <link rel="stylesheet" href="/profile.css?v=89394ef8">
   <script>
     // GitHub Pages serves this file for any address it doesn't have. /u/<name> is a collection page.
@@ -24,6 +24,12 @@
     // /p/<kind>/<name> is a museum product page (its own little page carries the preview picture once one has been made)
     var p = location.pathname.match(/^\/p\/(decks|wheels|trucks|obstacles|misc)\/([^\/]+)\/?$/);
     if (p) location.replace("/board.html?type=" + p[1] + "&slug=" + p[2] + location.hash);
+    // /i/<id> is one item from someone's collection (its own little page carries the preview picture once one has been made)
+    var it = location.pathname.match(/^\/i\/([0-9a-f-]{36})\/?$/);
+    if (it) location.replace("/item.html?id=" + it[1] + location.hash);
+    // /b/<brand> is the museum showing one brand (its own little page carries the preview picture once one has been made)
+    var b = location.pathname.match(/^\/b\/([A-Za-z0-9-]+)\/?$/);
+    if (b) location.replace("/?b=" + b[1] + (location.search ? "&" + location.search.slice(1) : "") + location.hash);
   </script>
 </head>
 <body>

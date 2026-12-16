@@ -13,7 +13,8 @@ const LINKABLE = { setups: ["decks", "trucks", "wheels"], decks: ["decks"], truc
 const museumLink = (t, r) => `board.html?type=${t}&slug=${encodeURIComponent(r.slug)}`;
 
 const topBack = document.getElementById("top-back");
-let backHref = document.referrer.startsWith(location.origin) && !document.referrer.includes("item.html") ? document.referrer : "./";
+const fromItem = (u) => u.includes("item.html") || /\/i\/[0-9a-f-]{36}\/?/.test(u);   // an item page, by either of its addresses
+let backHref = document.referrer.startsWith(location.origin) && !fromItem(document.referrer) ? document.referrer : "./";
 if (topBack) topBack.href = backHref;
 
 // ---------- photos: the same pick the collection page uses (the second cut when it is ready and chosen, otherwise the first) ----------
@@ -100,9 +101,12 @@ async function load() {
   let isStaff = false, isAdmin = false;
   if (me) { const { data: prof } = await sb.from("profiles").select("role").eq("id", me).maybeSingle(); isStaff = prof?.role === "admin" || prof?.role === "moderator"; isAdmin = prof?.role === "admin"; }
   const canLink = isOwner || isStaff;
-  if (!document.referrer.startsWith(location.origin) || document.referrer.includes("item.html")) backHref = owner ? `/u/${encodeURIComponent(owner.username)}` : "./";
+  if (!document.referrer.startsWith(location.origin) || fromItem(document.referrer)) backHref = owner ? `/u/${encodeURIComponent(owner.username)}` : "./";
   if (topBack) topBack.href = backHref;
 
+  // the address people copy and share: /i/<id>/ has this item's own link-preview picture (made by scripts/make_og.mjs);
+  // until it has been made, the not-found page sends that address straight back here, so it always works
+  if (i.status === "approved" && !(i.details && i.details.hidden)) { try { history.replaceState(null, "", "/i/" + i.id + "/" + location.hash); } catch (e) {} }
   const title = i.name;
   document.title = `${title}${owner ? ` - ${owner.display_name || owner.username}` : ""} · The Museum of Mini Skateboards`;
 

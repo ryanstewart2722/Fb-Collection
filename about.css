@@ -32,7 +32,7 @@ main.ab { padding: 0; margin: 0; max-width: none; }   /* the site gives <main> s
 .ab-p1 { width: calc(225 * var(--u)); }
 .ab-p2, .ab-p3 { width: calc(139 * var(--u)); }
 .ab-p4 { width: calc(161 * var(--u)); }
-.ab-caps { display: flex; margin-top: 13px; }
+.ab-caps { display: flex; margin-top: 13px; font-size: 12px; }
 .ab-cap1 { width: calc(225 * var(--u)); margin-right: calc(12 * var(--u)); }
 .ab-cap2 { width: min(340px, calc(340 * var(--u) + 60px)); }
 .ab-more { width: min(342px, calc(41.667% - 20px)); margin-top: 51px; }
@@ -95,9 +95,30 @@ main.ab { padding: 0; margin: 0; max-width: none; }   /* the site gives <main> s
   .ab-photos { gap: 4px; margin-top: 24px; }
   .ab-photos img { width: 0 !important; min-width: 0; height: auto; aspect-ratio: auto; }
   .ab-p1 { flex: 225; } .ab-p2, .ab-p3 { flex: 139; } .ab-p4 { flex: 161; }
-  .ab-caps { gap: 8px; font-size: 14px; }
+  .ab-caps { gap: 8px; font-size: 12px; }
   .ab-cap1 { flex: 225; width: auto; margin: 0; } .ab-cap2 { flex: 447; width: auto; }
   .ab-more { margin-top: 30px; }
   .ab-contact { padding-bottom: 50px; }
   .ab-pop { width: min(300px, calc(100vw - 32px)); }
 }
+
+/* ---------- Black background while Tips is in view (fades in and out, like studioloutsis.com) ---------- */
+html:has(.site-footer) body:has(main.ab) { transition: padding-right 0.42s var(--rf-ease), background-color 1s cubic-bezier(0.45, 0, 0.55, 1); }
+.ab, .ab-nav, .ab-nav a { transition: color 1s cubic-bezier(0.45, 0, 0.55, 1), background-color 1s cubic-bezier(0.45, 0, 0.55, 1), border-color 1s cubic-bezier(0.45, 0, 0.55, 1); }
+.ab-art img { transition: filter 1s cubic-bezier(0.45, 0, 0.55, 1); }
+html:has(.site-footer) body.ab-night { background-color: #000; }
+/* while it is black, everything on the page turns white, so the edges of About and Contact never go black-on-black */
+.ab-night .ab { color: #fff; }
+.ab-night .ab-art img { filter: invert(1); }          /* black line drawings turn white */
+.ab-night .ab-nav a { color: rgba(255, 255, 255, 0.4); }
+.ab-night .ab-nav a:hover { color: rgba(255, 255, 255, 0.7); }
+.ab-night .ab-nav a.on { color: #fff; }
+/* extra room before and after Tips, so the switch happens in empty space */
+.ab-about { margin-bottom: calc(245 * var(--u)); }   /* 85 more than Tips, because Tips already ends with 85 of empty room: the two gaps match */
+.ab-tips { margin-bottom: calc(160 * var(--u)); }
+@media (max-width: 760px) {
+  .ab-night .ab-nav { background: #000; border-bottom-color: #222; }
+  .ab-about, .ab-tips { margin-bottom: 80px; }
+}
+
+.ab-tools a.ab-btn { text-decoration: none; display: inline-block; white-space: nowrap; }

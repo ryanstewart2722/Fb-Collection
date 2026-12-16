@@ -10,6 +10,7 @@ const FIRST = 25, PAGE = 50; // the first batch per section is short so the page
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const spans = (list) => list.map((c) => `<span>${esc(c)}</span>`).join("");
 const BRANDS = new Map();   // id -> name, so a board with several brands can list them all
+const BRAND_SLUG = new Map();   // id -> slug: the museum showing one brand lives at /b/<slug>/ (that address has the brand's own link preview)
 const brandName = (r) => [r.brands?.name, ...(r.extra_brand_ids || []).map((id) => BRANDS.get(id))].filter(Boolean).join(" x ");
 
 // Columns follow the Figma frames.
@@ -48,10 +49,13 @@ const WANT = params.get("type") || window.MOMS_ONLY || "";   // the type pages (
 const ONLY = SECTIONS.some((s) => s.type === WANT) ? WANT : "";
 if (ONLY) SECTIONS.splice(0, SECTIONS.length, ...SECTIONS.filter((s) => s.type === ONLY));
 
+let PENDING_BRAND = "";
 // Refine filters live in the address too, e.g. ?brand=11&mold=Freshwater&size=30-33&color=Black&from=2025-01
 const F = { brand: [], mold: [], shape: [], color: [], year: [], size: ["", ""], order: "" };
 (function readFilters() {
   F.brand = params.getAll("brand").filter((x) => /^\d+$/.test(x));
+  const b = (params.get("b") || "").toLowerCase();   // /b/<slug>/ before its little page exists: the not-found page sends ?b=<slug>
+  if (/^[a-z0-9-]+$/.test(b) && !F.brand.length) PENDING_BRAND = b;
   F.mold = params.getAll("mold"); F.shape = params.getAll("shape"); F.color = params.getAll("color");
   const sz = (params.get("size") || "").split("-");
   F.size = [/^\d+(\.\d+)?$/.test(sz[0] || "") ? sz[0] : "", /^\d+(\.\d+)?$/.test(sz[1] || "") ? sz[1] : ""];
@@ -197,7 +201,13 @@ document.addEventListener("click", (e) => {
 async function loadAll() {
   const mine = ++loadSeq;                 // ignore a slow older request if filters changed again
   app.classList.add("loading");
-  if (!BRANDS.size) { try { (await momsFetch("brands?select=id,name&limit=2000")).rows.forEach((b) => BRANDS.set(b.id, b.name)); } catch (e) { /* names of extra brands just won't show */ } }
+  if (!BRANDS.size) { try { (await momsFetch("brands?select=id,name,slug&limit=2000")).rows.forEach((b) => { BRANDS.set(b.id, b.name); if (b.slug) BRAND_SLUG.set(String(b.id), b.slug); }); } catch (e) { /* names of extra brands just won't show */ } }
+  if (PENDING_BRAND) {
+    const id = [...BRAND_SLUG].find(([, s]) => s.toLowerCase() === PENDING_BRAND)?.[0];
+    PENDING_BRAND = "";
+    if (id) F.brand = [id];
+  }
+  if (F.brand.length === 1) saveState();   // show the brand's own address
   if (searching() && MATCH?.q !== Q) {
     const found = { q: Q };
     await Promise.all(SECTIONS.map(async (s) => { found[s.type] = (await searchMuseum(s.type, Q)).filter((e) => !e.close); }));
@@ -543,18 +553,23 @@ function render() {
 
 function saveState() {
   const p = new URLSearchParams();
+  // one brand and nothing else narrowing it: the address is /b/<brand>/, which has that brand's own link preview
+  const slug = !ONLY && !window.MOMS_ONLY && F.brand.length === 1 && !searching() ? BRAND_SLUG.get(String(F.brand[0])) : null;
+  const base = slug ? `/b/${slug}/` : location.pathname.startsWith("/b/") ? "/" : location.pathname;
   if (ONLY && !window.MOMS_ONLY) p.set("type", ONLY);
   if (searching()) p.set("q", Q);
   if (searching() && sort === "newest") p.set("sort", "newest");
   if (sort === "shuffle") p.set("sort", "shuffle");
   if (view === "image") p.set("view", "image");
   if (sort === "brand") p.set("sort", "brand");
-  F.brand.forEach((v) => p.append("brand", v)); F.mold.forEach((v) => p.append("mold", v));
+  if (!slug) F.brand.forEach((v) => p.append("brand", v));
+  F.mold.forEach((v) => p.append("mold", v));
   F.shape.forEach((v) => p.append("shape", v)); F.color.forEach((v) => p.append("color", v));
   if (F.size[0] || F.size[1]) p.set("size", F.size.join("-"));
   F.year.forEach((v) => p.append("year", v));
   if (F.order) p.set("order", F.order);
-  history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
+  // the page's own path goes in front: the type pages (/trucks/ etc.) set <base href="/">, so a bare "?..." would turn into the main page's address
+  history.replaceState(null, "", p.toString() ? `${base}?${p}` : base);
 }
 
 document.querySelectorAll("[data-view]").forEach((a) => a.addEventListener("click", (e) => {
