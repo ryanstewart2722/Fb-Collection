@@ -255,7 +255,7 @@ function editCorner(me, admin, myId, heads) {
     var a = document.createElement("a"); a.className = "edit-corner"; a.href = h; a.textContent = label || "Edit";
     document.body.appendChild(a);
   };
-  var m = path.match(/^\/u\/([^\/?#]+)/), who = m ? decodeURIComponent(m[1]) : path === "/collection.html" ? "r" : "";
+  var m = path.match(/^\/u\/([^\/?#]+)/), who = m ? decodeURIComponent(m[1]) : path === "/collection.html" ? "r" : path === "/profile.html" ? (q.get("u") || "") : "";   // /u/<name> opens profile.html?u=<name>
   var short = path.match(/^\/(i|p)\/([^\/]+)(?:\/([^\/]+))?/);   // the short addresses item and board pages switch to: /i/<id>/, /p/<type>/<slug>/
   if (short && short[1] === "i") { path = "/item.html"; q.set("id", decodeURIComponent(short[2])); }
   if (short && short[1] === "p" && short[3]) { path = "/board.html"; q.set("type", short[2]); q.set("slug", decodeURIComponent(short[3])); }
@@ -269,13 +269,12 @@ function editCorner(me, admin, myId, heads) {
   if (path === "/board.html") {
     if (!q.get("type") || !q.get("slug")) return;
     if (admin) put("/edit.html?mode=museum&type=" + encodeURIComponent(q.get("type")) + "&slug=" + encodeURIComponent(q.get("slug")));
-    else put("/edit.html?suggest=" + encodeURIComponent(q.get("type")) + "&slug=" + encodeURIComponent(q.get("slug")), "Suggest an edit");   // everyone else: a suggestion for the admins to approve
-    return;
+    return;   // everyone else: no button on museum pages (Ryan, 2026-12-16)
   }
   if (who) { if (who === me) put("/edit.html"); else if (admin) put("/edit.html?u=" + encodeURIComponent(who)); return; }
   var t = path.match(/^\/(decks|trucks|wheels|obstacles|misc)\//);
   if (admin && (t || path === "/" || path === "/index.html")) { put("/edit.html?mode=museum" + (t ? "&type=" + t[1] : "")); return; }
-  put("/edit.html");
+  if (admin) put("/edit.html");   // everyone else only gets the button on their own collection and their own items
 }
 
 // Refresh (or Back) keeps you exactly where you were. The browser's own version restores the position before the page has
