@@ -872,8 +872,9 @@ function setMuseumField(key, k, raw, kind) {
   const r = mcache.get(key);
   let v = String(raw ?? "").trim();
   const before = v;
-  if (kind && LISTS[kind] && k !== "molds") v = standard(kind, v);
-  if (k === "molds") v = v.split(",").map((s) => standard("mold", s)).filter(Boolean).join(", ");
+  if (kind && LISTS[kind] && k !== "molds" && k !== "size") v = standard(kind, v);
+  if (k === "molds") v = multiStd("mold", v);
+  if (k === "size") v = multiStd("size", v);
   if (kind === "color") v = titleColour(v);
   if (k === "name" && !v) return draw();
   if (String(mval(r, k)) === v) return v;
@@ -1198,6 +1199,20 @@ function optHtml(kind, typed) {
     + (t && !exact ? (std !== t ? `<div class="ed-opt" data-opt="${esc(std)}">${esc(std)}<small>same as what you typed</small></div>` : `<div class="ed-opt new" data-opt="${esc(t)}">Add new: <b>${esc(t)}</b></div>`) : "")
     + (!opts.length && !t ? `<div class="ed-opt new">Start typing</div>` : "");
 }
+// Museum Mold and Size hold several, as a comma list: picking from the list adds one, typing filters on the part after the last comma
+const isMulti = (el) => (mode === "museum" || mode === "suggest") && (el.dataset.f === "molds" || el.dataset.f === "size");
+const lastPart = (v) => String(v || "").split(",").pop().trim();
+function addPick(el, opt) {   // what the box holds after choosing opt from the list
+  if (!isMulti(el)) return opt;
+  const parts = String(el.value || "").split(",").map((x) => x.trim());
+  if (parts.length && !(el._was || "").split(",").map((x) => x.trim()).includes(parts[parts.length - 1])) parts.pop();   // drop the half-typed bit being searched for
+  return [...new Set([...parts.filter(Boolean), opt])].join(", ");
+}
+function multiStd(kind, v) {
+  const a = String(v || "").split(",").map((x) => standard(kind, x)).filter(Boolean).filter((x, n, l) => l.indexOf(x) === n);
+  if (kind === "size" && a.every((x) => /^\d+(\.\d+)?\s*mm$/i.test(x))) a.sort((p, q) => parseFloat(p) - parseFloat(q));   // sizes smallest first
+  return a.join(", ");
+}
 function withCurrent(kind, now, typed) {   // nothing typed yet: the whole list, with what's chosen now on top
   now = String(now || "").trim();
   if (String(typed || "").trim() || !now) return optHtml(kind, typed);
@@ -1206,12 +1221,12 @@ function withCurrent(kind, now, typed) {   // nothing typed yet: the whole list,
 function openDrop(el) {
   closeDrop();
   pickEl = el; pickAct = -1; el._was = el.value;
-  const d = document.createElement("div"); d.className = "ed-drop"; d.innerHTML = withCurrent(el.dataset.pick, el.value, "");
+  const d = document.createElement("div"); d.className = "ed-drop"; d.innerHTML = isMulti(el) ? optHtml(el.dataset.pick, "") : withCurrent(el.dataset.pick, el.value, "");
   el.parentElement.append(d);
 }
 function closeDrop() { root.querySelectorAll(".ed-drop").forEach((d) => d.remove()); pickEl = null; }
 function commitField(el, v) {
-  if (mode === "suggest") { const kind = el.dataset.pick; let x = String(v ?? "").trim(); if (kind && LISTS[kind] && el.dataset.f !== "molds") x = standard(kind, x); if (kind === "color") x = titleColour(x); sug.vals[el.dataset.f] = x; if (el.isConnected) el.value = x; return; }
+  if (mode === "suggest") { const kind = el.dataset.pick; let x = String(v ?? "").trim(); if (kind && LISTS[kind] && el.dataset.f !== "molds" && el.dataset.f !== "size") x = standard(kind, x); if (el.dataset.f === "molds") x = multiStd("mold", x); if (el.dataset.f === "size") x = multiStd("size", x); if (kind === "color") x = titleColour(x); sug.vals[el.dataset.f] = x; if (el.isConnected) el.value = x; return; }
   const k = el.dataset.f, kind = el.dataset.pick || (k === "year" ? "year" : null);
   const m = el._mode || mode, key = el._for || el.closest("tr[data-key]")?.dataset.key || (m === "museum" ? mopen : openId);
   if (m === "museum" ? !mcache.has(key) : !items.has(key)) return;   // that entry isn't loaded any more: nothing to save to
@@ -1226,11 +1241,13 @@ function openSheet(el) {   // phones: a full-screen list with its own search box
   s.innerHTML = `<div class="ed-sheet-top"><input class="ed-in" type="search" value="" placeholder="Search or type ${esc(label.toLowerCase())}" autocomplete="off" autocapitalize="words"><button type="button" class="ed-pill" data-sheet="clear" style="background:#f2f2f2">Clear</button><button type="button" class="ed-pill dark" data-sheet="close">Done</button></div><div class="ed-sheet-list"></div>`;
   document.body.append(s);
   const inp = s.querySelector("input"), box = s.querySelector(".ed-sheet-list");
-  const paint = () => (box.innerHTML = withCurrent(kind, el.value, inp.value));
+  const multi = isMulti(el); el._was = el.value;
+  if (multi && el.value) s.querySelector(".ed-sheet-top").insertAdjacentHTML("afterend", `<p class="ed-hint" style="margin:8px 14px 0">Now: ${esc(el.value)}. Pick one to add it; Clear empties the box.</p>`);
+  const paint = () => (box.innerHTML = multi ? optHtml(kind, inp.value) : withCurrent(kind, el.value, inp.value));
   paint(); inp.addEventListener("input", paint);
   const done = (v) => { s.remove(); if (v != null) commitField(el, v); };
   s.addEventListener("click", (e) => {
-    const o = e.target.closest("[data-opt]"); if (o) return done(o.dataset.opt);
+    const o = e.target.closest("[data-opt]"); if (o) return done(multi ? [...new Set([...String(el.value || "").split(",").map((x) => x.trim()).filter(Boolean), o.dataset.opt])].join(", ") : o.dataset.opt);
     const b = e.target.closest("[data-sheet]")?.dataset.sheet;
     if (b === "clear") return done("");
     if (b === "close") return done(inp.value.trim() ? inp.value : null);
@@ -1343,7 +1360,7 @@ root.addEventListener("input", (e) => {
   if (el.dataset.addq != null && adding) { adding.q = el.value; adding.res = null; clearTimeout(addTimer); addTimer = setTimeout(runAddFind, 200); return; }
   if (el.dataset.findq != null && finding) { finding.q = el.value; clearTimeout(findTimer); findTimer = setTimeout(runFind, 200); return; }
   if (el.dataset.msearch != null) { mquery = el.value; clearTimeout(el._t); const at = el.selectionStart; el._t = setTimeout(async () => { await loadMuseum(true); draw(); const n = root.querySelector("[data-msearch]"); n.focus(); n.setSelectionRange(at, at); }, 300); return; }
-  if (el.dataset.pick && pickEl === el) { pickAct = -1; const d = el.parentElement.querySelector(".ed-drop"); if (d) d.innerHTML = withCurrent(el.dataset.pick, el._was, el.value === el._was ? "" : el.value); }
+  if (el.dataset.pick && pickEl === el) { pickAct = -1; const d = el.parentElement.querySelector(".ed-drop"); if (d) d.innerHTML = isMulti(el) ? optHtml(el.dataset.pick, el.value === el._was ? "" : lastPart(el.value)) : withCurrent(el.dataset.pick, el._was, el.value === el._was ? "" : el.value); }
   if (el.dataset.f && !el.dataset.pick && el.dataset.f !== "year") {   // plain boxes save while typing (as one Undo step)
     clearTimeout(el._t); el._t = setTimeout(() => commitField(el, el.value), 700);
   }
@@ -1368,7 +1385,7 @@ root.addEventListener("mousedown", (e) => {   // choosing from the drop-down (be
   if (!o) return;
   e.preventDefault();
   const el = o.closest(".ed-field").querySelector("[data-pick]");
-  closeDrop(); commitField(el, o.dataset.opt); el.blur();
+  const v = addPick(el, o.dataset.opt); closeDrop(); commitField(el, v); el.blur();
 });
 root.addEventListener("focusout", (e) => {
   const el = e.target;
@@ -1379,7 +1396,7 @@ root.addEventListener("keydown", (e) => {
   if (el.dataset?.pick && pickEl === el) {
     const opts = [...el.parentElement.querySelectorAll(".ed-drop [data-opt]")];
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); pickAct = Math.max(0, Math.min(opts.length - 1, pickAct + (e.key === "ArrowDown" ? 1 : -1))); opts.forEach((o, n) => o.classList.toggle("act", n === pickAct)); opts[pickAct]?.scrollIntoView({ block: "nearest" }); return; }
-    if (e.key === "Enter") { e.preventDefault(); const v = opts[pickAct]?.dataset.opt ?? el.value; closeDrop(); commitField(el, v); if (!el.matches(".ed-tin")) { el.blur(); return; } }
+    if (e.key === "Enter") { e.preventDefault(); const v = opts[pickAct] ? addPick(el, opts[pickAct].dataset.opt) : el.value; closeDrop(); commitField(el, v); if (!el.matches(".ed-tin")) { el.blur(); return; } }
     if (e.key === "Escape") { closeDrop(); return; }
   }
   if (e.key === "Enter" && el.matches("input.ed-tin")) {   // like a spreadsheet: Enter goes down a row
