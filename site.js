@@ -246,6 +246,21 @@ window.momsKeepScroll = function (box, fn, anchor) {
 
 // "Edit" in the bottom-right corner when you're signed in: opens the editor on what this page shows
 // (your item, your collection; for admins the museum entry or list too). Pages with nothing for you to change show nothing.
+// The corner button stays stuck to the bottom of the window, but never covers the footer: as the page's end comes up it stops
+// level with Previous / Next (or just above the footer on pages without them) and scrolls up with the page (Ryan, 2026-12-16).
+function keepAboveFooter(a) {
+  var place = function () {
+    var nav = document.querySelector(".board-navs"), foot = document.querySelector(".site-footer");
+    var natural = window.innerHeight - parseFloat(getComputedStyle(a).bottom);   // where its bottom edge sits when stuck
+    var stop = nav ? nav.getBoundingClientRect().bottom : foot ? foot.getBoundingClientRect().top - parseFloat(getComputedStyle(a).bottom) : Infinity;
+    var up = Math.max(0, natural - stop);
+    a.style.transform = up ? "translateY(" + (-up) + "px)" : "";
+  };
+  window.addEventListener("scroll", place, { passive: true });
+  window.addEventListener("resize", place);
+  new MutationObserver(place).observe(document.body, { childList: true, subtree: true });   // the page fills in after loading
+  place();
+}
 function editCorner(me, admin, myId, heads) {
   var path = location.pathname, q = new URLSearchParams(location.search), href = "";
   if (window.self !== window.top) return;   // not inside the editor's preview
@@ -254,6 +269,7 @@ function editCorner(me, admin, myId, heads) {
     if (!h) return;
     var a = document.createElement("a"); a.className = "edit-corner"; a.href = h; a.textContent = label || "Edit";
     document.body.appendChild(a);
+    keepAboveFooter(a);
   };
   var m = path.match(/^\/u\/([^\/?#]+)/), who = m ? decodeURIComponent(m[1]) : path === "/collection.html" ? "r" : path === "/profile.html" ? (q.get("u") || "") : "";   // /u/<name> opens profile.html?u=<name>
   var short = path.match(/^\/(i|p)\/([^\/]+)(?:\/([^\/]+))?/);   // the short addresses item and board pages switch to: /i/<id>/, /p/<type>/<slug>/
