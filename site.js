@@ -269,12 +269,11 @@ function editCorner(me, admin, myId, heads) {
   if (path === "/board.html") {
     if (!q.get("type") || !q.get("slug")) return;
     if (admin) put("/edit.html?mode=museum&type=" + encodeURIComponent(q.get("type")) + "&slug=" + encodeURIComponent(q.get("slug")));
-    return;   // everyone else: no button on museum pages (Ryan, 2026-12-16)
+    else put("/edit.html?suggest=" + encodeURIComponent(q.get("type")) + "&slug=" + encodeURIComponent(q.get("slug")), "Suggest an edit");   // everyone else: a suggestion, waiting in Review
+    return;
   }
-  if (who) { if (who === me) put("/edit.html"); else if (admin) put("/edit.html?u=" + encodeURIComponent(who)); return; }
-  var t = path.match(/^\/(decks|trucks|wheels|obstacles|misc)\//);
-  if (admin && (t || path === "/" || path === "/index.html")) { put("/edit.html?mode=museum" + (t ? "&type=" + t[1] : "")); return; }
-  if (admin) put("/edit.html");   // everyone else only gets the button on their own collection and their own items
+  if (who && who === me) put("/edit.html");   // your own collection page
+  // Nothing anywhere else: not on the museum list and picture pages, Featured, or other people's collections (Ryan, 2026-12-16)
 }
 
 // Refresh (or Back) keeps you exactly where you were. The browser's own version restores the position before the page has
