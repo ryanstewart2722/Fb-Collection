@@ -14,7 +14,7 @@ const SEC = { setups: ["Setup", "Setups"], decks: ["Deck", "Decks"], trucks: ["T
 const ORDER = ["setups", "decks", "trucks", "wheels", "obstacles", "misc"];
 // [key, label, picker list, wide]. The first group is what shows in the museum's list and its black hover bar, so it comes first.
 const CORE = {
-  setups:    [["maker", "Deck brand", "brand"], ["trucks", "Trucks"], ["wheels", "Wheels"], ["year", "Year", "year"]],
+  setups:    [["name", "Deck", null, "wide"], ["trucks", "Trucks", null, "wide"], ["wheels", "Wheels", null, "wide"], ["year", "Year", "year"]],   // a setup's name is its deck (Ryan); Deck brand is under More details
   decks:     [["maker", "Brand", "brand"], ["mold", "Mold", "mold"], ["size", "Size", "size"], ["color", "Color", "color"], ["year", "Year", "year"]],
   trucks:    [["maker", "Brand", "brand"], ["size", "Size", "size"], ["color", "Color", "color"], ["year", "Year", "year"]],
   wheels:    [["maker", "Brand", "brand"], ["color", "Color", "color"], ["material", "Material", "material"], ["duro", "Duro", "duro"], ["year", "Year", "year"]],
@@ -22,7 +22,7 @@ const CORE = {
   misc:      [["maker", "Brand", "brand"], ["material", "Material", "material"], ["color", "Color", "color"], ["year", "Year", "year"]],
 };
 const MORE = {
-  setups: [["Deck"], ["collab", "Collab brand", "brand"], ["deck_mold", "Mold", "mold"], ["deck_size", "Size", "size"], ["deck_shape", "Shape", "shape"],
+  setups: [["Deck"], ["maker", "Deck brand", "brand"], ["collab", "Collab brand", "brand"], ["deck_mold", "Mold", "mold"], ["deck_size", "Size", "size"], ["deck_shape", "Shape", "shape"],
     ["Trucks"], ["truck_maker", "Brand", "brand"], ["truck_size", "Size", "size"], ["truck_color", "Color", "color"], ["truck_collab", "Collab brand", "brand"],
     ["Wheels"], ["wheel_maker", "Brand", "brand"], ["wheel_color", "Color", "color"], ["wheel_material", "Material", "material"], ["wheel_duro", "Duro", "duro"], ["wheel_collab", "Collab brand", "brand"],
     ["notes", "Notes", null, "text"]],
@@ -106,7 +106,9 @@ let me = null, admin = false, myName = "", owner = null, ownerName = "";
 let mode = "collection", BRANDS = [];
 let items = new Map(), links = new Map(), urls = new Map(), RECUTS = {}; const okCuts = new Set();
 let sec = "all", query = "", openId = null, adding = false;
-let mtype = "decks", mrows = [], mtotal = 0, mquery = "", mopen = null, mbrand = "", msort = "new", mview = "table";
+let mtype = "decks", mrows = [], mtotal = 0, mquery = "", mopen = null, mbrand = "", msort = "site", mview = "one";
+try { mview = localStorage.getItem("moms-ed-mview") === "table" ? "table" : "one"; } catch { /* private mode */ }
+let moreMenu = false;
 // the museum as a table (computers): [key, column name, picker, sort column]
 const TCOLS = {
   decks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Color", "color", "color"], ["size", "Size", "size", "size"], ["molds", "Mold", "mold", "molds"], ["shape", "Shape", "shape", "shape"], ["drop_no", "Drop", null, "drop_no"], ["release", "Release", null, "release_date"]],
@@ -117,7 +119,7 @@ const TCOLS = {
 };
 let showPrev = false; try { showPrev = localStorage.getItem("moms-ed-preview") === "1"; } catch { /* private mode */ }   // the live preview is off unless you turn it on
 const tableOn = () => mode === "museum" && mview === "table" && innerWidth >= 1000;
-const MSORTS = { new: ["Newest added", "created_at", false], old: ["Oldest added", "created_at", true], az: ["Name A–Z", "name", true], brand: ["Brand A–Z", "brand(name)", true], za: ["Name Z–A", "name", false], rel: ["Release, newest", "release_date", false], relold: ["Release, oldest", "release_date", true] }; const mcache = new Map();
+const MSORTS = { site: ["As on the site", "release_date", false], new: ["Newest added", "created_at", false], old: ["Oldest added", "created_at", true], az: ["Name A–Z", "name", true], brand: ["Brand A–Z", "brand(name)", true], za: ["Name Z–A", "name", false], rel: ["Release, newest", "release_date", false], relold: ["Release, oldest", "release_date", true] }; const mcache = new Map();
 const undos = [];                 // { label, mode, before: [[id, snapshot | null]] }
 const originals = new Map();      // the first look at an item this visit, for "Revert to original"
 let showMore = false;
@@ -138,7 +140,7 @@ async function start() {
   if (admin && q.get("mode") === "museum") mode = "museum";
   if (admin && q.get("mode") === "review") mode = "review";
   loadLists();
-  if (admin) countReview();
+  if (admin) { countReview(); sb.from("profiles").select("id,username").order("username").then((r) => { people = (r.data || []).filter((x) => x.username); const el = root.querySelector(".ed-whose"); if (el) el.outerHTML = whoseSel(); }); }
   try { const r = await fetch(ASSET("user-cuts/index.json"), { cache: "no-cache" }); if (r.ok) RECUTS = await r.json(); } catch { /* none */ }
   if (admin && MTYPES.includes(q.get("type"))) mtype = q.get("type");
   await loadCollection();
@@ -219,7 +221,8 @@ async function loadMuseum(reset) {
   const custom = /^c:([^:]+):([01])$/.exec(msort);   // a click on a table column's name
   const [, col, up] = custom ? [0, custom[1], custom[2] === "1"] : MSORTS[msort] || MSORTS.new;
   let q = sb.from(mtype).select(col === "brand(name)" ? "*, brand:brands!brand_id(name)" : "*", { count: "exact" }).order(col, { ascending: up, nullsFirst: false });
-  if (col !== "name") q = q.order("name", { ascending: true });
+  if (col !== "name" && msort !== "site") q = q.order("name", { ascending: true });
+  if (msort === "site" && mtype === "decks") q = q.order("sort_rank", { ascending: false, nullsFirst: false });   // same day: drop and board number order, biggest first
   q = q.order("id", { ascending: false });
   if (mquery) q = q.ilike("name", `%${mquery}%`);
   if (mbrand) q = q.or(`brand_id.eq.${+mbrand},extra_brand_ids.cs.{${+mbrand}}`);   // the brand's own, and its collabs
@@ -253,6 +256,13 @@ function draw() {
       ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button><button type="button" data-mode="review" class="${mode === "review" ? "on" : ""}">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</button></nav>`
         : `<nav class="ed-tabs"><button type="button" class="on">My collection</button></nav>`}
       <span class="ed-status" id="ed-status">${esc(statusText())}</span>
+      ${mode === "museum" ? `<span class="ed-morewrap"><button type="button" class="ed-pill" data-act="moremenu" aria-expanded="${moreMenu}">More</button>${moreMenu ? `<span class="ed-menu">
+        <a href="/museum-admin.html?tab=${mtype}" target="_blank" rel="noopener">Add a new ${esc(SEC[mtype][0].toLowerCase())} ↗</a>
+        <a href="/museum-admin.html?tab=${mtype}" target="_blank" rel="noopener">Photos: replace, recut, rotate ↗</a>
+        <a href="/museum-admin.html?tab=brands" target="_blank" rel="noopener">Brands ↗</a>
+        <a href="/museum-admin.html?tab=molds" target="_blank" rel="noopener">Molds ↗</a>
+        <a href="/museum-admin.html?tab=featured" target="_blank" rel="noopener">Featured ↗</a>
+        <a href="/museum-admin.html" target="_blank" rel="noopener">The old editor ↗</a></span>` : ""}</span>` : ""}
       <button type="button" class="ed-pill ed-prevbtn${showPrev ? " on" : ""}" data-act="toggleprev" title="Show the page beside the editor">Preview</button>
       <button type="button" class="ed-pill" data-act="undo" ${undos.length ? "" : "disabled"} title="Undo the last change">Undo</button>
       <a class="ed-pill dark" href="${mode === "museum" ? "/" : ownerName ? "/u/" + encodeURIComponent(ownerName) : "/"}" data-act="done">Done</a>
@@ -276,10 +286,13 @@ function draw() {
 function statusText() { return saving.size ? "Saving…" : failed ? failed : "All changes saved"; }
 function paintStatus() { const s = document.getElementById("ed-status"); if (s) { s.textContent = statusText(); s.classList.toggle("err", !!failed); } const u = root.querySelector('[data-act="undo"]'); if (u) u.disabled = !undos.length; }
 
+// admins: open anyone's collection from here (the same as their page's Edit)
+const whoseSel = () => `<select class="ed-in ed-whose" data-whose aria-label="Whose collection"><option value="">Your collection</option>${(people || []).filter((x) => x.id !== me).map((x) => `<option value="${esc(x.username)}"${x.id === owner && owner !== me ? " selected" : ""}>${esc(x.username)}</option>`).join("")}${owner !== me && !(people || []).some((x) => x.id === owner) ? `<option selected>${esc(ownerName)}</option>` : ""}</select>`;
 function collectionList() {
   const q = norm(query), match = (i) => !q || norm(i.name + " " + val(i, "maker")).includes(q);
   const groups = (sec === "all" ? ORDER : [sec]).map((s) => [s, sorted(s).filter(match)]).filter(([, l]) => l.length || sec !== "all");
   return `<div class="ed-panel-head">
+      ${admin ? whoseSel() : ""}
       <p class="ed-panel-title"><span>${owner === me ? "Your collection" : esc(ownerName) + "'s collection"}</span><span>${items.size}</span></p>
       <div class="ed-chips"><button type="button" data-sec="all" class="${sec === "all" ? "on" : ""}">All</button>${ORDER.map((s) => `<button type="button" data-sec="${s}" class="${sec === s ? "on" : ""}">${SEC[s][1]}</button>`).join("")}</div>
       <input class="ed-search" type="search" placeholder="Search" value="${esc(query)}" data-search autocomplete="off">
@@ -297,22 +310,35 @@ function row(i) {
 }
 function museumHead() {
   return `<div class="ed-panel-head">
-      <p class="ed-panel-title"><span>The museum</span><span>${mtotal}</span></p>
+      <p class="ed-panel-title"><span>The museum · ${mtotal}</span>${innerWidth >= 1000 ? `<button type="button" class="ed-tlink" data-mview="${mview === "table" ? "one" : "table"}">${mview === "table" ? "One at a time" : "Table view"}</button>` : ""}</p>
       <div class="ed-chips">${MTYPES.map((t) => `<button type="button" data-mtype="${t}" class="${mtype === t ? "on" : ""}">${SEC[t][1]}</button>`).join("")}</div>
       <input class="ed-search" type="search" placeholder="Search ${SEC[mtype][1].toLowerCase()}" value="${esc(mquery)}" data-msearch autocomplete="off">
-      <div class="ed-filters">
-        <label><span>Brand</span><select class="ed-in" data-mbrand><option value="">All brands</option>${[...BRANDS].sort((a, b) => a.name.localeCompare(b.name)).map((b) => `<option value="${b.id}"${String(b.id) === String(mbrand) ? " selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>
-        <label><span>Sort</span><select class="ed-in" data-msort>${/^c:/.test(msort) ? `<option value="${esc(msort)}" selected>By column</option>` : ""}${Object.entries(MSORTS).map(([k, [l]]) => `<option value="${k}"${k === msort ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+      <div class="ed-filters ed-compact">
+        <label><select class="ed-in" data-mbrand aria-label="Brand"><option value="">All brands</option>${[...BRANDS].sort((a, b) => a.name.localeCompare(b.name)).map((b) => `<option value="${b.id}"${String(b.id) === String(mbrand) ? " selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>
+        <label><select class="ed-in" data-msort aria-label="Order">${/^c:/.test(msort) ? `<option value="${esc(msort)}" selected>By column</option>` : ""}${Object.entries(MSORTS).map(([k, [l]]) => `<option value="${k}"${k === msort ? " selected" : ""}>${l}</option>`).join("")}</select></label>
       </div>
-      <div class="ed-viewpick">${innerWidth >= 1000 ? `<span class="ed-tabs"><button type="button" data-mview="table" class="${mview === "table" ? "on" : ""}">Table</button><button type="button" data-mview="one" class="${mview !== "table" ? "on" : ""}">One at a time</button></span>` : ""}
-        <a class="ed-link" href="/museum-admin.html">Add new, photos: old editor ↗</a></div>
+      ${canDragM() ? `<p class="ed-hint" style="margin:8px 2px 0">Drag decks released the same day to put them in order (biggest first).</p>` : ""}
     </div>`;
 }
+// decks of one release day, in order: biggest rank first, then newest id (as on the site)
+function sortDays() {
+  if (msort !== "site" || mtype !== "decks") return;
+  const firstAt = new Map(); mrows.forEach((r, n) => { const d = r.release_date || "none"; if (!firstAt.has(d)) firstAt.set(d, n); });
+  mrows = [...mrows].sort((a, b) => firstAt.get(a.release_date || "none") - firstAt.get(b.release_date || "none") || (b.sort_rank ?? -1) - (a.sort_rank ?? -1) || b.id - a.id);
+}
+const canDragM = () => admin && mtype === "decks" && msort === "site";
+function groupOf(r) {
+  if (msort === "brand") return r._brand || "No brand";
+  if (msort === "site" || msort === "rel" || msort === "relold") return r.release_date ? (r.release_precision === "year" ? r.release_date.slice(0, 4) : MONTHS[+r.release_date.slice(5, 7) - 1] + " " + r.release_date.slice(0, 4)) : "No release date";
+  return "";
+}
 function museumList() {
+  let last = null;
   return `${museumHead()}
     <div class="ed-list">${mrows.map((r) => {
-      const sub = [r._brand, year(r)].filter(Boolean).join(" · ");
-      return `<div class="ed-row${mopen === mtype + ":" + r.id ? " on" : ""}${r.hidden ? " dim" : ""}" data-mid="${r.id}">
+      const sub = [r._brand, r.size, r.color].filter(Boolean).join(" · "), g = groupOf(r);
+      const head = g && g !== last ? `<p class="ed-group">${esc(g)}</p>` : ""; last = g;
+      return head + `<div class="ed-row${mopen === mtype + ":" + r.id ? " on" : ""}${r.hidden ? " dim" : ""}" data-mid="${r.id}"${canDragM() ? ` data-day="${esc(r.release_date || "none")}"` : ""}>
         <div class="ed-thumb">${r.image_path ? `<img src="${esc(r.image_path)}" alt="" loading="lazy" draggable="false">` : ""}</div>
         <div style="min-width:0"><div class="ed-row-name">${esc(r.name)}</div>${sub ? `<div class="ed-row-sub">${esc(sub)}</div>` : ""}</div>
         <span class="ed-row-flag">${r.hidden ? "Hidden" : ""}</span></div>`; }).join("")}
@@ -378,14 +404,17 @@ function itemForm(i) {
       <span class="ed-seg" style="margin-left:auto"><span class="ed-tabs"><button type="button" class="on">Details</button><button type="button" data-act="prev">Preview</button></span></span>
     </div>
     <div class="ed-form">
-    <input class="ed-name" data-f="name" value="${esc(i.name)}" placeholder="Name" autocomplete="off" aria-label="Name">
+    ${i.section === "setups" ? `<p class="ed-name" data-setup-title>${esc(i.name)}</p>` : `<input class="ed-name" data-f="name" value="${esc(i.name)}" placeholder="Name" autocomplete="off" aria-label="Name">`}
     <p class="ed-hint" data-filled>${esc(filledText(i))}</p>
     <div class="ed-photos">
       ${[1, 2].map((n) => { const u = n === 1 ? p1 : p2; return `<div class="ed-photo" data-photo="${n}" draggable="${u ? "true" : "false"}" title="${u ? "Click or drop a photo to replace. Drag onto the other photo to swap." : "Click or drop a photo here"}">
         ${u ? `<img src="${esc(u)}" alt="">` : `<span>${n === 1 ? "Add a photo" : "Add a second photo"}<br>tap or drop</span>`}<em>${n === 1 ? "" : "2"}</em>
         <input type="file" accept="image/*" hidden data-file="${n}"></div>`; }).join("")}
     </div>
+    ${recutting && recutting.id === i.id ? recutBox() : ""}
     <div class="ed-photo-acts">
+      ${i.image_path ? `<button type="button" class="ed-link" data-act="recut" data-n="1">Recut photo</button>` : ""}
+      ${i.image_path_2 ? `<button type="button" class="ed-link" data-act="recut" data-n="2">Recut second photo</button>` : ""}
       ${i.image_path && i.image_path_2 ? `<button type="button" class="ed-link" data-act="swap">Swap photos</button>` : ""}
       ${i.image_path_2 ? `<button type="button" class="ed-link" data-act="nophoto2">Remove second photo</button>` : ""}
       ${i.image_path && mine ? `<button type="button" class="ed-link" data-act="main">${i.details?.main ? "Your main photo ✓" : "Make this my main photo"}</button>` : ""}
@@ -422,12 +451,12 @@ function museumForm(r) {
     </div>
     <div class="ed-form">
     <input class="ed-name" data-f="name" value="${esc(r.name)}" placeholder="Name" autocomplete="off" aria-label="Name">
-    <p class="ed-hint">Changes go live on the museum as you make them.</p>
+    <p class="ed-hint">${[r.created_at ? "Added " + new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "", r.drop_no ? "Drop " + r.drop_no : "", r.sort_rank != null ? "Order " + r.sort_rank : "", "#" + r.id].filter(Boolean).map(esc).join(" · ")} · <a class="ed-link" href="${esc(pageUrl(r))}" target="_blank" rel="noopener">Open page ↗</a><br>Changes go live on the museum as you make them.</p>
     <div class="ed-photos">${[r.image_path, r.image_path_2].map((u, n) => `<div class="ed-photo">${u ? `<img src="${esc(u)}" alt="">` : `<span>No ${n ? "second " : ""}photo</span>`}<em>${n ? "2" : ""}</em></div>`).join("")}</div>
-    <div class="ed-photo-acts"><a class="ed-link" href="/museum-admin.html" target="_blank" rel="noopener">Replace, recut or rotate photos in the old editor ↗</a></div>
+    <div class="ed-photo-acts"><a class="ed-link" href="/museum-admin.html?tab=${mtype}" target="_blank" rel="noopener">Replace, recut or rotate photos ↗</a></div>
     <div class="ed-fields">${MCORE[mtype].map(f).join("")}</div>
-    <p class="ed-sub"><span>More details</span><button type="button" data-act="more">${showMore ? "Hide" : "Show"}</button></p>
-    ${showMore ? `<div class="ed-fields">${MMORE[mtype].map(f).join("")}</div>` : ""}
+    <p class="ed-sub"><span>More details</span></p>
+    <div class="ed-fields">${MMORE[mtype].map(f).join("")}</div>
     <p class="ed-sub"><span>In use · from people's collections</span></p>
     <div class="ed-inuse" data-inuse-museum>${useBox(key)}</div>
     <div class="ed-actions">
@@ -661,7 +690,7 @@ async function saveMuseum(key) {
   if (!had) throw new Error("Reload the page and try again.");
   const patch = {};
   MCOLS[t].forEach((c) => { if (JSON.stringify(had[c] ?? null) !== JSON.stringify(r[c] ?? null)) patch[c] = r[c] ?? null; });
-  ["release_date", "release_precision", "hidden"].forEach((c) => { if ((had[c] ?? null) !== (r[c] ?? null)) patch[c] = r[c] ?? null; });
+  ["release_date", "release_precision", "hidden", "sort_rank"].forEach((c) => { if ((had[c] ?? null) !== (r[c] ?? null)) patch[c] = r[c] ?? null; });
   if ((had._brand || "") !== (r._brand || "")) { if (!r._brand) throw new Error("A museum entry needs a brand."); patch.brand_id = r.brand_id = await brandIdFor(r._brand); r._brand = brandName(r.brand_id) || r._brand; }
   if ((had._collab || "") !== (r._collab || "")) {
     const rest = (r.extra_brand_ids || []).slice(1), cid = r._collab ? await brandIdFor(r._collab) : null;
@@ -685,6 +714,7 @@ function undo() {
     }
     queue(id, true);
   });
+  if (u.mode === "museum") sortDays();
   draw(); say("Undone: " + u.label);
 }
 
@@ -739,16 +769,62 @@ function setRelease() {
   paintRow(mopen);
 }
 function filledText(i) {
-  const core = CORE[i.section] || [], filled = [["name"], ...core].filter(([k]) => String(val(i, k)).trim()).length;
-  return `${filled} of ${core.length + 1} filled${filled < core.length + 1 ? " · the more you fill in, the more shows in the list and when people hover it" : " ✓"}`;
+  const core = CORE[i.section] || [], all = core.some(([k]) => k === "name") ? core : [["name"], ...core], filled = all.filter(([k]) => String(val(i, k)).trim()).length;
+  return `${filled} of ${all.length} filled${filled < all.length ? " · the more you fill in, the more shows in the list and when people hover it" : " ✓"}`;
 }
 function paintHint() { const h = root.querySelector(".ed-hint[data-filled]"), i = openId && items.get(openId); if (h && i && mode === "collection") h.textContent = filledText(i); }
 function paintRow(id) {
+  if (!id.includes(":")) { const tt = root.querySelector("[data-setup-title]"); if (tt && openId === id) tt.textContent = items.get(id)?.name || ""; }
   const el = root.querySelector(id.includes(":") ? `.ed-row[data-mid="${id.split(":")[1]}"]` : `.ed-row[data-id="${id}"]`);
   if (!el) return;
   const t = document.createElement("div");
   if (id.includes(":")) { const r = mcache.get(id); el.querySelector(".ed-row-name").textContent = r.name; const s = [r._brand, year(r)].filter(Boolean).join(" · "); const sub = el.querySelector(".ed-row-sub"); if (sub) sub.textContent = s; return; }
   t.innerHTML = row(items.get(id)); el.replaceWith(t.firstElementChild);
+}
+
+/* ---------- Recut: cut a photo out again, from the original if we have it; see old and new side by side, pick one ---------- */
+let recutting = null;
+const RECUT_LEVELS = [[1, "Recut", "Quick: cuts the whole photo again"], [2, "Closer recut", "Finds the board, zooms in, cuts again: cleaner edges"], [3, "Detailed recut", "Traces the outline piece by piece: sharpest, takes a while"]];   // { id, n, busy, old, cut: { blob, ext, type, preview } }
+function recutBox() {
+  const r = recutting;
+  if (r.choose) return `<div class="ed-recut"><p class="ed-hint" style="margin:0 0 8px">Three recuts, each stronger than the last. You see old and new side by side before anything changes.</p>
+    <div class="ed-recut-levels">${RECUT_LEVELS.map(([l, name, note]) => `<button type="button" data-act="recut-go" data-level="${l}"><b>${name}</b><span>${note}</span></button>`).join("")}</div>
+    <div class="ed-recut-acts"><button type="button" class="ed-pill" data-act="recut-keep">Cancel</button></div></div>`;
+  return `<div class="ed-recut">${r.busy ? `<p class="ed-hint" data-recut-step>${esc(r.step || "Recutting… the first one can take a few seconds.")}</p>` : `
+    <div class="ed-recut-pair"><figure><div><img src="${esc(r.old)}" alt=""></div><figcaption>Now</figcaption></figure><figure><div><img src="${esc(r.cut.preview)}" alt=""></div><figcaption>Recut</figcaption></figure></div>
+    <div class="ed-recut-acts"><button type="button" class="ed-pill dark" data-act="recut-use">Use recut</button><button type="button" class="ed-pill" data-act="recut-keep">Keep old</button>${r.level < 3 ? `<button type="button" class="ed-pill" data-act="recut-go" data-level="${r.level + 1}">Try ${RECUT_LEVELS[r.level][1].toLowerCase()}</button>` : ""}</div>`}</div>`;
+}
+async function startRecut(id, n, level) {
+  const i = items.get(id); if (!i) return;
+  const from = n === 1 ? i.source_path || i.image_path : i.source_path_2 || i.image_path_2;
+  const old = n === 1 ? photo1(i) : src(i.image_path_2);
+  if (!from) return;
+  recutting = { id, n, level, busy: true, old }; draw();
+  const step = (lv, k, of) => { if (recutting?.id !== id) return; recutting.step = lv === 3 ? `Detailed recut: tracing the outline, part ${k} of ${of}…` : lv === 2 ? "Zooming in on it and cutting again…" : "Cutting it out…"; const el = root.querySelector("[data-recut-step]"); if (el) el.textContent = recutting.step; };
+  try {
+    let url = isUrl(from) ? from : urls.get(from);
+    if (!url) { const s2 = await sb.storage.from("uploads").createSignedUrl(from, 600); if (s2.error) throw s2.error; url = s2.data.signedUrl; }
+    const blob = await (await fetch(url, { cache: "no-store" })).blob();
+    if (/gif/i.test(blob.type)) throw new Error("GIFs can't be recut.");
+    const cutBlob = await window.momsRecut(blob, level, step);
+    if (!cutBlob) { recutting = null; draw(); return say("Couldn't find one clear thing to cut out in that photo. Nothing changed."); }
+    const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), i.section);
+    if (recutting?.id !== id) return;
+    recutting = { id, n, level, busy: false, old, cut: { ...prepared, preview: URL.createObjectURL(prepared.blob) } };
+    draw();
+  } catch (e) { recutting = null; draw(); say("Couldn't recut that photo: " + (e.message || e)); }
+}
+async function useRecut() {
+  const r = recutting; if (!r?.cut) return;
+  recutting = null; draw(); say("Saving the recut…");
+  try {
+    const path = `${me}/${crypto.randomUUID()}.${r.cut.ext}`;
+    must(await sb.storage.from("uploads").upload(path, r.cut.blob, { contentType: r.cut.type || "image/png", cacheControl: "3600" }));
+    urls.set(path, r.cut.preview);
+    // the original photo stays as the source; "quick" means: show this picture, not an automatic re-cut
+    change(r.id, "Recut", (x) => { const o = items.get(x); if (r.n === 1) { o.source_path ||= o.image_path; o.image_path = path; o.details = { ...(o.details || {}), cut: "quick" }; } else { o.source_path_2 ||= o.image_path_2; o.image_path_2 = path; } });
+    draw();
+  } catch (e) { say("Couldn't save the recut: " + (e.message || e)); }
 }
 
 /* ---------- photos (collection) ---------- */
@@ -875,10 +951,10 @@ async function restore(was) {   // Undo after Remove: it comes back as it was (w
 /* ---------- moving things in the list (mouse, or press and hold on a phone) ---------- */
 let drag = null, noClick = false;
 root.addEventListener("pointerdown", (e) => {
-  const el = e.target.closest(".ed-row[data-id]");
-  if (!el || e.button || (owner !== me && !admin)) return;
+  const el = e.target.closest(".ed-row[data-id], .ed-row[data-day]");
+  if (!el || e.button || (el.dataset.id && owner !== me && !admin)) return;
   if (e.pointerType === "mouse") e.preventDefault();
-  const d = (drag = { el, id: el.dataset.id, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, live: false, mouse: e.pointerType === "mouse" });
+  const d = (drag = { el, id: el.dataset.id || el.dataset.mid, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, live: false, mouse: e.pointerType === "mouse" });
   if (!d.mouse) d.hold = setTimeout(() => drag === d && lift(), 380);
 });
 function lift() {
@@ -893,8 +969,9 @@ function moveGhost() {
   const t = dropTarget(); t?.el.classList.add(t.side);
 }
 function dropTarget() {
-  const over = document.elementFromPoint(drag.x, drag.y)?.closest(".ed-row[data-id]");
-  if (!over || over === drag.el || over.dataset.sec !== drag.el.dataset.sec) return null;
+  const over = document.elementFromPoint(drag.x, drag.y)?.closest(".ed-row[data-id], .ed-row[data-day]");
+  if (!over || over === drag.el) return null;
+  if (drag.el.dataset.day ? over.dataset.day !== drag.el.dataset.day : over.dataset.sec !== drag.el.dataset.sec) return null;
   const r = over.getBoundingClientRect();
   return { el: over, side: drag.y > r.top + r.height / 2 ? "after" : "before" };
 }
@@ -916,7 +993,18 @@ function endDrag() {
   const t = (drag = d, dropTarget()); drag = null;
   d.ghost.remove(); d.el.classList.remove("lifting"); root.querySelectorAll(".before, .after").forEach((x) => x.classList.remove("before", "after"));
   noClick = true; setTimeout(() => (noClick = false), 60);
+  if (!t && d.el.dataset.day) return say("Only decks released the same day can be put in order. To move it further, change its release date.");
   if (!t) return;
+  if (d.el.dataset.day) {   // museum decks of one day: biggest first, sort_rank 10, 20, 30… counted from the bottom
+    const day = mrows.filter((r) => (r.release_date || "none") === d.el.dataset.day).map((r) => String(r.id)).filter((x) => x !== d.id);
+    let at = day.indexOf(t.el.dataset.mid); if (t.side === "after") at++;
+    day.splice(at, 0, d.id);
+    const rank = (x) => (day.length - day.indexOf(x)) * 10, keys = day.filter((x) => mcache.get(mtype + ":" + x).sort_rank !== rank(x)).map((x) => mtype + ":" + x);
+    if (!keys.length) return;
+    change(keys, "Moved", (k) => { mcache.get(k).sort_rank = rank(k.split(":")[1]); });
+    sortDays();
+    return draw();
+  }
   const s = d.el.dataset.sec, list = sorted(s).map((i) => i.id).filter((x) => x !== d.id);
   let at = list.indexOf(t.el.dataset.id); if (t.side === "after") at++;
   list.splice(at, 0, d.id);
@@ -984,6 +1072,7 @@ function openSheet(el) {   // phones: a full-screen list with its own search box
 
 /* ---------- clicks, typing, files ---------- */
 root.addEventListener("click", async (e) => {
+  if (moreMenu && !e.target.closest(".ed-morewrap")) { moreMenu = false; draw(); if (!e.target.isConnected) return; }
   if (noClick) return e.preventDefault();
   const t = e.target, act = t.closest("[data-act]")?.dataset.act;
   const m = t.closest("[data-mode]")?.dataset.mode;
@@ -993,7 +1082,7 @@ root.addEventListener("click", async (e) => {
   const s = t.closest("[data-sec]:not(.ed-row)")?.dataset.sec;
   if (s) { sec = s; return draw(); }
   const mv = t.closest("[data-mview]")?.dataset.mview;
-  if (mv && mv !== mview) { mview = mv; await loadMuseum(true); return draw(); }
+  if (mv && mv !== mview) { mview = mv; try { localStorage.setItem("moms-ed-mview", mv); } catch { /* private mode */ } await loadMuseum(true); return draw(); }
   const ts = t.closest("[data-tsort]")?.dataset.tsort;
   if (ts) { const cur = /^c:([^:]+):([01])$/.exec(msort); msort = `c:${ts}:${cur && cur[1] === ts && cur[2] === "1" ? "0" : "1"}`; await loadMuseum(true); draw(); root.querySelector(".ed-tablecol")?.scrollTo(0, 0); return; }
   if (t.closest("[data-openone]")) { mopen = t.closest("tr").dataset.key; mview = "one"; showMore = false; return draw(); }
@@ -1006,7 +1095,7 @@ root.addEventListener("click", async (e) => {
   const r = t.closest(".ed-row");
   if (r && !act) {
     if (r.dataset.mid) mopen = mtype + ":" + r.dataset.mid; else openId = r.dataset.id;
-    iuPerson = ""; iuItems = null; finding = null; adding = false;
+    iuPerson = ""; iuItems = null; finding = null; adding = false; recutting = null;
     document.body.classList.remove("ed-show-prev");
     if (phone()) history.pushState({ ed: 1 }, "");
     draw(); root.querySelector(".ed-formcol")?.scrollTo(0, 0); if (phone()) scrollTo(0, 0);
@@ -1036,6 +1125,11 @@ root.addEventListener("click", async (e) => {
     case "prev": document.body.classList.add("ed-show-prev"); return sizeFrame();
     case "details": document.body.classList.remove("ed-show-prev"); return;
     case "more": showMore = !showMore; return draw();
+    case "moremenu": moreMenu = !moreMenu; return draw();
+    case "recut": recutting = { id: openId, n: +t.closest("[data-act]").dataset.n, choose: true }; return draw();
+    case "recut-go": { const lv = +t.closest("[data-act]").dataset.level, rc = recutting; if (!rc) return; if (rc.cut) URL.revokeObjectURL(rc.cut.preview); return startRecut(rc.id, rc.n, lv); }
+    case "recut-use": return useRecut();
+    case "recut-keep": { const had = recutting?.cut; if (had) URL.revokeObjectURL(had.preview); recutting = null; if (had) say("Kept the old photo."); return draw(); }
     case "mmore": await loadMuseum(false); return draw();
     case "swap": change(openId, "Swapped the photos", (x) => { const o = items.get(x); [o.image_path, o.image_path_2] = [o.image_path_2, o.image_path]; [o.source_path, o.source_path_2] = [o.source_path_2, o.source_path]; }); return draw();
     case "nophoto2": change(openId, "Removed the second photo", (x) => { const o = items.get(x); o.image_path_2 = o.source_path_2 = null; }); return draw();
@@ -1073,6 +1167,7 @@ root.addEventListener("input", (e) => {
   }
 });
 root.addEventListener("change", (e) => {
+  if (e.target.matches("[data-whose]")) { location.href = "/edit.html" + (e.target.value ? "?u=" + encodeURIComponent(e.target.value) : ""); return; }
   const el = e.target;
   if (el.dataset.file) return putPhoto(openId, +el.dataset.file, el.files[0]);
   if (el.dataset.rel) return setRelease();
