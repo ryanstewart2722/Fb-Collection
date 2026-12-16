@@ -161,7 +161,7 @@ async function start() {
         if (res.data) { r = res.data; r._brand = brandName(r.brand_id); r._collab = brandName((r.extra_brand_ids || [])[0]);
           mcache.set(mtype + ":" + r.id, r); saved.set(mtype + ":" + r.id, structuredClone(r)); mrows.unshift(r); }
       }
-      if (r) mopen = mtype + ":" + r.id;
+      if (r) { mopen = mtype + ":" + r.id; mview = "one"; }   // from a museum page's Edit: that entry, with all its details
     }
   }
   draw();
@@ -364,7 +364,6 @@ function itemForm(i) {
   if (!originals.has(i.id)) originals.set(i.id, snap(i.id));
   const core = CORE[i.section] || [];
   const p1 = photo1(i), p2 = src(i.image_path_2), mine = owner === me;
-  const linked = (links.get(i.id) || []).length;
   return `<div class="ed-panel-head ed-form-head" style="padding:14px 0 6px">
       <button type="button" class="ed-pill ed-back" data-act="back">‹ All</button>
       <span class="ed-kind">${SEC[i.section][0]}</span>
@@ -386,7 +385,9 @@ function itemForm(i) {
     <div class="ed-fields">${core.map((f) => field(f, val(i, f[0]))).join("")}</div>
     <p class="ed-sub"><span>More details</span><button type="button" data-act="more">${showMore ? "Hide" : "Show"}</button></p>
     ${showMore ? `<div class="ed-fields">${(MORE[i.section] || []).map((f) => field(f, f[1] ? val(i, f[0]) : "")).join("")}</div>` : ""}
-    ${linked ? `<p class="ed-hint" style="margin-top:16px">Linked to ${linked} museum ${linked === 1 ? "entry" : "entries"}.</p>` : ""}
+    <p class="ed-sub"><span>In the museum</span></p>
+    <p class="ed-hint">Link it to the museum's entry: it then shows under “In Use” on that page.</p>
+    <div class="ed-inuse" data-inuse-item>${linkBox(i)}</div>
     <div class="ed-actions">
       <button type="button" class="ed-link" data-act="hide">${hidden(i) ? "Show on my page" : "Hide from my page"}</button>
       <button type="button" class="ed-link" data-act="revert">Revert to original</button>
@@ -419,10 +420,136 @@ function museumForm(r) {
     <div class="ed-fields">${MCORE[mtype].map(f).join("")}</div>
     <p class="ed-sub"><span>More details</span><button type="button" data-act="more">${showMore ? "Hide" : "Show"}</button></p>
     ${showMore ? `<div class="ed-fields">${MMORE[mtype].map(f).join("")}</div>` : ""}
+    <p class="ed-sub"><span>In use · from people's collections</span></p>
+    <div class="ed-inuse" data-inuse-museum>${useBox(key)}</div>
     <div class="ed-actions">
       <button type="button" class="ed-link" data-act="mhide">${r.hidden ? "Show in the museum" : "Hide from the museum"}</button>
       <button type="button" class="ed-link" data-act="revert">Revert to original</button>
     </div></div>`;
+}
+
+/* ---------- "In use": which museum entry a collection item is (or is made of), from both sides ---------- */
+const LINKABLE = { setups: ["decks", "trucks", "wheels"], decks: ["decks"], trucks: ["trucks"], wheels: ["wheels"], obstacles: ["obstacles"], misc: ["misc"] };
+const USE_SECS = { decks: ["decks", "setups"], wheels: ["wheels", "setups"], trucks: ["trucks", "setups"], obstacles: ["obstacles"], misc: ["misc"] };
+const mlinked = new Map();   // item id -> [{ t, r, status }] (the museum entries it's linked to)
+let finding = null;          // { id, t, q, res } while searching the museum for an item
+const lkThumb = (u) => `<span class="ed-lk-pic">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ""}</span>`;
+function linkBox(i) {
+  const have = mlinked.get(i.id);
+  if (!have) { loadLinked(i.id); return `<p class="ed-hint">Loading…</p>`; }
+  const kinds = LINKABLE[i.section] || [], kind = (t) => SEC[t][0].toLowerCase().replace(/\.$/, "");
+  const rows = have.map(({ t, r, status }) => `<div class="ed-lk">${lkThumb(r.image_path)}<span class="ed-lk-txt"><b>${esc(museumName(t, r))}</b><span>${esc([SEC[t][0], museumInfo(t, r)].filter(Boolean).join(" · "))}${status === "pending" ? " · <em>waiting for approval</em>" : ""}</span></span>
+      <a class="ed-link" href="/board.html?type=${t}&slug=${encodeURIComponent(r.slug)}" target="_blank" rel="noopener">View</a><button type="button" class="ed-link danger" data-act="unlink" data-t="${t}" data-mid="${r.id}">Remove</button></div>`).join("");
+  const missing = kinds.filter((t) => !have.some((m) => m.t === t));
+  const f = finding && finding.id === i.id ? finding : null;
+  return rows + (f ? `<div class="ed-find">
+        <p class="ed-group" style="margin:0 0 6px">Find the ${esc(kind(f.t))}</p>
+        <input class="ed-in" type="search" data-findq value="${esc(f.q)}" placeholder="A name, brand, colour or size" autocomplete="off">
+        <div class="ed-find-res">${findResults(f)}</div>
+        <p class="ed-find-foot"><button type="button" class="ed-link" data-act="findcancel">Cancel</button><a class="ed-link" href="/submit.html?type=${f.t}&name=${encodeURIComponent(i.name)}" target="_blank" rel="noopener">Not in the museum? Submit it ↗</a></p></div>`
+      : missing.map((t) => `<button type="button" class="ed-pill ed-lkadd" data-act="findlink" data-t="${t}">+ Find the ${esc(kind(t))} in the museum</button>`).join(""))
+    + (!rows && !f && !missing.length ? `<p class="ed-hint">Not linked.</p>` : "");
+}
+function findResults(f) {
+  if (!f.res) return `<p class="ed-hint">Looking…</p>`;
+  if (!f.res.length) return `<p class="ed-hint">${f.q.trim() ? "Nothing matched. Try fewer words." : "Type a few words."}</p>`;
+  let close = false;
+  return f.res.slice(0, 20).map(({ t, r, close: c }) => (c && !close ? (close = true, `<p class="ed-group">Close, but not exact</p>`) : "")
+    + `<div class="ed-lk">${lkThumb(r.image_path)}<span class="ed-lk-txt"><b>${esc(museumName(t, r))}</b><span>${esc(museumInfo(t, r))}</span></span><button type="button" class="ed-pill dark" data-act="dolink" data-t="${t}" data-mid="${r.id}">Select</button></div>`).join("");
+}
+async function loadLinked(id) {
+  const by = {};
+  (links.get(id) || []).forEach((l) => (by[l.museum_type] ||= []).push(l));
+  const out = [];
+  await Promise.all(Object.keys(by).map(async (t) => {
+    if (!MUSEUM_SEL[t]) return;
+    const { data } = await sb.from(t).select(MUSEUM_SEL[t]).in("id", by[t].map((l) => l.museum_id));
+    (data || []).forEach((r) => out.push({ t, r, status: by[t].find((l) => l.museum_id === r.id)?.link_status }));
+  }));
+  const rank = { decks: 0, trucks: 1, wheels: 2, obstacles: 3, misc: 4 };
+  mlinked.set(id, out.sort((a, b) => rank[a.t] - rank[b.t]));
+  paintLinks(id);
+}
+function paintLinks(id) { const box = root.querySelector("[data-inuse-item]"); if (box && openId === id) box.innerHTML = linkBox(items.get(id)); }
+let findSeq = 0, findTimer;
+async function runFind() {
+  const f = finding, n = ++findSeq;
+  if (!f) return;
+  let res = [];
+  try { res = await searchMuseum(f.t, f.q); } catch (e) { console.error(e); }
+  if (n !== findSeq || finding !== f) return;
+  f.res = res;
+  const box = root.querySelector(".ed-find-res"); if (box) box.innerHTML = findResults(f);
+}
+function startText(i, t) {
+  const d = i.details || {};
+  return String(t === "decks" ? [i.section === "setups" || i.section === "decks" ? i.name : "", d.maker, d.mold || d.deck_mold, d.size || d.deck_size, d.color].filter(Boolean).join(" ")
+    : t === "trucks" ? (i.section === "trucks" ? [i.name, d.size, d.color].join(" ") : [d.truck_maker, d.trucks].filter(Boolean).join(" "))
+    : t === "wheels" ? (i.section === "wheels" ? [i.name, d.color].join(" ") : [d.wheel_maker, d.wheels].filter(Boolean).join(" "))
+    : [i.name, d.maker, d.material].filter(Boolean).join(" ")).trim();
+}
+async function doLink(id, t, mid) {
+  const r = await sb.from("collection_item_links").insert({ item_id: id, museum_type: t, museum_id: mid }).select("link_status").maybeSingle();
+  if (r.error) return say("Couldn't link that: " + r.error.message);
+  (links.get(id) || links.set(id, []).get(id)).push({ museum_type: t, museum_id: mid, link_status: r.data?.link_status || "pending" });
+  finding = null;
+  say(r.data?.link_status === "approved" ? "Linked. It shows under “In Use” on the museum page." : "Linked. It shows on the museum page once it's approved.");
+  await loadLinked(id); refreshPreview();
+}
+async function unlink(id, t, mid) {
+  const r = await sb.from("collection_item_links").delete().eq("item_id", id).eq("museum_type", t).eq("museum_id", mid).select("item_id");
+  if (r.error || !r.data?.length) return say("Couldn't remove that link." + (r.error ? " " + r.error.message : ""));
+  links.set(id, (links.get(id) || []).filter((l) => !(l.museum_type === t && l.museum_id === mid)));
+  say("Link removed");
+  await loadLinked(id); refreshPreview();
+}
+// the museum side (admins): people's items shown under this entry's "In Use"
+const museUse = new Map();   // "type:id" -> [items]
+let people = null, iuPerson = "", iuItems = null;
+function useBox(key) {
+  const list = museUse.get(key);
+  if (!list) { loadUse(key); return `<p class="ed-hint">Loading…</p>`; }
+  const [t] = key.split(":"), secs = USE_SECS[t];
+  return (list.map((i) => `<div class="ed-lk">${lkThumb(i._url)}<span class="ed-lk-txt"><b>${esc(i.name)}</b><span>${esc(SEC[i.section]?.[0] || i.section)} · <a href="/u/${esc(i.profiles?.username || "")}" target="_blank" rel="noopener">${esc(i.profiles?.username || "?")}</a>${i.link_status === "pending" ? " · <em>waiting for approval</em>" : ""}</span></span>
+      ${i.link_status === "pending" ? `<button type="button" class="ed-link" data-act="iu-ok" data-iid="${esc(i.id)}">Approve</button>` : ""}<button type="button" class="ed-link danger" data-act="iu-rm" data-iid="${esc(i.id)}">Remove</button></div>`).join("") || `<p class="ed-hint">Nobody has added this yet.</p>`)
+    + `<div class="ed-iu-add">
+      <select class="ed-in" data-iu-person><option value="">Add from someone's collection…</option>${(people || []).map((p) => `<option value="${esc(p.id)}"${p.id === iuPerson ? " selected" : ""}>${esc(p.username)}</option>`).join("")}</select>
+      ${iuPerson && iuItems ? (iuItems.length ? `<select class="ed-in" data-iu-item>${iuItems.map((m) => `<option value="${esc(m.id)}">${secs.length > 1 ? esc(SEC[m.section][0]) + " · " : ""}${esc(m.name)}</option>`).join("")}</select><button type="button" class="ed-pill dark" data-act="iu-add">Add</button>` : `<p class="ed-hint">Nothing of theirs to add.</p>`) : ""}
+    </div>`;
+}
+async function loadUse(key) {
+  const [t, id] = key.split(":");
+  const [{ data }, ppl] = await Promise.all([
+    sb.from("collection_item_links").select("link_status,created_at,item:collection_items!inner(id,section,name,image_path,profiles(username))").eq("museum_type", t).eq("museum_id", +id).order("created_at"),
+    people ? null : sb.from("profiles").select("id,username").order("username"),
+  ]);
+  if (ppl) people = ppl.data || [];
+  const list = (data || []).filter((l) => l.item).map((l) => ({ ...l.item, link_status: l.link_status }));
+  const paths = list.map((i) => i.image_path).filter((x) => x && !isUrl(x));
+  const signed = {};
+  if (paths.length) (await sb.storage.from("uploads").createSignedUrls(paths, 3600)).data?.forEach((u) => (signed[u.path] = u.signedUrl));
+  list.forEach((i) => (i._url = isUrl(i.image_path) ? i.image_path : signed[i.image_path] || ""));
+  museUse.set(key, list);
+  const box = root.querySelector("[data-inuse-museum]"); if (box && mopen === key) box.innerHTML = useBox(key);
+}
+async function pickPerson(pid) {
+  iuPerson = pid; iuItems = null;
+  const [t, id] = mopen.split(":");
+  if (pid) {
+    const { data } = await sb.from("collection_items").select("id,section,name,links:collection_item_links(museum_type,museum_id)").eq("user_id", pid).in("section", USE_SECS[t]).neq("status", "removed").order("section").order("name");
+    iuItems = (data || []).filter((m) => !(m.links || []).some((l) => l.museum_type === t && l.museum_id === +id));
+  }
+  const box = root.querySelector("[data-inuse-museum]"); if (box) box.innerHTML = useBox(mopen);
+}
+async function useAct(act, iid) {
+  const [t, id] = mopen.split(":"), L = sb.from("collection_item_links");
+  const r = act === "iu-add" ? await L.insert({ item_id: iid, museum_type: t, museum_id: +id }).select("item_id")
+    : act === "iu-ok" ? await L.update({ link_status: "approved" }).eq("item_id", iid).eq("museum_type", t).eq("museum_id", +id).select("item_id")
+    : await L.delete().eq("item_id", iid).eq("museum_type", t).eq("museum_id", +id).select("item_id");
+  if (r.error || !r.data?.length) return say("Couldn't save that." + (r.error ? " " + r.error.message : ""));
+  say(act === "iu-add" ? "Added under “In Use”" : act === "iu-ok" ? "Approved" : "Removed from “In Use”");
+  if (act === "iu-add") { iuPerson = ""; iuItems = null; }
+  museUse.delete(mopen); await loadUse(mopen); refreshPreview();
 }
 
 /* ---------- live preview: the real page, refreshed after each save ---------- */
@@ -434,14 +561,14 @@ function pageUrl(open) {
 function preview(open) {
   const u = pageUrl(open);
   return `<div class="ed-prev-bar"><span class="ed-seg">${open ? `<span class="ed-tabs"><button type="button" data-act="details">Details</button><button type="button" class="on">Preview</button></span>` : ""}</span>
-      <span>Preview${phone() ? "" : " · as it looks on a laptop"}</span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">Open page ↗</a>` : "<span></span>"}</div>
+      <span>Preview${phone() ? "" : " · on a phone"}</span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">Open page ↗</a>` : "<span></span>"}</div>
     ${u ? `<div class="ed-prev-frame"><iframe title="Preview" src="${esc(u)}&loader=0&t=${Date.now()}" loading="lazy"></iframe></div>` : `<p class="ed-prev-empty">The page shows here when you pick something.</p>`}`;
 }
-function sizeFrame() {   // show the page as a laptop sees it, shrunk to fit the panel (full size on phones)
+function sizeFrame() {   // show the page as a phone sees it (Ryan: the shrunk laptop page looked weird)
   const box = root.querySelector(".ed-prev-frame"), f = box?.querySelector("iframe");
   if (!f) return;
-  const w = box.clientWidth, h = box.clientHeight, base = phone() ? w : 1280, s = w / base;
-  f.style.width = base + "px"; f.style.height = Math.ceil(h / s) + "px"; f.style.transform = `scale(${s})`;
+  const w = box.clientWidth, h = box.clientHeight, base = phone() ? w : 390, s = Math.min(1, w / base);
+  f.style.width = base + "px"; f.style.height = Math.ceil(h / s) + "px"; f.style.transform = `scale(${s})`; f.style.left = Math.max(0, (w - base * s) / 2) + "px";
 }
 let prevTimer;
 function refreshPreview() {
@@ -805,6 +932,7 @@ root.addEventListener("click", async (e) => {
   const r = t.closest(".ed-row");
   if (r && !act) {
     if (r.dataset.mid) mopen = mtype + ":" + r.dataset.mid; else openId = r.dataset.id;
+    iuPerson = ""; iuItems = null; finding = null;
     document.body.classList.remove("ed-show-prev");
     if (phone()) history.pushState({ ed: 1 }, "");
     draw(); root.querySelector(".ed-formcol")?.scrollTo(0, 0); if (phone()) scrollTo(0, 0);
@@ -817,6 +945,13 @@ root.addEventListener("click", async (e) => {
     case "undo": { const u = undos[undos.length - 1]; if (u?.restore) { undos.pop(); return restore(u.restore); } if (u && !u.before.length) undos.pop(); return undo(); }
     case "done": if (saving.size) { e.preventDefault(); say("Saving…"); await Promise.all([...timers.keys()].map((id) => flush(id))); await chain; location.href = t.closest("a").href; } return;
     case "toggleprev": showPrev = !showPrev; try { localStorage.setItem("moms-ed-preview", showPrev ? "1" : "0"); } catch { /* private mode */ } return draw();
+    case "findlink": finding = { id: openId, t: t.closest("[data-act]").dataset.t, q: startText(i, t.closest("[data-act]").dataset.t), res: null }; paintLinks(openId); root.querySelector("[data-findq]")?.focus(); return runFind();
+    case "findcancel": finding = null; return paintLinks(openId);
+    case "dolink": { const b = t.closest("[data-act]"); b.disabled = true; return doLink(openId, b.dataset.t, +b.dataset.mid); }
+    case "unlink": { const b = t.closest("[data-act]"); if (!confirm("Remove this link? It stops showing under “In Use” on that museum page.")) return; return unlink(openId, b.dataset.t, +b.dataset.mid); }
+    case "iu-add": { const sel = root.querySelector("[data-iu-item]"); if (sel?.value) return useAct("iu-add", sel.value); return; }
+    case "iu-ok": return useAct("iu-ok", t.closest("[data-act]").dataset.iid);
+    case "iu-rm": if (!confirm("Remove it from “In Use” on this museum page? Their item stays in their collection.")) return; return useAct("iu-rm", t.closest("[data-act]").dataset.iid);
     case "add": adding = true; return draw();
     case "cancel-add": adding = false; return draw();
     case "back": if (phone() && history.state?.ed) return history.back(); openId = null; mopen = null; return draw();
@@ -851,6 +986,7 @@ root.addEventListener("focusin", (e) => {
 root.addEventListener("input", (e) => {
   const el = e.target;
   if (el.dataset.search != null) { query = el.value; const at = el.selectionStart; draw(); const n = root.querySelector("[data-search]"); n.focus(); n.setSelectionRange(at, at); return; }
+  if (el.dataset.findq != null && finding) { finding.q = el.value; clearTimeout(findTimer); findTimer = setTimeout(runFind, 200); return; }
   if (el.dataset.msearch != null) { mquery = el.value; clearTimeout(el._t); const at = el.selectionStart; el._t = setTimeout(async () => { await loadMuseum(true); draw(); const n = root.querySelector("[data-msearch]"); n.focus(); n.setSelectionRange(at, at); }, 300); return; }
   if (el.dataset.pick && pickEl === el) { pickAct = -1; const d = el.parentElement.querySelector(".ed-drop"); if (d) d.innerHTML = withCurrent(el.dataset.pick, el._was, el.value === el._was ? "" : el.value); }
   if (el.dataset.f && !el.dataset.pick && el.dataset.f !== "year") {   // plain boxes save while typing (as one Undo step)
@@ -861,6 +997,7 @@ root.addEventListener("change", (e) => {
   const el = e.target;
   if (el.dataset.file) return putPhoto(openId, +el.dataset.file, el.files[0]);
   if (el.dataset.rel) return setRelease();
+  if (el.dataset.iuPerson != null) return pickPerson(el.value);
   if (el.dataset.trel != null) return setReleaseText(el.closest("tr").dataset.key, el.value, el);
   if (el.dataset.thide != null) { const key = el.closest("tr").dataset.key, to = el.checked; change(key, to ? "Hidden from the museum" : "Showing in the museum", (x) => { mcache.get(x).hidden = to; }); el.closest("tr").classList.toggle("dim", to); return; }
   if (el.dataset.mbrand != null || el.dataset.msort != null) {

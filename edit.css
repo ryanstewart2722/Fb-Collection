@@ -226,3 +226,27 @@ textarea.ed-in { resize: vertical; min-height: 70px; }
   .ed-top > .ed-tabs > * { flex: 1; justify-content: center; text-align: center; }
   .ed-top .ed-status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* "In use" links */
+.ed-inuse { display: flex; flex-direction: column; gap: 8px; }
+.ed-lk { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; background: #f6f6f6; }
+.ed-lk-pic { flex: none; width: 40px; height: 40px; border-radius: 6px; background: #fff; overflow: hidden; display: block; }
+.ed-lk-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ed-lk-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.ed-lk-txt b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-lk-txt span { font-size: 11px; color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-lk-txt em { font-style: normal; color: #c77700; }
+.ed-lk .ed-link { flex: none; font-size: 12px; }
+.ed-lkadd { align-self: flex-start; background: #f2f2f2; }
+.ed-find { border: 1px solid #e6e6e6; border-radius: 12px; padding: 12px; }
+.ed-find-res { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 360px; overflow: auto; }
+.ed-find-foot { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 0; font-size: 12px; }
+.ed-iu-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.ed-iu-add select { flex: 1 1 200px; min-width: 0; }
+/* the preview shows the page at phone size, in a narrower column */
+@media (min-width: 1181px) { body:not(.ed-noprev) .ed-cols:not(.ed-tmode) { grid-template-columns: 300px minmax(380px, 1fr) 420px; } }
+@media (min-width: 761px) {
+  .ed-cols.ed-tmode { grid-template-columns: minmax(0, 1fr) 420px; }
+  .ed-prev-frame { background: #f0f0f0; box-shadow: none; }
+  .ed-prev iframe { background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px #e3e3e3; }
+}

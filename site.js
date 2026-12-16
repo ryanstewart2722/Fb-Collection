@@ -248,6 +248,7 @@ window.momsKeepScroll = function (box, fn, anchor) {
 // (your item, your collection; for admins the museum entry or list too). Pages with nothing for you to change show nothing.
 function editCorner(me, admin, myId, heads) {
   var path = location.pathname, q = new URLSearchParams(location.search), href = "";
+  if (window.self !== window.top) return;   // not inside the editor's preview
   if (/^\/(edit|organize|museum-admin|signin|account)\.html/.test(path)) return;
   var put = function (h, label) {
     if (!h) return;
