@@ -3,7 +3,8 @@
 html.moms-loading .controls,
 html.moms-loading .refine-tab,
 html.moms-loading .m-pop,
-html.moms-loading .ab-edit { visibility: hidden; }
+html.moms-loading .ab-edit,
+html.moms-loading .board-close { visibility: hidden; }   /* the Close on item and board pages waits until the loader lifts */
 /* the museum's hover picture must never show over the loader (Ryan's recording, 2026-12-15) */
 html.moms-loading img.preview { display: none !important; }
 /* the page keeps building underneath (pictures keep loading), just invisible and out of the way */
