@@ -297,3 +297,24 @@ body.ed-reviewing [data-act="undo"], body.ed-reviewing .ed-prevbtn, body.ed-revi
 .ed-recut-levels b { font-weight: 500; font-size: 13px; }
 .ed-recut-levels span { font-size: 12px; color: #8a8a8a; }
 .ed-recut-acts { flex-wrap: wrap; }
+
+/* Suggest an edit (anyone signed in) */
+.ed-sugpage { max-width: 640px; margin: 0 auto 30px; padding: 6px 20px 24px; }
+body.ed-suggesting main#ed { overflow: auto; }
+body.ed-suggesting .ed-top { top: 0; }
+.ed-sugtop .ed-photo { width: 160px; cursor: default; }
+.ed-sugacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.ed-sugdone p { margin: 8px 0; }
+.ed-sugdone .ed-pill { text-decoration: none; display: inline-block; }
+/* Review › Suggested edits */
+.ed-sugwrap { flex: 1; min-height: 0; overflow: auto; }
+.ed-sugs { display: flex; flex-direction: column; gap: 10px; max-width: 900px; margin: 0 auto; }
+.ed-sug { background: #fff; border-radius: 12px; padding: 14px; }
+.ed-sug-head { display: flex; gap: 10px; align-items: center; }
+.ed-sug-head a { color: inherit; }
+.ed-sug-t { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.ed-sug-t th { text-align: left; font-weight: 400; color: #8a8a8a; font-size: 12px; padding: 4px 6px; }
+.ed-sug-t td { padding: 6px; border-top: 1px solid #eee; vertical-align: top; overflow-wrap: anywhere; }
+.ed-sug-t td.was { color: #8a8a8a; }
+.ed-sug-t b { font-weight: 500; }
+.ed-sug-note { margin: 10px 0 0; font-size: 13px; color: #444; }

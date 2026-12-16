@@ -266,7 +266,12 @@ function editCorner(me, admin, myId, heads) {
       .catch(function () {});
     return;
   }
-  if (path === "/board.html") { if (admin && q.get("type") && q.get("slug")) put("/edit.html?mode=museum&type=" + encodeURIComponent(q.get("type")) + "&slug=" + encodeURIComponent(q.get("slug"))); return; }
+  if (path === "/board.html") {
+    if (!q.get("type") || !q.get("slug")) return;
+    if (admin) put("/edit.html?mode=museum&type=" + encodeURIComponent(q.get("type")) + "&slug=" + encodeURIComponent(q.get("slug")));
+    else put("/edit.html?suggest=" + encodeURIComponent(q.get("type")) + "&slug=" + encodeURIComponent(q.get("slug")), "Suggest an edit");   // everyone else: a suggestion for the admins to approve
+    return;
+  }
   if (who) { if (who === me) put("/edit.html"); else if (admin) put("/edit.html?u=" + encodeURIComponent(who)); return; }
   var t = path.match(/^\/(decks|trucks|wheels|obstacles|misc)\//);
   if (admin && (t || path === "/" || path === "/index.html")) { put("/edit.html?mode=museum" + (t ? "&type=" + t[1] : "")); return; }

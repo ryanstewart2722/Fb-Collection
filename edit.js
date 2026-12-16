@@ -127,7 +127,7 @@ let showMore = false;
 /* ---------- loading ---------- */
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { root.innerHTML = `<p class="ed-note">Sign in to edit your collection. <a href="/signin.html?next=edit.html">Sign in</a></p>`; return; }
+  if (!session) { root.innerHTML = `<p class="ed-note">${new URLSearchParams(location.search).get("suggest") ? "Sign in to suggest an edit." : "Sign in to edit your collection."} <a href="/signin.html?next=${encodeURIComponent(location.pathname.slice(1) + location.search)}">Sign in</a></p>`; return; }
   me = owner = session.user.id;
   const p = await sb.from("profiles").select("role,username").eq("id", me).maybeSingle();
   myName = ownerName = p.data?.username || "";
@@ -139,6 +139,16 @@ async function start() {
   }
   if (admin && q.get("mode") === "museum") mode = "museum";
   if (admin && q.get("mode") === "review") mode = "review";
+  if (MTYPES.includes(q.get("suggest")) && q.get("slug")) {   // anyone signed in: suggest a fix to a museum entry
+    mode = "suggest";
+    await loadLists();
+    const res = await sb.from(q.get("suggest")).select("*").eq("slug", q.get("slug")).maybeSingle();
+    if (!res.data) { root.innerHTML = `<p class="ed-note">That museum entry wasn't found.</p>`; return; }
+    const r = res.data; r._brand = brandName(r.brand_id); r._collab = brandName((r.extra_brand_ids || [])[0]);
+    sug = { t: q.get("suggest"), r, vals: {}, sent: false };
+    if (admin) countReview();
+    return draw();
+  }
   loadLists();
   if (admin) { countReview(); sb.from("profiles").select("id,username").order("username").then((r) => { people = (r.data || []).filter((x) => x.username); const el = root.querySelector(".ed-whose"); if (el) el.outerHTML = whoseSel(); }); }
   try { const r = await fetch(ASSET("user-cuts/index.json"), { cache: "no-cache" }); if (r.ok) RECUTS = await r.json(); } catch { /* none */ }
@@ -170,12 +180,12 @@ async function start() {
   draw();
   root.querySelector(".ed-row.on")?.scrollIntoView({ block: "center" });
 }
-let reviewN = 0, rvCounts = [0, 0], rvTab = "review";
+let reviewN = 0, rvCounts = [0, 0, 0], rvTab = "review";
 function reviewPane() {   // the waiting list: the old editor's Review (all its actions kept), in the new look
   return `<div class="ed-review">
-    <div class="ed-review-bar"><span class="ed-tabs"><button type="button" data-rvtab="review" class="${rvTab === "review" ? "on" : ""}">Uploads & submissions${rvCounts[0] ? ` <b class="ed-badge">${rvCounts[0]}</b>` : ""}</button><button type="button" data-rvtab="links" class="${rvTab === "links" ? "on" : ""}">Product links${rvCounts[1] ? ` <b class="ed-badge">${rvCounts[1]}</b>` : ""}</button></span>
-      <a class="ed-link" href="/museum-admin.html?tab=${rvTab}" target="_blank" rel="noopener">Open on its own ↗</a></div>
-    <iframe class="ed-review-frame" title="Review" src="/museum-admin.html?tab=${rvTab}&embed=1"></iframe></div>`;
+    <div class="ed-review-bar"><span class="ed-tabs"><button type="button" data-rvtab="review" class="${rvTab === "review" ? "on" : ""}">Uploads & submissions${rvCounts[0] ? ` <b class="ed-badge">${rvCounts[0]}</b>` : ""}</button><button type="button" data-rvtab="links" class="${rvTab === "links" ? "on" : ""}">Product links${rvCounts[1] ? ` <b class="ed-badge">${rvCounts[1]}</b>` : ""}</button><button type="button" data-rvtab="edits" class="${rvTab === "edits" ? "on" : ""}">Suggested edits${rvCounts[2] ? ` <b class="ed-badge">${rvCounts[2]}</b>` : ""}</button></span>
+      ${rvTab === "edits" ? "" : `<a class="ed-link" href="/museum-admin.html?tab=${rvTab}" target="_blank" rel="noopener">Open on its own ↗</a>`}</div>
+    ${rvTab === "edits" ? `<div class="ed-sugwrap">${suggestionsPane()}</div>` : `<iframe class="ed-review-frame" title="Review" src="/museum-admin.html?tab=${rvTab}&embed=1"></iframe>`}</div>`;
 }
 async function countReview() {   // how many uploads and submissions are waiting, like the old editor's Review tab
   const [a, b, l] = await Promise.all([
@@ -183,8 +193,9 @@ async function countReview() {   // how many uploads and submissions are waiting
     sb.from("submissions").select("id", { count: "exact", head: true }).in("status", ["pending", "flagged"]),
     sb.from("collection_item_links").select("item_id", { count: "exact", head: true }).eq("link_status", "pending"),
   ]);
-  rvCounts = [(a.count || 0) + (b.count || 0), l.count || 0];
-  reviewN = rvCounts[0] + rvCounts[1];
+  const sg = await sb.from("museum_edits").select("id", { count: "exact", head: true }).eq("status", "pending");
+  rvCounts = [(a.count || 0) + (b.count || 0), l.count || 0, sg.count || 0];
+  reviewN = rvCounts[0] + rvCounts[1] + rvCounts[2];
   if (reviewN && root.querySelector(".ed-top")) draw();
 }
 async function loadCollection() {
@@ -254,6 +265,7 @@ function draw() {
   document.body.classList.toggle("ed-open", !!open || (mode === "collection" && !!adding));
   root.innerHTML = `<div class="ed-top">
       ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button><button type="button" data-mode="review" class="${mode === "review" ? "on" : ""}">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</button></nav>`
+        : mode === "suggest" ? `<nav class="ed-tabs"><a href="/edit.html">My collection</a><button type="button" class="on">Suggest an edit</button></nav>`
         : `<nav class="ed-tabs"><button type="button" class="on">My collection</button></nav>`}
       <span class="ed-status" id="ed-status">${esc(statusText())}</span>
       ${mode === "museum" ? `<span class="ed-morewrap"><button type="button" class="ed-pill" data-act="moremenu" aria-expanded="${moreMenu}">More</button>${moreMenu ? `<span class="ed-menu">
@@ -267,7 +279,7 @@ function draw() {
       <button type="button" class="ed-pill" data-act="undo" ${undos.length ? "" : "disabled"} title="Undo the last change">Undo</button>
       <a class="ed-pill dark" href="${mode === "museum" ? "/" : ownerName ? "/u/" + encodeURIComponent(ownerName) : "/"}" data-act="done">Done</a>
     </div>
-    ${mode === "review" ? reviewPane() : tableOn() ? `<div class="ed-cols ed-tmode">
+    ${mode === "suggest" ? `<div class="ed-sugpage ed-panel">${suggestForm()}</div>` : mode === "review" ? reviewPane() : tableOn() ? `<div class="ed-cols ed-tmode">
       <section class="ed-panel ed-listcol ed-tablecol">${museumHead()}${museumTable()}</section>
       <section class="ed-panel ed-prev">${preview(open)}</section>
     </div>` : `<div class="ed-cols">
@@ -277,7 +289,8 @@ function draw() {
     </div>`}`;
   document.body.classList.toggle("ed-table-on", tableOn());
   document.body.classList.toggle("ed-noprev", !showPrev);
-  document.body.classList.toggle("ed-reviewing", mode === "review");
+  document.body.classList.toggle("ed-reviewing", mode === "review" || mode === "suggest");
+  document.body.classList.toggle("ed-suggesting", mode === "suggest");
   const l = root.querySelector(".ed-listcol"), f = root.querySelector(".ed-formcol");
   if (l && y.list) l.scrollTop = y.list;
   if (f && y.form) f.scrollTop = y.form;
@@ -469,6 +482,111 @@ function museumForm(r) {
     </div></div>`;
 }
 
+/* ---------- Suggest an edit: anyone signed in suggests fixes to a museum entry; admins approve them in Review ---------- */
+let sug = null;   // { t, r, vals, sent }
+const SUG_KEYS = (t) => [["name", "Name"], ...MCORE[t], ...MMORE[t]];
+function suggestForm() {
+  const { t, r } = sug, v = (k) => (k in sug.vals ? sug.vals[k] : mval(r, k));
+  if (sug.sent) return `<div class="ed-form ed-sugdone"><p class="ed-name" style="margin:0">Thanks!</p>
+      <p class="ed-hint">Your suggestion for “${esc(r.name)}” is with the museum's editors. Once they approve it, it shows on the page.</p>
+      <p><a class="ed-pill dark" href="${esc(pageUrl(r))}">Back to ${esc(r.name)}</a> <a class="ed-pill" href="/edit.html">Your collection</a></p></div>`;
+  const rel = releaseParts(r);
+  const f = (d) => (d[2] === "release" ? `<div class="ed-field wide"><span>Release</span><div class="ed-date">
+      <input class="ed-in" data-rel="y" value="${esc(rel.y)}" placeholder="Year" inputmode="numeric" maxlength="4" autocomplete="off">
+      <select class="ed-in" data-rel="m"><option value="">Month</option>${MONTHS.map((n, k) => `<option value="${k + 1}"${String(k + 1) === rel.m ? " selected" : ""}>${n}</option>`).join("")}</select>
+      <input class="ed-in" data-rel="d" value="${esc(rel.d)}" placeholder="Day" inputmode="numeric" maxlength="2" autocomplete="off"></div></div>` : field(d[0] === "name" ? [d[0], d[1], null, "wide"] : d, v(d[0])));
+  return `<div class="ed-form">
+    <p class="ed-kind" style="margin:4px 0 2px">Suggest an edit · ${esc(SEC[t][0])}</p>
+    <p class="ed-name" style="margin:0">${esc(r.name)}</p>
+    <p class="ed-hint">Change anything that's wrong or missing. The museum's editors check it before it goes on the page.</p>
+    <div class="ed-sugtop">${r.image_path ? `<div class="ed-photo"><img src="${esc(r.image_path)}" alt=""></div>` : ""}</div>
+    <div class="ed-fields">${SUG_KEYS(t).filter((d) => !["description"].includes(d[0])).map(f).join("")}</div>
+    <label class="ed-field wide"><span>Anything else? (a source, a link, a correction)</span><textarea class="ed-in" data-sugnote rows="3" maxlength="1000"></textarea></label>
+    <div class="ed-sugacts"><button type="button" class="ed-pill dark" data-act="sugsend">Send suggestion</button><a class="ed-pill" href="${esc(pageUrl(r))}">Cancel</a></div>
+  </div>`;
+}
+function sugRelease() {   // what the release boxes say now, as { date, precision } (or null for none)
+  const box = root.querySelector(".ed-date"); if (!box) return undefined;
+  const g = (n) => box.querySelector(`[data-rel="${n}"]`).value.trim(), y = parseInt(g("y"), 10), m = parseInt(g("m"), 10), d = parseInt(g("d"), 10);
+  if (g("y") && !(y > 1900 && y < 2200)) return "bad";
+  const pad = (n) => String(n).padStart(2, "0");
+  return y ? { date: `${y}-${pad(m || 1)}-${pad(d && m ? d : 1)}`, precision: d && m ? "day" : m ? "month" : "year" } : null;
+}
+async function sendSuggestion() {
+  const { t, r } = sug, changes = {};
+  root.querySelectorAll(".ed-form [data-f]").forEach((el) => {   // what's typed in every box, against what's on the page now
+    const k = el.dataset.f, kind = el.dataset.pick; let v = el.value.trim();
+    if (kind && LISTS[kind] && k !== "molds") v = standard(kind, v);
+    if (k === "molds") v = v.split(",").map((x) => standard("mold", x)).filter(Boolean).join(", ");
+    if (kind === "color") v = titleColour(v);
+    if (v !== String(mval(r, k) ?? "")) changes[k] = v;
+  });
+  const rel = sugRelease();
+  if (rel === "bad") return say("That year doesn't look right.");
+  const relNow = r.release_date ? { date: r.release_date, precision: r.release_precision || "day" } : null;
+  if (rel !== undefined && JSON.stringify(rel) !== JSON.stringify(relNow)) changes.release = rel;
+  const note = root.querySelector("[data-sugnote]")?.value.trim() || "";
+  if (!Object.keys(changes).length && !note) return say("Nothing changed yet. Change a box, or write a note.");
+  const b = root.querySelector('[data-act="sugsend"]'); if (b) b.disabled = true;
+  const res = await sb.from("museum_edits").insert({ museum_type: t, museum_id: r.id, changes, note: note || null });
+  if (res.error) { if (b) b.disabled = false; return say("Couldn't send it: " + res.error.message); }
+  sug.sent = true; draw(); scrollTo(0, 0);
+}
+
+/* ---------- Review › Suggested edits (admins) ---------- */
+let sugList = null;   // [{ e: museum_edits row, r: museum row, who }]
+const SUG_LABEL = (t, k) => (k === "release" ? "Release" : (SUG_KEYS(t).find((d) => d[0] === k) || [k, k])[1]);
+function sugText(t, k, v) {
+  if (k === "release") { if (!v) return "none"; const [y, m, d] = v.date.split("-"); return v.precision === "year" ? y : v.precision === "month" ? MONTHS[+m - 1] + " " + y : `${+d} ${MONTHS[+m - 1]} ${y}`; }
+  return v === "" || v == null ? "empty" : String(v);
+}
+async function loadSuggestions() {
+  const { data, error } = await sb.from("museum_edits").select("*, profiles(username)").eq("status", "pending").order("created_at");
+  if (error) { sugList = []; say("Couldn't load the suggestions: " + error.message); return draw(); }
+  await loadLists();
+  const out = [];
+  for (const e of data) {
+    const res = await sb.from(e.museum_type).select("*").eq("id", e.museum_id).maybeSingle();
+    if (!res.data) continue;
+    const r = res.data; r._brand = brandName(r.brand_id); r._collab = brandName((r.extra_brand_ids || [])[0]);
+    const key = e.museum_type + ":" + r.id; if (!saving.has(key)) { mcache.set(key, r); saved.set(key, structuredClone(r)); }
+    out.push({ e, r: mcache.get(key), who: e.profiles?.username || "someone" });
+  }
+  sugList = out; draw();
+}
+function suggestionsPane() {
+  if (!sugList) { loadSuggestions(); return `<p class="ed-hint" style="padding:10px">Loading…</p>`; }
+  if (!sugList.length) return `<p class="ed-empty">No suggested edits waiting.</p>`;
+  return `<div class="ed-sugs">${sugList.map(({ e, r, who }, n) => {
+    const t = e.museum_type, keys = Object.keys(e.changes || {});
+    const now = (k) => (k === "release" ? (r.release_date ? { date: r.release_date, precision: r.release_precision || "day" } : null) : mval(r, k));
+    return `<div class="ed-sug" data-sug="${n}">
+      <div class="ed-sug-head">${lkThumb(r.image_path)}<span class="ed-lk-txt"><b><a href="${esc(`/board.html?type=${t}&slug=${encodeURIComponent(r.slug)}`)}" target="_blank" rel="noopener">${esc(r.name)}</a></b><span>${esc(SEC[t][0])} · suggested by <a href="/u/${esc(who)}" target="_blank" rel="noopener">${esc(who)}</a> · ${esc(new Date(e.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</span></span></div>
+      ${keys.length ? `<table class="ed-sug-t"><tr><th></th><th>Now</th><th>Suggested</th></tr>${keys.map((k) => `<tr><td><label><input type="checkbox" data-sugk="${esc(k)}" checked> ${esc(SUG_LABEL(t, k))}</label></td><td class="was">${esc(sugText(t, k, now(k)))}</td><td><b>${esc(sugText(t, k, e.changes[k]))}</b></td></tr>`).join("")}</table>` : ""}
+      ${e.note ? `<p class="ed-sug-note">“${esc(e.note)}”</p>` : ""}
+      <div class="ed-sugacts">${keys.length ? `<button type="button" class="ed-pill dark" data-act="sugok">Apply ticked</button>` : `<button type="button" class="ed-pill dark" data-act="sugok">Done</button>`}<button type="button" class="ed-pill" data-act="sugopen">Open in the editor</button><button type="button" class="ed-link danger" data-act="sugno">Reject</button></div>
+    </div>`; }).join("")}</div>`;
+}
+async function sugDecide(n, ok) {
+  const s = sugList[n]; if (!s) return;
+  const { e } = s, key = e.museum_type + ":" + e.museum_id;
+  if (ok) {
+    const picked = [...root.querySelectorAll(`[data-sug="${n}"] [data-sugk]`)].filter((c) => c.checked).map((c) => c.dataset.sugk);
+    const was = mode; mode = "museum";   // the museum's own saving (Undo, brands, molds) does the work
+    try {
+      for (const k of picked) {
+        const v = e.changes[k];
+        if (k === "release") change(key, "Release", (x) => { const o = mcache.get(x); o.release_date = v ? v.date : null; o.release_precision = v ? v.precision : null; });
+        else { const d = SUG_KEYS(e.museum_type).find((x) => x[0] === k); setMuseumField(key, k, v, d?.[2]); }
+      }
+    } finally { mode = was; }
+  }
+  const r = await sb.from("museum_edits").update({ status: ok ? "approved" : "rejected", reviewed_at: new Date().toISOString() }).eq("id", e.id).select("id");
+  if (r.error || !r.data?.length) return say("Couldn't mark it: " + (r.error?.message || "not allowed"));
+  sugList.splice(n, 1); rvCounts[2] = Math.max(0, (rvCounts[2] || 1) - 1); reviewN = rvCounts[0] + rvCounts[1] + rvCounts[2];
+  draw(); say(ok ? "Applied. It's on the museum page now." : "Rejected.", ok);
+}
+
 /* ---------- "In use": which museum entry a collection item is (or is made of), from both sides ---------- */
 const LINKABLE = { setups: ["decks", "trucks", "wheels"], decks: ["decks"], trucks: ["trucks"], wheels: ["wheels"], obstacles: ["obstacles"], misc: ["misc"] };
 const USE_SECS = { decks: ["decks", "setups"], wheels: ["wheels", "setups"], trucks: ["trucks", "setups"], obstacles: ["obstacles"], misc: ["misc"] };
@@ -596,6 +714,7 @@ async function useAct(act, iid) {
 /* ---------- live preview: the real page, refreshed after each save ---------- */
 function pageUrl(open) {
   if (!open) return "";
+  if (mode === "suggest") return `/board.html?type=${sug.t}&slug=${encodeURIComponent(open.slug)}`;
   if (mode === "museum") return `/board.html?type=${mtype}&slug=${encodeURIComponent(open.slug)}`;
   return `/item.html?id=${encodeURIComponent(open.id)}`;
 }
@@ -1057,6 +1176,7 @@ function openDrop(el) {
 }
 function closeDrop() { root.querySelectorAll(".ed-drop").forEach((d) => d.remove()); pickEl = null; }
 function commitField(el, v) {
+  if (mode === "suggest") { const kind = el.dataset.pick; let x = String(v ?? "").trim(); if (kind && LISTS[kind] && el.dataset.f !== "molds") x = standard(kind, x); if (kind === "color") x = titleColour(x); sug.vals[el.dataset.f] = x; if (el.isConnected) el.value = x; return; }
   const k = el.dataset.f, kind = el.dataset.pick || (k === "year" ? "year" : null);
   const key = el.closest("tr[data-key]")?.dataset.key || mopen;
   const out = mode === "museum" ? setMuseumField(key, k, v, kind) : setItemField(openId, k, v, kind);
@@ -1089,7 +1209,7 @@ root.addEventListener("click", async (e) => {
   const t = e.target, act = t.closest("[data-act]")?.dataset.act;
   const m = t.closest("[data-mode]")?.dataset.mode;
   const rt = t.closest("[data-rvtab]")?.dataset.rvtab;
-  if (rt && rt !== rvTab) { rvTab = rt; return draw(); }
+  if (rt && rt !== rvTab) { rvTab = rt; if (rt === "edits") sugList = null; return draw(); }
   if (m && m !== mode) { if (mode === "review") countReview(); mode = m; showMore = false; if (mode === "museum" && !mrows.length) { draw(); await loadMuseum(true); } return draw(); }
   const s = t.closest("[data-sec]:not(.ed-row)")?.dataset.sec;
   if (s) { sec = s; return draw(); }
@@ -1138,6 +1258,10 @@ root.addEventListener("click", async (e) => {
     case "details": document.body.classList.remove("ed-show-prev"); return;
     case "more": showMore = !showMore; return draw();
     case "moremenu": moreMenu = !moreMenu; return draw();
+    case "sugsend": return sendSuggestion();
+    case "sugok": return sugDecide(+t.closest("[data-sug]").dataset.sug, true);
+    case "sugno": return confirm("Reject this suggestion? Nothing on the museum changes.") && sugDecide(+t.closest("[data-sug]").dataset.sug, false);
+    case "sugopen": { const s = sugList[+t.closest("[data-sug]").dataset.sug]; location.href = `/edit.html?mode=museum&type=${s.e.museum_type}&slug=${encodeURIComponent(s.r.slug)}`; return; }
     case "recut": recutting = { id: mode === "museum" ? mopen : openId, n: +t.closest("[data-act]").dataset.n, choose: true }; return draw();
     case "recut-go": { const lv = +t.closest("[data-act]").dataset.level, rc = recutting; if (!rc) return; if (rc.cut) URL.revokeObjectURL(rc.cut.preview); return startRecut(rc.id, rc.n, lv); }
     case "recut-use": return useRecut();
@@ -1182,7 +1306,7 @@ root.addEventListener("change", (e) => {
   if (e.target.matches("[data-whose]")) { location.href = "/edit.html" + (e.target.value ? "?u=" + encodeURIComponent(e.target.value) : ""); return; }
   const el = e.target;
   if (el.dataset.file) return putPhoto(openId, +el.dataset.file, el.files[0]);
-  if (el.dataset.rel) return setRelease();
+  if (el.dataset.rel) return mode === "suggest" ? undefined : setRelease();
   if (el.dataset.iuPerson != null) return pickPerson(el.value);
   if (el.dataset.trel != null) return setReleaseText(el.closest("tr").dataset.key, el.value, el);
   if (el.dataset.thide != null) { const key = el.closest("tr").dataset.key, to = el.checked; change(key, to ? "Hidden from the museum" : "Showing in the museum", (x) => { mcache.get(x).hidden = to; }); el.closest("tr").classList.toggle("dim", to); return; }
