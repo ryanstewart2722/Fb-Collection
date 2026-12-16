@@ -136,6 +136,7 @@ async function start() {
     if (o.data) { owner = o.data.id; ownerName = o.data.username; }
   }
   if (admin && q.get("mode") === "museum") mode = "museum";
+  if (admin && q.get("mode") === "review") mode = "review";
   loadLists();
   if (admin) countReview();
   try { const r = await fetch(ASSET("user-cuts/index.json"), { cache: "no-cache" }); if (r.ok) RECUTS = await r.json(); } catch { /* none */ }
@@ -167,14 +168,21 @@ async function start() {
   draw();
   root.querySelector(".ed-row.on")?.scrollIntoView({ block: "center" });
 }
-let reviewN = 0;
+let reviewN = 0, rvCounts = [0, 0], rvTab = "review";
+function reviewPane() {   // the waiting list: the old editor's Review (all its actions kept), in the new look
+  return `<div class="ed-review">
+    <div class="ed-review-bar"><span class="ed-tabs"><button type="button" data-rvtab="review" class="${rvTab === "review" ? "on" : ""}">Uploads & submissions${rvCounts[0] ? ` <b class="ed-badge">${rvCounts[0]}</b>` : ""}</button><button type="button" data-rvtab="links" class="${rvTab === "links" ? "on" : ""}">Product links${rvCounts[1] ? ` <b class="ed-badge">${rvCounts[1]}</b>` : ""}</button></span>
+      <a class="ed-link" href="/museum-admin.html?tab=${rvTab}" target="_blank" rel="noopener">Open on its own ↗</a></div>
+    <iframe class="ed-review-frame" title="Review" src="/museum-admin.html?tab=${rvTab}&embed=1"></iframe></div>`;
+}
 async function countReview() {   // how many uploads and submissions are waiting, like the old editor's Review tab
   const [a, b, l] = await Promise.all([
     sb.from("collection_items").select("id", { count: "exact", head: true }).in("status", ["pending", "flagged"]),
     sb.from("submissions").select("id", { count: "exact", head: true }).in("status", ["pending", "flagged"]),
     sb.from("collection_item_links").select("item_id", { count: "exact", head: true }).eq("link_status", "pending"),
   ]);
-  reviewN = (a.count || 0) + (b.count || 0) + (l.count || 0);
+  rvCounts = [(a.count || 0) + (b.count || 0), l.count || 0];
+  reviewN = rvCounts[0] + rvCounts[1];
   if (reviewN && root.querySelector(".ed-top")) draw();
 }
 async function loadCollection() {
@@ -242,14 +250,14 @@ function draw() {
   const open = mode === "museum" ? mopen && mcache.get(mopen) : openId && items.get(openId);
   document.body.classList.toggle("ed-open", !!open);
   root.innerHTML = `<div class="ed-top">
-      ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button><a href="/museum-admin.html?tab=review">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</a></nav>`
+      ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button><button type="button" data-mode="review" class="${mode === "review" ? "on" : ""}">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</button></nav>`
         : `<nav class="ed-tabs"><button type="button" class="on">My collection</button></nav>`}
       <span class="ed-status" id="ed-status">${esc(statusText())}</span>
       <button type="button" class="ed-pill ed-prevbtn${showPrev ? " on" : ""}" data-act="toggleprev" title="Show the page beside the editor">Preview</button>
       <button type="button" class="ed-pill" data-act="undo" ${undos.length ? "" : "disabled"} title="Undo the last change">Undo</button>
       <a class="ed-pill dark" href="${mode === "museum" ? "/" : ownerName ? "/u/" + encodeURIComponent(ownerName) : "/"}" data-act="done">Done</a>
     </div>
-    ${tableOn() ? `<div class="ed-cols ed-tmode">
+    ${mode === "review" ? reviewPane() : tableOn() ? `<div class="ed-cols ed-tmode">
       <section class="ed-panel ed-listcol ed-tablecol">${museumHead()}${museumTable()}</section>
       <section class="ed-panel ed-prev">${preview(open)}</section>
     </div>` : `<div class="ed-cols">
@@ -259,6 +267,7 @@ function draw() {
     </div>`}`;
   document.body.classList.toggle("ed-table-on", tableOn());
   document.body.classList.toggle("ed-noprev", !showPrev);
+  document.body.classList.toggle("ed-reviewing", mode === "review");
   const l = root.querySelector(".ed-listcol"), f = root.querySelector(".ed-formcol");
   if (l && y.list) l.scrollTop = y.list;
   if (f && y.form) f.scrollTop = y.form;
@@ -915,7 +924,9 @@ root.addEventListener("click", async (e) => {
   if (noClick) return e.preventDefault();
   const t = e.target, act = t.closest("[data-act]")?.dataset.act;
   const m = t.closest("[data-mode]")?.dataset.mode;
-  if (m && m !== mode) { mode = m; showMore = false; if (mode === "museum" && !mrows.length) { draw(); await loadMuseum(true); } return draw(); }
+  const rt = t.closest("[data-rvtab]")?.dataset.rvtab;
+  if (rt && rt !== rvTab) { rvTab = rt; return draw(); }
+  if (m && m !== mode) { if (mode === "review") countReview(); mode = m; showMore = false; if (mode === "museum" && !mrows.length) { draw(); await loadMuseum(true); } return draw(); }
   const s = t.closest("[data-sec]:not(.ed-row)")?.dataset.sec;
   if (s) { sec = s; return draw(); }
   const mv = t.closest("[data-mview]")?.dataset.mview;

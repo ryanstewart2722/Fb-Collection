@@ -26,6 +26,7 @@ SKIP_FILES = {"CNAME", ".gitignore"}
 TEXT = {".html", ".js", ".css", ".json", ".txt", ".xml"}
 
 BANNER_JS = """(function () {
+  if (window.self !== window.top) return;   // once is enough: not again inside the editor's preview or Review
   var b = document.createElement("div");
   b.textContent = "STAGING \\u00b7 test site, not the real museum";
   b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99998;background:#ff3b30;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:6px 9px;border-radius:3px;letter-spacing:.04em;pointer-events:none;opacity:.92";

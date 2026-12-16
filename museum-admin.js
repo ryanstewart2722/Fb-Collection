@@ -43,7 +43,7 @@ const TYPES = {
 let brands = [];
 const TAB_KEY = "moms-editor-tab";   // the page you were on comes back after a refresh
 const savedTab = () => { try { const t = new URLSearchParams(location.search).get("tab") || localStorage.getItem(TAB_KEY); return document.querySelector(`.ad-tabs [data-tab="${t}"]`) ? t : "decks"; } catch { return "decks"; } };
-const rememberTab = (t) => { try { localStorage.setItem(TAB_KEY, t); } catch { /* private window */ } };
+const rememberTab = (t) => { if (document.documentElement.classList.contains("embed")) return; try { localStorage.setItem(TAB_KEY, t); } catch { /* private window */ } };
 let tab = savedTab();
 let list = { rows: [], total: 0, search: "", brand: "", photo: "", tab: "", sort: (() => { try { return localStorage.getItem("me-sort") === "added" ? "added" : "release"; } catch { return "release"; } })() };
 let fromReview = false;   // the entry being edited was just added from the Review tab

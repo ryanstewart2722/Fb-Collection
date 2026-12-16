@@ -250,3 +250,13 @@ textarea.ed-in { resize: vertical; min-height: 70px; }
   .ed-prev-frame { background: #f0f0f0; box-shadow: none; }
   .ed-prev iframe { background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px #e3e3e3; }
 }
+
+/* Review tab */
+.ed-review { display: flex; flex-direction: column; height: calc(100dvh - var(--bar-h, 46px) - var(--ed-top)); padding: 0 10px 10px; box-sizing: border-box; }
+.ed-review-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 8px; }
+.ed-review-bar .ed-tabs { background: #fff; border-radius: 999px; padding: 3px; }
+.ed-review-bar .ed-tabs button { display: inline-flex; align-items: center; gap: 6px; }
+.ed-review-frame { flex: 1; width: 100%; border: 0; border-radius: 12px; background: #f0f0f0; }
+body.ed-reviewing [data-act="undo"], body.ed-reviewing .ed-prevbtn, body.ed-reviewing .ed-status { visibility: hidden; }
+@media (min-width: 761px) { body.edit-page main#ed > .ed-review { flex: 1; height: auto; min-height: 0; } }
+@media (max-width: 760px) { .ed-review { height: calc(100dvh - var(--bar-h, 46px) - 110px); padding: 0 6px 6px; } .ed-review-bar .ed-link { display: none; } }
