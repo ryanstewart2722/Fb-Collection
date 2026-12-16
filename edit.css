@@ -318,3 +318,13 @@ body.ed-suggesting .ed-top { top: 0; }
 .ed-sug-t td.was { color: #8a8a8a; }
 .ed-sug-t b { font-weight: 500; }
 .ed-sug-note { margin: 10px 0 0; font-size: 13px; color: #444; }
+
+.ed-short { display: none; }
+@media (max-width: 760px) {
+  .ed-long { display: none; } .ed-short { display: inline; }
+  .ed-review-bar .ed-tabs { display: flex; width: 100%; box-sizing: border-box; }
+  .ed-review-bar .ed-tabs button { flex: 1; justify-content: center; padding-left: 6px; padding-right: 6px; }
+  /* the More menu: full width under the bar, never off screen */
+  .ed-morewrap { position: static; }
+  .ed-menu { left: 10px; right: 10px; top: 100%; min-width: 0; }
+}
