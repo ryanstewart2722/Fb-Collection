@@ -5,7 +5,7 @@
 // search; collections and Featured: List/Image), through momsLoader.begin(). Loads that finish within a moment show nothing,
 // and loading more boards while scrolling never shows it. Add ?loader=0 to an address to turn it off for that page.
 (function () {
-  var LOOP_MS = 2500, MAX_WAIT = 10000, QUICK_MS = 300;
+  var LOOP_MS = 2000, MIN_LOOPS = 2, MAX_WAIT = 10000, QUICK_MS = 300;
   if (/[?&]loader=0\b/.test(location.search)) { window.momsLoader = { begin: function () {} }; return; }
   var root = document.documentElement;
   var framesTxt = null, framesP = fetch("/loader/frames.svg?v=nollie2").then(function (r) { return r.ok ? r.text() : null; })
@@ -68,9 +68,9 @@
         groups[frame].style.display = "inline";
         if (frame === 0) loops++;
       }
-      // done = page ready and at least one full loop played, ending on the loop's last frame; or the file never came
+      // done = page ready and at least two full loops played (Ryan, 2026-12-16: "always have it play twice", 2s each), ending on the loop's last frame; or the file never came
       var noFrames = !groups.length && Date.now() - started > 3000;
-      if (ready && (loops >= 1 && frame === 0 || noFrames)) return finish();
+      if (ready && (loops >= MIN_LOOPS && frame === 0 || noFrames)) return finish();
       timer = setTimeout(tick, step());
     }
     timer = setTimeout(tick, step());

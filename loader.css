@@ -18,9 +18,15 @@ html.moms-loading .moms-loader {
   position: fixed; top: var(--bar-h, 46px); left: 0; right: 0; bottom: 0; z-index: 14;   /* just under the top bar */
   padding: 20px; background: #fff;
   transition: opacity 0.4s ease;
+  /* the words stay where they were when the drawing was 664px (--a0) and centred with them; the drawing now fills the
+     space above them (Ryan, 2026-12-16: "as big as it can be without moving the loading text") */
+  --a0: min(664px, 100vw - 40px, 100dvh - var(--bar-h, 46px) - 120px);
+  justify-content: flex-end;
+  padding-bottom: calc((100dvh - var(--bar-h, 46px) - var(--a0) - 37.2px) / 2);
 }
 .moms-loader.out { opacity: 0; }
-.moms-loader .ld-art { width: min(664px, 100%, calc(100dvh - var(--bar-h, 46px) - 120px)); aspect-ratio: 1; position: relative; }
+/* as big as fits between the top bar (+20px) and the words (Ryan, 2026-12-16: bigger; was 664px at most) */
+.moms-loader .ld-art { width: min(100%, calc((100dvh - var(--bar-h, 46px) + var(--a0) - 77.2px) / 2)); flex: none; aspect-ratio: 1; position: relative; }
 .moms-loader .ld-art > img,
 .moms-loader .ld-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .moms-loader .ld-text {
