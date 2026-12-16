@@ -14,7 +14,7 @@ The Museum of Mini Skateboards (museumofminiskateboards.org): an archive of fing
 | Database connection (public key) | `moms-config.js` (Supabase, live project) |
 | In-browser photo cut-out | `photo.js`, model in `models/` |
 | Product pictures | `Images/museum/<type>/` |
-| Generated pages, do not hand-edit | `p/` products, `u/` users, `og/` share pictures, `decks/` `trucks/` `wheels/` `obstacles/` `misc/` type pages |
+| Generated pages, do not hand-edit | `p/` products, `u/` users, `i/` collection items, `b/` brands, `og/` share pictures, `decks/` `trucks/` `wheels/` `obstacles/` `misc/` type pages |
 | Scripts | `scripts/` |
 | Scheduled jobs | `.github/workflows/` |
 | Test site (staging) | branch `staging`, staging.museumofminiskateboards.org (password) |
