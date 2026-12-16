@@ -231,16 +231,46 @@ window.momsKeepScroll = function (box, fn, anchor) {
   var id = s && s.user && s.user.id;
   if (top) { top.textContent = "Sign in"; top.href = "/signin.html"; }
   if (!id || typeof MOMS === "undefined") return;
-  fetch(MOMS.url + "/rest/v1/profiles?select=username&id=eq." + id, { headers: { apikey: MOMS.key } })
+  var heads = { apikey: MOMS.key }; if (s.access_token) heads.Authorization = "Bearer " + s.access_token;
+  fetch(MOMS.url + "/rest/v1/profiles?select=username,role&id=eq." + id, { headers: heads })
     .then(function (r) { return r.json(); })
     .then(function (rows) {
       var u = rows[0] && rows[0].username; if (!u) return;
+      editCorner(u, rows[0].role === "admin" || rows[0].role === "editor", id, heads);
       if (top) { top.href = "/u/" + u; if (top.dataset.prev !== undefined) top.dataset.prev = "My Collection"; else top.textContent = "My Collection"; }
       document.querySelectorAll("[data-me]").forEach(function (a) { a.href = "/u/" + u + (a.dataset.hash || ""); });
       document.querySelectorAll("[data-mine]").forEach(function (a) { a.href = "/u/" + u; });
       document.querySelectorAll("[data-logout]").forEach(function (out) { out.classList.remove("off"); out.removeAttribute("aria-disabled"); out.removeAttribute("tabindex"); out.addEventListener("click", function () { try { localStorage.removeItem("sb-alfsnqpxmptvuvakyzcl-auth-token"); } catch (e) {} }); });
     }).catch(function () {});
 })();
+
+// "Edit" in the bottom-right corner when you're signed in: opens the editor on what this page shows
+// (your item, your collection; for admins the museum entry or list too). Pages with nothing for you to change show nothing.
+function editCorner(me, admin, myId, heads) {
+  var path = location.pathname, q = new URLSearchParams(location.search), href = "";
+  if (/^\/(edit|organize|museum-admin|signin|account)\.html/.test(path)) return;
+  var put = function (h, label) {
+    if (!h) return;
+    var a = document.createElement("a"); a.className = "edit-corner"; a.href = h; a.textContent = label || "Edit";
+    document.body.appendChild(a);
+  };
+  var m = path.match(/^\/u\/([^\/?#]+)/), who = m ? decodeURIComponent(m[1]) : path === "/collection.html" ? "r" : "";
+  var short = path.match(/^\/(i|p)\/([^\/]+)(?:\/([^\/]+))?/);   // the short addresses item and board pages switch to: /i/<id>/, /p/<type>/<slug>/
+  if (short && short[1] === "i") { path = "/item.html"; q.set("id", decodeURIComponent(short[2])); }
+  if (short && short[1] === "p" && short[3]) { path = "/board.html"; q.set("type", short[2]); q.set("slug", decodeURIComponent(short[3])); }
+  if (path === "/item.html" && q.get("id")) {
+    fetch(MOMS.url + "/rest/v1/collection_items?select=user_id&id=eq." + encodeURIComponent(q.get("id")), { headers: heads })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) { var o = rows[0] && rows[0].user_id; if (o && (o === myId || admin)) put("/edit.html?item=" + encodeURIComponent(q.get("id"))); })
+      .catch(function () {});
+    return;
+  }
+  if (path === "/board.html") { if (admin && q.get("type") && q.get("slug")) put("/edit.html?mode=museum&type=" + encodeURIComponent(q.get("type")) + "&slug=" + encodeURIComponent(q.get("slug"))); return; }
+  if (who) { if (who === me) put("/edit.html"); else if (admin) put("/edit.html?u=" + encodeURIComponent(who)); return; }
+  var t = path.match(/^\/(decks|trucks|wheels|obstacles|misc)\//);
+  if (admin && (t || path === "/" || path === "/index.html")) { put("/edit.html?mode=museum" + (t ? "&type=" + t[1] : "")); return; }
+  put("/edit.html");
+}
 
 // Refresh (or Back) keeps you exactly where you were. The browser's own version restores the position before the page has
 // finished loading its boards, so it lands somewhere else; this waits until the page is tall enough, then goes there.

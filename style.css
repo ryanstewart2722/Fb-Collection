@@ -784,3 +784,9 @@ body:not(.has-refine) .controls { padding-right: 0; }
 
 /* desktop image view: only the board you're actually on is clickable */
 @media (hover: hover) { body:not(.scrub) .grid .item:not(.on) { cursor: default; } }
+
+/* "Edit" in the bottom-right corner, only when signed in (site.js). Plain text, always 12px. */
+.edit-corner { position: fixed; right: 14px; bottom: 12px; z-index: 30; font-size: 12px; line-height: 1; color: #fff; mix-blend-mode: difference; text-decoration: none; padding: 6px 2px; }   /* black on white, white on black */
+.edit-corner:hover { text-decoration: underline; text-underline-offset: 3px; }
+body.mnav-open .edit-corner, html.moms-loading .edit-corner { opacity: 0; pointer-events: none; }
+@media (max-width: 760px) { .edit-corner { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 8px 4px; } }

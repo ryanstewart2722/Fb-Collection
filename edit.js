@@ -106,7 +106,8 @@ let me = null, admin = false, myName = "", owner = null, ownerName = "";
 let mode = "collection", BRANDS = [];
 let items = new Map(), links = new Map(), urls = new Map(), RECUTS = {}; const okCuts = new Set();
 let sec = "all", query = "", openId = null, adding = false;
-let mtype = "decks", mrows = [], mtotal = 0, mquery = "", mopen = null; const mcache = new Map();
+let mtype = "decks", mrows = [], mtotal = 0, mquery = "", mopen = null, mbrand = "", msort = "new";
+const MSORTS = { new: ["Newest added", "created_at", false], old: ["Oldest added", "created_at", true], az: ["Name A–Z", "name", true], za: ["Name Z–A", "name", false], rel: ["Release, newest", "release_date", false], relold: ["Release, oldest", "release_date", true] }; const mcache = new Map();
 const undos = [];                 // { label, mode, before: [[id, snapshot | null]] }
 const originals = new Map();      // the first look at an item this visit, for "Revert to original"
 let showMore = false;
@@ -126,12 +127,45 @@ async function start() {
   }
   if (admin && q.get("mode") === "museum") mode = "museum";
   loadLists();
+  if (admin) countReview();
   try { const r = await fetch(ASSET("user-cuts/index.json"), { cache: "no-cache" }); if (r.ok) RECUTS = await r.json(); } catch { /* none */ }
+  if (admin && MTYPES.includes(q.get("type"))) mtype = q.get("type");
   await loadCollection();
   const want = q.get("item");
+  if (want && !items.has(want) && admin) {   // an admin opening someone else's item: open their collection
+    const r = await sb.from("collection_items").select("user_id").eq("id", want).maybeSingle();
+    if (r.data && r.data.user_id !== owner) {
+      owner = r.data.user_id;
+      ownerName = (await sb.from("profiles").select("username").eq("id", owner).maybeSingle()).data?.username || "";
+      await loadCollection();
+    }
+  }
   if (want && items.has(want)) openId = want;
-  if (mode === "museum") await loadMuseum(true);
+  if (mode === "museum") {
+    await loadMuseum(true);
+    const slug = q.get("slug");
+    if (slug) {
+      let r = mrows.find((x) => x.slug === slug);
+      if (!r) {
+        const res = await sb.from(mtype).select("*").eq("slug", slug).maybeSingle();
+        if (res.data) { r = res.data; r._brand = brandName(r.brand_id); r._collab = brandName((r.extra_brand_ids || [])[0]);
+          mcache.set(mtype + ":" + r.id, r); saved.set(mtype + ":" + r.id, structuredClone(r)); mrows.unshift(r); }
+      }
+      if (r) mopen = mtype + ":" + r.id;
+    }
+  }
   draw();
+  root.querySelector(".ed-row.on")?.scrollIntoView({ block: "center" });
+}
+let reviewN = 0;
+async function countReview() {   // how many uploads and submissions are waiting, like the old editor's Review tab
+  const [a, b, l] = await Promise.all([
+    sb.from("collection_items").select("id", { count: "exact", head: true }).in("status", ["pending", "flagged"]),
+    sb.from("submissions").select("id", { count: "exact", head: true }).in("status", ["pending", "flagged"]),
+    sb.from("collection_item_links").select("item_id", { count: "exact", head: true }).eq("link_status", "pending"),
+  ]);
+  reviewN = (a.count || 0) + (b.count || 0) + (l.count || 0);
+  if (reviewN && root.querySelector(".ed-top")) draw();
 }
 async function loadCollection() {
   const { data, error } = await sb.from("collection_items").select("*").eq("user_id", owner).order("position").order("created_at");
@@ -163,8 +197,13 @@ async function loadCuts() {
 }
 async function loadMuseum(reset) {
   if (reset) mrows = [];
-  let q = sb.from(mtype).select("*", { count: "exact" }).order("created_at", { ascending: false }).order("id", { ascending: false });
+  await loadLists();
+  const [, col, up] = MSORTS[msort] || MSORTS.new;
+  let q = sb.from(mtype).select("*", { count: "exact" }).order(col, { ascending: up, nullsFirst: false });
+  if (col !== "name") q = q.order("name", { ascending: true });
+  q = q.order("id", { ascending: false });
   if (mquery) q = q.ilike("name", `%${mquery}%`);
+  if (mbrand) q = q.or(`brand_id.eq.${+mbrand},extra_brand_ids.cs.{${+mbrand}}`);   // the brand's own, and its collabs
   const { data, error, count } = await q.range(mrows.length, mrows.length + 59);
   if (error) { say("Couldn't load the museum: " + error.message); return; }
   await loadLists();
@@ -192,7 +231,7 @@ function draw() {
   const open = mode === "museum" ? mopen && mcache.get(mopen) : openId && items.get(openId);
   document.body.classList.toggle("ed-open", !!open);
   root.innerHTML = `<div class="ed-top">
-      ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button></nav>`
+      ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button><a href="/museum-admin.html?tab=review">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</a></nav>`
         : `<nav class="ed-tabs"><button type="button" class="on">My collection</button></nav>`}
       <span class="ed-status" id="ed-status">${esc(statusText())}</span>
       <button type="button" class="ed-pill" data-act="undo" ${undos.length ? "" : "disabled"} title="Undo the last change">Undo</button>
@@ -236,6 +275,10 @@ function museumList() {
       <p class="ed-panel-title"><span>The museum</span><span>${mtotal}</span></p>
       <div class="ed-chips">${MTYPES.map((t) => `<button type="button" data-mtype="${t}" class="${mtype === t ? "on" : ""}">${SEC[t][1]}</button>`).join("")}</div>
       <input class="ed-search" type="search" placeholder="Search ${SEC[mtype][1].toLowerCase()}" value="${esc(mquery)}" data-msearch autocomplete="off">
+      <div class="ed-filters">
+        <label><span>Brand</span><select class="ed-in" data-mbrand><option value="">All brands</option>${[...BRANDS].sort((a, b) => a.name.localeCompare(b.name)).map((b) => `<option value="${b.id}"${String(b.id) === String(mbrand) ? " selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>
+        <label><span>Sort</span><select class="ed-in" data-msort>${Object.entries(MSORTS).map(([k, [l]]) => `<option value="${k}"${k === msort ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+      </div>
       <a class="ed-pill ed-add" href="/museum-admin.html" style="background:#f2f2f2">Add, review and photo tools: old editor ↗</a>
     </div>
     <div class="ed-list">${mrows.map((r) => {
@@ -743,6 +786,10 @@ root.addEventListener("change", (e) => {
   const el = e.target;
   if (el.dataset.file) return putPhoto(openId, +el.dataset.file, el.files[0]);
   if (el.dataset.rel) return setRelease();
+  if (el.dataset.mbrand != null || el.dataset.msort != null) {
+    if (el.dataset.mbrand != null) mbrand = el.value; else msort = el.value;
+    return loadMuseum(true).then(() => { draw(); root.querySelector(".ed-list")?.scrollTo(0, 0); });
+  }
   if (el.dataset.f && !el.dataset.pick) { clearTimeout(el._t); commitField(el, el.value); }
 });
 root.addEventListener("mousedown", (e) => {   // choosing from the drop-down (before the box loses focus)
