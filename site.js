@@ -273,7 +273,8 @@ function editCorner(me, admin, myId, heads) {
     return;
   }
   if (who && who === me) put("/edit.html");   // your own collection page
-  // Nothing anywhere else: not on the museum list and picture pages, Featured, or other people's collections (Ryan, 2026-12-16)
+  else if (who && admin) put("/edit.html?u=" + encodeURIComponent(who));   // admins: anyone's collection
+  // Nothing anywhere else: not on the museum list and picture pages or Featured (Ryan, 2026-12-16)
 }
 
 // Refresh (or Back) keeps you exactly where you were. The browser's own version restores the position before the page has
