@@ -798,5 +798,5 @@ body.mnav-open .edit-corner, html.moms-loading .edit-corner { opacity: 0; pointe
 @media (max-width: 760px) {
   .board-navs { left: calc(var(--gutter) - 4px); bottom: calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
   .board-navs .board-nav { padding: 8px 4px; }
-  .edit-corner { right: calc(var(--gutter) - 4px); }
+  .edit-corner { right: 12px; }   /* phones: the Edit button stays stuck in its usual corner */
 }
