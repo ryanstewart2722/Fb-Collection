@@ -554,7 +554,8 @@ function saveState() {
   if (F.size[0] || F.size[1]) p.set("size", F.size.join("-"));
   F.year.forEach((v) => p.append("year", v));
   if (F.order) p.set("order", F.order);
-  history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
+  // the page's own path goes in front: the type pages (/trucks/ etc.) set <base href="/">, so a bare "?..." would turn into the main page's address
+  history.replaceState(null, "", p.toString() ? `${location.pathname}?${p}` : location.pathname);
 }
 
 document.querySelectorAll("[data-view]").forEach((a) => a.addEventListener("click", (e) => {
