@@ -126,7 +126,7 @@ async function load() {
   root.innerHTML = `
     <div class="board-img">${photo ? `<img${/\.gif($|\?)/i.test(photo) ? ' class="gif"' : ""}${Number(i.details && i.details.photo_scale) > 0 ? ` style="scale:${Math.min(Number(i.details.photo_scale), 2)}"` : ""} src="${esc(photo)}" alt="${esc(title)}">` : ""}${photo2 ? `<img class="second${/\.gif($|\?)/i.test(photo2) ? " gif" : ""}" src="${esc(photo2)}" alt="${esc(title)} (2)">` : ""}</div>
     <a class="board-close" href="${esc(owner ? `/u/${encodeURIComponent(owner.username)}` : backHref)}">Close</a>
-    ${prev ? `<a class="board-nav prev" href="${esc(link(prev))}">Previous</a><a class="board-nav next" href="${esc(link(next))}">Next</a>` : ""}
+    ${prev ? `<nav class="board-navs"><a class="board-nav prev" href="${esc(link(prev))}">Previous</a><a class="board-nav next" href="${esc(link(next))}">Next</a></nav>` : ""}
     <div class="board-info">
       <h1>${esc(title)}</h1>
       <button class="board-fav" id="im-like" type="button" hidden></button>
