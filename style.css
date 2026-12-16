@@ -796,6 +796,6 @@ body.mnav-open .edit-corner, html.moms-loading .edit-corner { opacity: 0; pointe
 .board-navs .board-nav { position: static; font-size: 12px; line-height: 1; padding: 6px 2px; }
 @media (min-width: 761px) { .edit-corner { right: calc(var(--gutter) - 2px); } }   /* computers: lines up with the page edge, like Previous (phones keep it where it was) */
 @media (max-width: 760px) {
-  .board-navs { left: calc(var(--gutter) - 4px); bottom: calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
+  .board-navs { left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); gap: 12px; }   /* phones: mirrors the stuck Edit button (right: 12px), same baseline */
   .board-navs .board-nav { padding: 8px 4px; }
 }
