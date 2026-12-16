@@ -15,16 +15,16 @@ const ORDER = ["setups", "decks", "trucks", "wheels", "obstacles", "misc"];
 // [key, label, picker list, wide]. The first group is what shows in the museum's list and its black hover bar, so it comes first.
 const CORE = {
   setups:    [["maker", "Deck brand", "brand"], ["trucks", "Trucks"], ["wheels", "Wheels"], ["year", "Year", "year"]],
-  decks:     [["maker", "Brand", "brand"], ["mold", "Mold", "mold"], ["size", "Size", "size"], ["color", "Colour", "color"], ["year", "Year", "year"]],
-  trucks:    [["maker", "Brand", "brand"], ["size", "Size", "size"], ["color", "Colour", "color"], ["year", "Year", "year"]],
-  wheels:    [["maker", "Brand", "brand"], ["color", "Colour", "color"], ["material", "Material", "material"], ["duro", "Duro", "duro"], ["year", "Year", "year"]],
-  obstacles: [["maker", "Brand", "brand"], ["material", "Material", "material"], ["color", "Colour", "color"], ["year", "Year", "year"]],
-  misc:      [["maker", "Brand", "brand"], ["material", "Material", "material"], ["color", "Colour", "color"], ["year", "Year", "year"]],
+  decks:     [["maker", "Brand", "brand"], ["mold", "Mold", "mold"], ["size", "Size", "size"], ["color", "Color", "color"], ["year", "Year", "year"]],
+  trucks:    [["maker", "Brand", "brand"], ["size", "Size", "size"], ["color", "Color", "color"], ["year", "Year", "year"]],
+  wheels:    [["maker", "Brand", "brand"], ["color", "Color", "color"], ["material", "Material", "material"], ["duro", "Duro", "duro"], ["year", "Year", "year"]],
+  obstacles: [["maker", "Brand", "brand"], ["material", "Material", "material"], ["color", "Color", "color"], ["year", "Year", "year"]],
+  misc:      [["maker", "Brand", "brand"], ["material", "Material", "material"], ["color", "Color", "color"], ["year", "Year", "year"]],
 };
 const MORE = {
   setups: [["Deck"], ["collab", "Collab brand", "brand"], ["deck_mold", "Mold", "mold"], ["deck_size", "Size", "size"], ["deck_shape", "Shape", "shape"],
-    ["Trucks"], ["truck_maker", "Brand", "brand"], ["truck_size", "Size", "size"], ["truck_color", "Colour", "color"], ["truck_collab", "Collab brand", "brand"],
-    ["Wheels"], ["wheel_maker", "Brand", "brand"], ["wheel_color", "Colour", "color"], ["wheel_material", "Material", "material"], ["wheel_duro", "Duro", "duro"], ["wheel_collab", "Collab brand", "brand"],
+    ["Trucks"], ["truck_maker", "Brand", "brand"], ["truck_size", "Size", "size"], ["truck_color", "Color", "color"], ["truck_collab", "Collab brand", "brand"],
+    ["Wheels"], ["wheel_maker", "Brand", "brand"], ["wheel_color", "Color", "color"], ["wheel_material", "Material", "material"], ["wheel_duro", "Duro", "duro"], ["wheel_collab", "Collab brand", "brand"],
     ["notes", "Notes", null, "text"]],
   decks: [["collab", "Collab brand", "brand"], ["shape", "Shape", "shape"], ["graphic", "Graphic"], ["made_in", "Made in", "madein"], ["notes", "Notes", null, "text"]],
   trucks: [["collab", "Collab brand", "brand"], ["notes", "Notes", null, "text"]],
@@ -35,11 +35,11 @@ const MORE = {
 // the museum (admins): the same idea, on the museum's own columns
 const MTYPES = ["decks", "trucks", "wheels", "obstacles", "misc"];
 const MCORE = {
-  decks: [["brand", "Brand", "brand"], ["color", "Colour", "color"], ["size", "Size", "size"], ["molds", "Mold", "mold"], ["release", "Release", "release"]],
-  trucks: [["brand", "Brand", "brand"], ["color", "Colour", "color"], ["size", "Size", "size"], ["release", "Release", "release"]],
-  wheels: [["brand", "Brand", "brand"], ["color", "Colour", "color"], ["material", "Material", "material"], ["duro", "Duro", "duro"], ["release", "Release", "release"]],
-  obstacles: [["brand", "Brand", "brand"], ["color", "Colour", "color"], ["material", "Material", "material"], ["size", "Size", "size"], ["release", "Release", "release"]],
-  misc: [["brand", "Brand", "brand"], ["color", "Colour", "color"], ["material", "Material", "material"], ["size", "Size", "size"], ["release", "Release", "release"]],
+  decks: [["brand", "Brand", "brand"], ["color", "Color", "color"], ["size", "Size", "size"], ["molds", "Mold", "mold"], ["release", "Release", "release"]],
+  trucks: [["brand", "Brand", "brand"], ["color", "Color", "color"], ["size", "Size", "size"], ["release", "Release", "release"]],
+  wheels: [["brand", "Brand", "brand"], ["color", "Color", "color"], ["material", "Material", "material"], ["duro", "Duro", "duro"], ["release", "Release", "release"]],
+  obstacles: [["brand", "Brand", "brand"], ["color", "Color", "color"], ["material", "Material", "material"], ["size", "Size", "size"], ["release", "Release", "release"]],
+  misc: [["brand", "Brand", "brand"], ["color", "Color", "color"], ["material", "Material", "material"], ["size", "Size", "size"], ["release", "Release", "release"]],
 };
 const MMORE = {
   decks: [["collab", "Collab brand", "brand"], ["shape", "Shape", "shape"], ["drop_no", "Drop"], ["drop_title", "Drop title"], ["mold_code", "Mold letter"], ["graphic", "Graphic"], ["made_in", "Made in", "madein"], ["description", "Description", null, "text"]],
@@ -109,11 +109,11 @@ let sec = "all", query = "", openId = null, adding = false;
 let mtype = "decks", mrows = [], mtotal = 0, mquery = "", mopen = null, mbrand = "", msort = "new", mview = "table";
 // the museum as a table (computers): [key, column name, picker, sort column]
 const TCOLS = {
-  decks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Colour", "color", "color"], ["size", "Size", "size", "size"], ["molds", "Mold", "mold", "molds"], ["shape", "Shape", "shape", "shape"], ["drop_no", "Drop", null, "drop_no"], ["release", "Release", null, "release_date"]],
-  trucks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Colour", "color", "color"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
-  wheels: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Colour", "color", "color"], ["material", "Material", "material", "material"], ["duro", "Duro", "duro", "duro"], ["release", "Release", null, "release_date"]],
-  obstacles: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["color", "Colour", "color", "color"], ["material", "Material", "material", "material"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
-  misc: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["color", "Colour", "color", "color"], ["material", "Material", "material", "material"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
+  decks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Color", "color", "color"], ["size", "Size", "size", "size"], ["molds", "Mold", "mold", "molds"], ["shape", "Shape", "shape", "shape"], ["drop_no", "Drop", null, "drop_no"], ["release", "Release", null, "release_date"]],
+  trucks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Color", "color", "color"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
+  wheels: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Color", "color", "color"], ["material", "Material", "material", "material"], ["duro", "Duro", "duro", "duro"], ["release", "Release", null, "release_date"]],
+  obstacles: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["color", "Color", "color", "color"], ["material", "Material", "material", "material"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
+  misc: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["color", "Color", "color", "color"], ["material", "Material", "material", "material"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
 };
 let showPrev = false; try { showPrev = localStorage.getItem("moms-ed-preview") === "1"; } catch { /* private mode */ }   // the live preview is off unless you turn it on
 const tableOn = () => mode === "museum" && mview === "table" && innerWidth >= 1000;
@@ -248,7 +248,7 @@ function mval(r, k) {
 function draw() {
   const y = { list: root.querySelector(".ed-listcol")?.scrollTop, form: root.querySelector(".ed-formcol")?.scrollTop };
   const open = mode === "museum" ? mopen && mcache.get(mopen) : openId && items.get(openId);
-  document.body.classList.toggle("ed-open", !!open);
+  document.body.classList.toggle("ed-open", !!open || (mode === "collection" && !!adding));
   root.innerHTML = `<div class="ed-top">
       ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button><button type="button" data-mode="review" class="${mode === "review" ? "on" : ""}">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</button></nav>`
         : `<nav class="ed-tabs"><button type="button" class="on">My collection</button></nav>`}
@@ -262,7 +262,7 @@ function draw() {
       <section class="ed-panel ed-prev">${preview(open)}</section>
     </div>` : `<div class="ed-cols">
       <aside class="ed-panel ed-listcol">${mode === "museum" ? museumList() : collectionList()}</aside>
-      <section class="ed-panel ed-formcol">${open ? (mode === "museum" ? museumForm(open) : itemForm(open)) : `<p class="ed-empty">${mode === "museum" ? "Pick something from the museum to edit it." : items.size ? "Pick something on the left to edit it, or drag it to move it." : "Your collection is empty. Press + Add to start."}</p>`}</section>
+      <section class="ed-panel ed-formcol">${mode === "collection" && adding ? addPane() : open ? (mode === "museum" ? museumForm(open) : itemForm(open)) : `<p class="ed-empty">${mode === "museum" ? "Pick something from the museum to edit it." : items.size ? "Pick something on the left to edit it, or drag it to move it." : "Your collection is empty. Press + Add to start."}</p>`}</section>
       <section class="ed-panel ed-prev">${preview(open)}</section>
     </div>`}`;
   document.body.classList.toggle("ed-table-on", tableOn());
@@ -283,8 +283,7 @@ function collectionList() {
       <p class="ed-panel-title"><span>${owner === me ? "Your collection" : esc(ownerName) + "'s collection"}</span><span>${items.size}</span></p>
       <div class="ed-chips"><button type="button" data-sec="all" class="${sec === "all" ? "on" : ""}">All</button>${ORDER.map((s) => `<button type="button" data-sec="${s}" class="${sec === s ? "on" : ""}">${SEC[s][1]}</button>`).join("")}</div>
       <input class="ed-search" type="search" placeholder="Search" value="${esc(query)}" data-search autocomplete="off">
-      ${owner === me ? (adding ? `<p class="ed-group" style="margin:12px 0 6px">What are you adding?</p><div class="ed-chips">${ORDER.map((s) => `<button type="button" data-new="${s}">${SEC[s][0]}</button>`).join("")}<button type="button" data-act="cancel-add">Cancel</button></div>`
-        : `<button type="button" class="ed-pill dark ed-add" data-act="add">+ Add</button>`) : ""}
+      ${owner === me ? `<button type="button" class="ed-pill dark ed-add" data-act="add">+ Add</button>` : ""}
     </div>
     <div class="ed-list">${groups.map(([s, l]) => `${sec === "all" ? `<p class="ed-group">${SEC[s][1]}</p>` : ""}${l.map(row).join("") || `<p class="ed-group">Nothing here yet.</p>`}`).join("") || `<p class="ed-group">Nothing matches.</p>`}</div>`;
 }
@@ -453,7 +452,7 @@ function linkBox(i) {
   const f = finding && finding.id === i.id ? finding : null;
   return rows + (f ? `<div class="ed-find">
         <p class="ed-group" style="margin:0 0 6px">Find the ${esc(kind(f.t))}</p>
-        <input class="ed-in" type="search" data-findq value="${esc(f.q)}" placeholder="A name, brand, colour or size" autocomplete="off">
+        <input class="ed-in" type="search" data-findq value="${esc(f.q)}" placeholder="A name, brand, color or size" autocomplete="off">
         <div class="ed-find-res">${findResults(f)}</div>
         <p class="ed-find-foot"><button type="button" class="ed-link" data-act="findcancel">Cancel</button><a class="ed-link" href="/submit.html?type=${f.t}&name=${encodeURIComponent(i.name)}" target="_blank" rel="noopener">Not in the museum? Submit it ↗</a></p></div>`
       : missing.map((t) => `<button type="button" class="ed-pill ed-lkadd" data-act="findlink" data-t="${t}">+ Find the ${esc(kind(t))} in the museum</button>`).join(""))
@@ -680,6 +679,10 @@ function undo() {
   u.before.forEach(([id, was]) => {
     if (u.mode === "museum") { if (was) mcache.set(id, was), (mrows = mrows.map((x) => (mtype + ":" + x.id === id ? was : x))); }
     else if (was) { items.set(id, was.row); links.set(id, was.links); }
+    else {   // undoing an add: take it away again
+      sb.from("collection_items").delete().eq("id", id).then((r) => { if (r.error) say("Couldn't undo the add: " + r.error.message); });
+      items.delete(id); links.delete(id); saved.delete(id); if (openId === id) openId = null; return;
+    }
     queue(id, true);
   });
   draw(); say("Undone: " + u.label);
@@ -774,19 +777,79 @@ async function putPhoto(id, n, file) {
   } catch (e) { say("Couldn't add the photo: " + (e.message || e)); draw(); }
 }
 
-/* ---------- adding and removing ---------- */
-async function addItem(section) {
+/* ---------- adding: what is it? is it in the museum? (it fills itself in and links), or add it yourself ---------- */
+const FIND_IN = { setups: "decks", decks: "decks", trucks: "trucks", wheels: "wheels", obstacles: "obstacles", misc: "misc" };   // a setup starts from its deck
+function addPane() {
+  const a = adding, back = `<button type="button" class="ed-pill ed-addback" data-act="${a.step === "type" ? "cancel-add" : "add"}">‹ ${a.step === "type" ? "Cancel" : "Back"}</button>`;
+  if (a.step === "type") return `<div class="ed-panel-head ed-form-head" style="padding:14px 0 6px">${back}</div><div class="ed-form ed-addpane">
+      <p class="ed-name" style="margin:0">Add to your collection</p><p class="ed-hint">What is it?</p>
+      <div class="ed-kinds">${ORDER.map((s) => `<button type="button" data-addkind="${s}">${SEC[s][0]}</button>`).join("")}</div></div>`;
+  const k = SEC[a.sec][0].toLowerCase().replace(/\.$/, ""), t = FIND_IN[a.sec];
+  if (a.step === "own") return `<div class="ed-panel-head ed-form-head" style="padding:14px 0 6px">${back}</div><div class="ed-form ed-addpane">
+      <p class="ed-name" style="margin:0">Add it yourself</p><p class="ed-hint">Give it a name. You can add the photo and the rest next.</p>
+      <input class="ed-in" data-addname value="${esc(a.name || a.q || "")}" placeholder="Name, with its color (e.g. Strings, Blue)" autocomplete="off" autocapitalize="words">
+      <button type="button" class="ed-pill dark" data-act="addown" style="margin-top:12px">Add ${esc(k)}</button></div>`;
+  return `<div class="ed-panel-head ed-form-head" style="padding:14px 0 6px">${back}</div><div class="ed-form ed-addpane">
+      <p class="ed-name" style="margin:0">Is it in the museum?</p>
+      <p class="ed-hint">${a.sec === "setups" ? "Find its deck. The name, brand, mold and size fill in, and it shows under “In Use” on that deck's page. You can link the trucks and wheels next." : `Find the ${esc(k)}. Its details fill in for you, and it shows under “In Use” on that page.`}</p>
+      <input class="ed-in" type="search" data-addq value="${esc(a.q)}" placeholder="A name, brand, color or size" autocomplete="off">
+      <div class="ed-find-res ed-add-res">${addResults()}</div>
+      <button type="button" class="ed-pill ed-lkadd" data-act="addownstep" style="margin-top:12px">It's not in the museum: add it myself</button></div>`;
+}
+function addResults() {
+  const a = adding;
+  if (!a.q.trim()) return `<p class="ed-hint">Type a few words: a name, brand, color or size.</p>`;
+  if (!a.res) return `<p class="ed-hint">Looking…</p>`;
+  if (!a.res.length) return `<p class="ed-hint">Nothing matched. Try fewer words, or add it yourself below.</p>`;
+  const mine = new Set([...links.values()].flat().map((l) => l.museum_type + ":" + l.museum_id));
+  let close = false;
+  return a.res.slice(0, 24).map(({ t, r, close: c }) => (c && !close ? (close = true, `<p class="ed-group">Close, but not exact</p>`) : "")
+    + `<div class="ed-lk">${lkThumb(r.image_path)}<span class="ed-lk-txt"><b>${esc(museumName(t, r))}</b><span>${esc(museumInfo(t, r))}${mine.has(t + ":" + r.id) ? " · <em>you have this already</em>" : ""}</span></span><button type="button" class="ed-pill dark" data-act="addpick" data-t="${t}" data-mid="${r.id}">This is it</button></div>`).join("");
+}
+let addSeq = 0, addTimer;
+async function runAddFind() {
+  const a = adding, n = ++addSeq;
+  if (!a || a.step !== "find" || !a.q.trim()) return;
+  let res = [];
+  try { res = await searchMuseum(FIND_IN[a.sec], a.q); } catch (e) { console.error(e); }
+  if (n !== addSeq || adding !== a) return;
+  a.res = res;
+  const box = root.querySelector(".ed-add-res"); if (box) box.innerHTML = addResults();
+}
+// the item's details, read from the museum entry (names without the brand, with the color: the site's naming rules)
+function fromMuseum(section, t, r) {
+  const brand = r.brands?.name || brandName(r.brand_id), collab = brandName((r.extra_brand_ids || [])[0]);
+  const yr = r.release_date ? String(r.release_date).slice(0, 4) : "";
+  const mold = [].concat(r.molds || [])[0] || "";
+  let name = t === "decks" ? momsDeckName(r) : r.name;
+  if (brand && name.toLowerCase().startsWith(brand.toLowerCase() + " ")) name = name.slice(brand.length + 1);
+  if (r.color && !name.toLowerCase().includes(String(r.color).toLowerCase())) name += ", " + r.color;
+  const d = {}, put = (k, v) => { if (v) d[k] = String(v); };
+  if (section === "setups") { put("maker", brand); put("collab", collab); put("deck_mold", mold); put("deck_size", r.size); put("deck_shape", r.shape); put("year", yr); }
+  else { put("maker", brand); put("collab", collab); put("color", r.color); put("year", yr);
+    if (section === "decks") { put("mold", mold); put("size", r.size); put("shape", r.shape); put("made_in", r.made_in); put("graphic", r.graphic); }
+    if (section === "trucks" || section === "obstacles" || section === "misc") put("size", r.size);
+    if (section === "wheels") { put("material", r.material); put("duro", r.duro); }
+    if (section === "obstacles" || section === "misc") put("material", r.material); }
+  return { name: name.slice(0, 120), details: d };
+}
+async function addItem(section, from) {
   adding = false;
   const position = sorted(section).reduce((m, i) => Math.max(m, i.position || 0), 0) + 1;
   try {
-    const r = must(await sb.from("collection_items").insert({ section, name: "New " + SEC[section][0].toLowerCase(), details: {}, position }).select());
+    const r = must(await sb.from("collection_items").insert({ section, name: from?.name || "New " + SEC[section][0].toLowerCase(), details: from?.details || {}, position }).select());
     const row = r.data[0];
     items.set(row.id, row); links.set(row.id, []); saved.set(row.id, structuredClone(row));
+    if (from?.link) {   // linked to the museum entry it came from (it shows under that page's "In Use" once approved)
+      const l = await sb.from("collection_item_links").insert({ item_id: row.id, museum_type: from.link.t, museum_id: from.link.id }).select("link_status").maybeSingle();
+      if (!l.error) links.set(row.id, [{ museum_type: from.link.t, museum_id: from.link.id, link_status: l.data?.link_status || "pending" }]);
+      mlinked.delete(row.id);
+    }
     openId = row.id; sec = sec === "all" ? "all" : section;
     undos.push({ label: "Added", mode: "collection", t: Date.now(), before: [[row.id, null]] });
     draw();
-    const n = root.querySelector('.ed-form [data-f="name"]'); n?.focus(); n?.select();
-    say("Added. Give it a name, and add a photo.", true);
+    if (from) { root.querySelector('.ed-photo[data-photo="1"]')?.classList.add("ed-wants"); say(from.link ? "Added and linked to the museum. Now add your own photo." : "Added. Now add a photo.", true); }
+    else { const n = root.querySelector('.ed-form [data-f="name"]'); n?.focus(); n?.select(); say("Added. Give it a name, and add a photo.", true); }
   } catch (e) { say("Couldn't add: " + e.message); }
 }
 async function removeItem(id) {
@@ -938,12 +1001,12 @@ root.addEventListener("click", async (e) => {
   if (trow && mopen !== trow.dataset.key) { mopen = trow.dataset.key; paintPreview(); }
   const mt = t.closest("[data-mtype]")?.dataset.mtype;
   if (mt) { mtype = mt; mopen = null; await loadMuseum(true); return draw(); }
-  const nw = t.closest("[data-new]")?.dataset.new;
-  if (nw) return addItem(nw);
+  const ak = t.closest("[data-addkind]")?.dataset.addkind;
+  if (ak) { adding = { step: "find", sec: ak, q: "", res: null }; draw(); return root.querySelector("[data-addq]")?.focus(); }
   const r = t.closest(".ed-row");
   if (r && !act) {
     if (r.dataset.mid) mopen = mtype + ":" + r.dataset.mid; else openId = r.dataset.id;
-    iuPerson = ""; iuItems = null; finding = null;
+    iuPerson = ""; iuItems = null; finding = null; adding = false;
     document.body.classList.remove("ed-show-prev");
     if (phone()) history.pushState({ ed: 1 }, "");
     draw(); root.querySelector(".ed-formcol")?.scrollTo(0, 0); if (phone()) scrollTo(0, 0);
@@ -963,9 +1026,13 @@ root.addEventListener("click", async (e) => {
     case "iu-add": { const sel = root.querySelector("[data-iu-item]"); if (sel?.value) return useAct("iu-add", sel.value); return; }
     case "iu-ok": return useAct("iu-ok", t.closest("[data-act]").dataset.iid);
     case "iu-rm": if (!confirm("Remove it from “In Use” on this museum page? Their item stays in their collection.")) return; return useAct("iu-rm", t.closest("[data-act]").dataset.iid);
-    case "add": adding = true; return draw();
+    case "add": adding = { step: "type" }; openId = null; finding = null; if (phone() && !history.state?.ed) history.pushState({ ed: 1 }, ""); return draw();
+    case "addownstep": adding = { ...adding, step: "own" }; draw(); return root.querySelector("[data-addname]")?.focus();
+    case "addown": { const nm = root.querySelector("[data-addname]")?.value.trim(); if (!nm) return say("Give it a name first."); return addItem(adding.sec, { name: nm, details: {} }); }
+    case "addpick": { const b = t.closest("[data-act]"), hit = adding.res.find((x) => x.t === b.dataset.t && String(x.r.id) === b.dataset.mid); if (!hit) return; b.disabled = true;
+      const f = fromMuseum(adding.sec, hit.t, hit.r); return addItem(adding.sec, { ...f, link: { t: hit.t, id: hit.r.id } }); }
     case "cancel-add": adding = false; return draw();
-    case "back": if (phone() && history.state?.ed) return history.back(); openId = null; mopen = null; return draw();
+    case "back": if (phone() && history.state?.ed) return history.back(); openId = null; mopen = null; adding = false; return draw();
     case "prev": document.body.classList.add("ed-show-prev"); return sizeFrame();
     case "details": document.body.classList.remove("ed-show-prev"); return;
     case "more": showMore = !showMore; return draw();
@@ -985,7 +1052,7 @@ root.addEventListener("click", async (e) => {
     }
   }
 });
-addEventListener("popstate", () => { if (openId || mopen) { openId = null; mopen = null; document.body.classList.remove("ed-show-prev"); draw(); } });
+addEventListener("popstate", () => { if (openId || mopen || adding) { openId = null; mopen = null; adding = false; document.body.classList.remove("ed-show-prev"); draw(); } });
 root.addEventListener("focusin", (e) => {
   const el = e.target, tr = el.closest?.("tr[data-key]");
   if (el.matches?.(".ed-tin")) requestAnimationFrame(() => el === document.activeElement && el.select());   // a click on a cell selects what's in it, like a spreadsheet
@@ -997,6 +1064,7 @@ root.addEventListener("focusin", (e) => {
 root.addEventListener("input", (e) => {
   const el = e.target;
   if (el.dataset.search != null) { query = el.value; const at = el.selectionStart; draw(); const n = root.querySelector("[data-search]"); n.focus(); n.setSelectionRange(at, at); return; }
+  if (el.dataset.addq != null && adding) { adding.q = el.value; adding.res = null; clearTimeout(addTimer); addTimer = setTimeout(runAddFind, 200); return; }
   if (el.dataset.findq != null && finding) { finding.q = el.value; clearTimeout(findTimer); findTimer = setTimeout(runFind, 200); return; }
   if (el.dataset.msearch != null) { mquery = el.value; clearTimeout(el._t); const at = el.selectionStart; el._t = setTimeout(async () => { await loadMuseum(true); draw(); const n = root.querySelector("[data-msearch]"); n.focus(); n.setSelectionRange(at, at); }, 300); return; }
   if (el.dataset.pick && pickEl === el) { pickAct = -1; const d = el.parentElement.querySelector(".ed-drop"); if (d) d.innerHTML = withCurrent(el.dataset.pick, el._was, el.value === el._was ? "" : el.value); }
@@ -1042,6 +1110,7 @@ root.addEventListener("keydown", (e) => {
     el.blur(); const to = next?.children[n]?.querySelector("input"); if (to) { to.focus(); to.select?.(); }
     return;
   }
+  if (e.key === "Enter" && el.dataset.addname != null) { e.preventDefault(); root.querySelector('[data-act="addown"]')?.click(); return; }
   if (e.key === "Enter" && el.matches("input.ed-in, input.ed-name")) el.blur();
 });
 document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "z" && !e.target.closest("input, textarea")) { e.preventDefault(); root.querySelector('[data-act="undo"]')?.click(); } });

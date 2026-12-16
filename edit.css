@@ -260,3 +260,12 @@ textarea.ed-in { resize: vertical; min-height: 70px; }
 body.ed-reviewing [data-act="undo"], body.ed-reviewing .ed-prevbtn, body.ed-reviewing .ed-status { visibility: hidden; }
 @media (min-width: 761px) { body.edit-page main#ed > .ed-review { flex: 1; height: auto; min-height: 0; } }
 @media (max-width: 760px) { .ed-review { height: calc(100dvh - var(--bar-h, 46px) - 110px); padding: 0 6px 6px; } .ed-review-bar .ed-link { display: none; } }
+
+/* the add flow */
+.ed-addpane .ed-hint { margin: 6px 0 14px; }
+.ed-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ed-kinds button { all: unset; cursor: pointer; text-align: center; padding: 26px 10px; border-radius: 12px; background: #f2f2f2; font-size: 14px; }
+.ed-kinds button:hover { background: #000; color: #fff; }
+.ed-add-res { max-height: none; }
+.ed-photo.ed-wants { box-shadow: inset 0 0 0 2px #000; }
+@media (max-width: 760px) { .ed-kinds { grid-template-columns: repeat(2, 1fr); } }
