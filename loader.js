@@ -8,7 +8,7 @@
   var LOOP_MS = 2500, MAX_WAIT = 10000, QUICK_MS = 300;
   if (/[?&]loader=0\b/.test(location.search)) { window.momsLoader = { begin: function () {} }; return; }
   var root = document.documentElement;
-  var framesTxt = null, framesP = fetch("/loader/frames.svg?v=nollie1").then(function (r) { return r.ok ? r.text() : null; })
+  var framesTxt = null, framesP = fetch("/loader/frames.svg?v=nollie2").then(function (r) { return r.ok ? r.text() : null; })
     .then(function (t) { framesTxt = t; return t; }).catch(function () { return null; });
   var active = null;   // the loader now playing
 
@@ -32,7 +32,7 @@
     var box = document.createElement("div");
     box.className = "moms-loader";
     box.setAttribute("role", "status");
-    box.innerHTML = '<div class="ld-art"><img src="/loader/first.svg?v=nollie1" alt="" width="664" height="664"></div>' +
+    box.innerHTML = '<div class="ld-art"><img src="/loader/first.svg?v=nollie2" alt="" width="664" height="664"></div>' +
       '<p class="ld-text">Loading Site<span class="ld-dot">.</span><span class="ld-dot">.</span><span class="ld-dot">.</span></p>';
 
     // put it right under the top bar as soon as the top bar exists
