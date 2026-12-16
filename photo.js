@@ -421,6 +421,15 @@ window.momsRecut = async function (blob, level = 1, onStep) {
   const flat = document.createElement("canvas"); flat.width = w; flat.height = h;
   const fx = flat.getContext("2d"); fx.fillStyle = n && lum / n > 200 ? "#3a3a3a" : "#fff"; fx.fillRect(0, 0, w, h); fx.drawImage(c, 0, 0);
   const m = new Uint8ClampedArray(w * h * 4);
+  if (level === "deck") {   // trim to the deck's own outline: anything sticking out past its sides (a truck, a finger, a shadow) goes
+    let clear = 0; for (let i = 0; i < w * h; i += 3) if (d[i * 4 + 3] < 40) clear++;
+    if (clear / (w * h / 3) < 0.05) { onStep?.(1); if (!(await mlCut(flat, w, h, m))) return null; for (let i = 0; i < w * h; i++) d[i * 4 + 3] = Math.min(d[i * 4 + 3], m[i * 4 + 3]); }   // not cut out yet: cut first
+    onStep?.("deck");
+    if (!trimToDeck(d, w, h)) return null;
+    keepMainPieces(d, w, h);
+    x.putImageData(img, 0, 0);
+    return new Promise((r) => c.toBlob(r, "image/png"));
+  }
   onStep?.(1);
   if (!(await mlCut(flat, w, h, m))) return null;
   if (level >= 2) await closerCut(flat, w, h, m, onStep);
@@ -430,6 +439,41 @@ window.momsRecut = async function (blob, level = 1, onStep) {
   x.putImageData(img, 0, 0);
   return new Promise((r) => c.toBlob(r, "image/png"));
 };
+// A deck's two long sides are straight lines. Find them from the middle of the board (ignoring bumps that stick out),
+// then clear everything outside them. Works on a board standing up, slightly tilted is fine. Returns false if it can't tell.
+function trimToDeck(d, w, h) {
+  const L = [], R = [];
+  let y0 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) { let l = -1, r = -1; for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] >= 128) { if (l < 0) l = x; r = x; } L.push(l); R.push(r); if (l >= 0) { if (y0 < 0) y0 = y; y1 = y; } }
+  if (y0 < 0) return false;
+  const H = y1 - y0 + 1, a = y0 + Math.round(H * 0.15), b = y1 - Math.round(H * 0.15);
+  const fit = (E, out) => {   // straight line through the edge; bumps outward (out = -1 left, +1 right) don't count
+    let rows = []; for (let y = a; y <= b; y++) if (E[y] >= 0) rows.push(y);
+    let k = 0, c = 0;
+    for (let pass = 0; pass < 6 && rows.length > 8; pass++) {
+      let n = rows.length, sy = 0, se = 0, syy = 0, sye = 0;
+      for (const y of rows) { sy += y; se += E[y]; syy += y * y; sye += y * E[y]; }
+      const den = n * syy - sy * sy; k = den ? (n * sye - sy * se) / den : 0; c = (se - k * sy) / n;
+      const res = rows.map((y) => (E[y] - (k * y + c)) * out).sort((p, q) => p - q), med = res[Math.floor(res.length / 2)];
+      const keep = rows.filter((y) => (E[y] - (k * y + c)) * out <= Math.max(med, 0) + 1.5);
+      if (keep.length === rows.length) break; rows = keep;
+    }
+    return (y) => k * y + c;
+  };
+  const fl = fit(L, -1), fr = fit(R, 1), mid = (y0 + y1) / 2, bw = fr(mid) - fl(mid);
+  if (!(bw > w * 0.08) || Math.abs(fl(y0) - fl(y1)) > bw * 0.5) return false;   // not a standing board
+  let most = 0; for (let y = y0; y <= y1; y++) if (L[y] >= 0) most = Math.max(most, fl(y) - L[y], R[y] - fr(y));
+  if (most > bw * 0.08) return false;   // something big sticks out (wheels on a complete board): leave it alone
+  const tol = Math.max(1.5, bw * 0.006);
+  for (let y = 0; y < h; y++) {
+    const lo = fl(y) - tol, hi = fr(y) + tol;
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4 + 3, o = Math.max(lo - x, x - hi);
+      if (o >= 1) d[i] = 0; else if (o > 0) d[i] = Math.round(d[i] * (1 - o));
+    }
+  }
+  return true;
+}
 function alphaBox(m, w, h, min = 128) {
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[(y * w + x) * 4 + 3] >= min) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }

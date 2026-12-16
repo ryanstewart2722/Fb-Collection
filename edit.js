@@ -914,15 +914,17 @@ function paintRow(id) {
 
 /* ---------- Recut: cut a photo out again, from the original if we have it; see old and new side by side, pick one ---------- */
 let recutting = null;
-const RECUT_LEVELS = [[1, "Recut", "Quick: cuts the whole photo again"], [2, "Closer recut", "Finds the board, zooms in, cuts again: cleaner edges"], [3, "Detailed recut", "Traces the outline piece by piece: sharpest, takes a while"]];   // { id, n, busy, old, cut: { blob, ext, type, preview } }
+const RECUT_LEVELS = [[1, "Recut", "Quick: cuts the whole photo again"], [2, "Closer recut", "Finds the board, zooms in, cuts again: cleaner edges"], ["deck", "Trim to the deck", "Cuts off anything sticking out past the deck's sides (a truck peeking out, a finger). Decks only; leaves setups alone"]];   // the old "Detailed recut" (level 3) was slow and worse: off the menu, still in photo.js
+const recutIsDeck = (id) => (id.includes(":") ? id.split(":")[0] : items.get(id)?.section) === "decks";
+const recutLevels = (id) => RECUT_LEVELS.filter(([l]) => l !== "deck" || recutIsDeck(id));   // { id, n, busy, old, cut: { blob, ext, type, preview } }
 function recutBox() {
   const r = recutting;
-  if (r.choose) return `<div class="ed-recut"><p class="ed-hint" style="margin:0 0 8px">Three recuts, each stronger than the last. You see old and new side by side before anything changes.</p>
-    <div class="ed-recut-levels">${RECUT_LEVELS.map(([l, name, note]) => `<button type="button" data-act="recut-go" data-level="${l}"><b>${name}</b><span>${note}</span></button>`).join("")}</div>
+  if (r.choose) return `<div class="ed-recut"><p class="ed-hint" style="margin:0 0 8px">Pick a recut. You see old and new side by side before anything changes.</p>
+    <div class="ed-recut-levels">${recutLevels(r.id).map(([l, name, note]) => `<button type="button" data-act="recut-go" data-level="${l}"><b>${name}</b><span>${note}</span></button>`).join("")}</div>
     <div class="ed-recut-acts"><button type="button" class="ed-pill" data-act="recut-keep">Cancel</button></div></div>`;
   return `<div class="ed-recut">${r.busy ? `<p class="ed-hint" data-recut-step>${esc(r.step || "Recutting… the first one can take a few seconds.")}</p>` : `
     <div class="ed-recut-pair"><figure><div><img src="${esc(r.old)}" alt=""></div><figcaption>Now</figcaption></figure><figure><div><img src="${esc(r.cut.preview)}" alt=""></div><figcaption>Recut</figcaption></figure></div>
-    <div class="ed-recut-acts"><button type="button" class="ed-pill dark" data-act="recut-use">Use recut</button><button type="button" class="ed-pill" data-act="recut-keep">Keep old</button>${r.level < 3 ? `<button type="button" class="ed-pill" data-act="recut-go" data-level="${r.level + 1}">Try ${RECUT_LEVELS[r.level][1].toLowerCase()}</button>` : ""}</div>`}</div>`;
+    <div class="ed-recut-acts"><button type="button" class="ed-pill dark" data-act="recut-use">Use recut</button><button type="button" class="ed-pill" data-act="recut-keep">Keep old</button>${(() => { const ls = recutLevels(r.id), k = ls.findIndex(([l]) => l === r.level), nx = k >= 0 ? ls[k + 1] : null; return nx ? `<button type="button" class="ed-pill" data-act="recut-go" data-level="${nx[0]}">Try ${esc(nx[1].toLowerCase())}</button>` : ""; })()}</div>`}</div>`;
 }
 async function startRecut(id, n, level) {
   const museum = id.includes(":"), i = museum ? mcache.get(id) : items.get(id); if (!i) return;   // a museum entry ("decks:12") or a collection item
@@ -930,14 +932,14 @@ async function startRecut(id, n, level) {
   const old = museum ? from : n === 1 ? photo1(i) : src(i.image_path_2);
   if (!from) return;
   recutting = { id, n, level, busy: true, old }; draw();
-  const step = (lv, k, of) => { if (recutting?.id !== id) return; recutting.step = lv === 3 ? `Detailed recut: tracing the outline, part ${k} of ${of}…` : lv === 2 ? "Zooming in on it and cutting again…" : "Cutting it out…"; const el = root.querySelector("[data-recut-step]"); if (el) el.textContent = recutting.step; };
+  const step = (lv, k, of) => { if (recutting?.id !== id) return; recutting.step = lv === "deck" ? "Trimming to the deck's sides…" : lv === 3 ? `Detailed recut: tracing the outline, part ${k} of ${of}…` : lv === 2 ? "Zooming in on it and cutting again…" : "Cutting it out…"; const el = root.querySelector("[data-recut-step]"); if (el) el.textContent = recutting.step; };
   try {
     let url = isUrl(from) ? from : urls.get(from);
     if (!url) { const s2 = await sb.storage.from("uploads").createSignedUrl(from, 600); if (s2.error) throw s2.error; url = s2.data.signedUrl; }
     const blob = await (await fetch(url, { cache: "no-store" })).blob();
     if (/gif/i.test(blob.type)) throw new Error("GIFs can't be recut.");
     const cutBlob = await window.momsRecut(blob, level, step);
-    if (!cutBlob) { recutting = null; draw(); return say("Couldn't find one clear thing to cut out in that photo. Nothing changed."); }
+    if (!cutBlob) { recutting = null; draw(); return say(level === "deck" ? "Couldn't trim that one: something sticks out too far (wheels on a setup?) or it isn't standing up. Nothing changed." : "Couldn't find one clear thing to cut out in that photo. Nothing changed."); }
     const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), museum ? id.split(":")[0] : i.section);
     if (recutting?.id !== id) return;
     recutting = { id, n, level, busy: false, old, cut: { ...prepared, preview: URL.createObjectURL(prepared.blob) } };
@@ -1275,7 +1277,7 @@ root.addEventListener("click", async (e) => {
     case "sugno": return confirm("Reject this suggestion? Nothing on the museum changes.") && sugDecide(+t.closest("[data-sug]").dataset.sug, false);
     case "sugopen": { const s = sugList[+t.closest("[data-sug]").dataset.sug]; location.href = `/edit.html?mode=museum&type=${s.e.museum_type}&slug=${encodeURIComponent(s.r.slug)}`; return; }
     case "recut": recutting = { id: mode === "museum" ? mopen : openId, n: +t.closest("[data-act]").dataset.n, choose: true }; return draw();
-    case "recut-go": { const lv = +t.closest("[data-act]").dataset.level, rc = recutting; if (!rc) return; if (rc.cut) URL.revokeObjectURL(rc.cut.preview); return startRecut(rc.id, rc.n, lv); }
+    case "recut-go": { const lv0 = t.closest("[data-act]").dataset.level, lv = lv0 === "deck" ? "deck" : +lv0, rc = recutting; if (!rc) return; if (rc.cut) URL.revokeObjectURL(rc.cut.preview); return startRecut(rc.id, rc.n, lv); }
     case "recut-use": return useRecut();
     case "recut-keep": { const had = recutting?.cut; if (had) URL.revokeObjectURL(had.preview); recutting = null; if (had) say("Kept the old photo."); return draw(); }
     case "mmore": await loadMuseum(false); return draw();
