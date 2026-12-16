@@ -475,9 +475,10 @@ function museumForm(r) {
     <div class="ed-photos">${[r.image_path, r.image_path_2].map((u, n) => `<div class="ed-photo">${u ? `<img src="${esc(u)}" alt="">` : `<span>No ${n ? "second " : ""}photo</span>`}<em>${n ? "2" : ""}</em></div>`).join("")}</div>
     ${recutting && recutting.id === key ? recutBox() : ""}
     <div class="ed-photo-acts">
-      ${r.image_path ? `<button type="button" class="ed-link" data-act="recut" data-n="1">Recut photo</button>` : ""}
-      ${r.image_path_2 ? `<button type="button" class="ed-link" data-act="recut" data-n="2">Recut second photo</button>` : ""}
-      <button type="button" class="ed-link" data-tool="${mtype}">Replace or rotate photos</button></div>
+      ${[1, 2].map((n) => { const u = n === 1 ? r.image_path : r.image_path_2, w = n === 1 ? "" : " second"; return u
+        ? `<button type="button" class="ed-link" data-act="recut" data-n="${n}">Recut${w} photo</button><button type="button" class="ed-link" data-act="m-rotate" data-n="${n}">Rotate${w} photo</button><label class="ed-link" style="cursor:pointer">Replace${w} photo<input type="file" accept="image/*" hidden data-mfile="${n}"></label><button type="button" class="ed-link" data-act="m-remove" data-n="${n}">Remove${w} photo</button>`
+        : n === 1 || r.image_path ? `<label class="ed-link" style="cursor:pointer">Add${w} photo<input type="file" accept="image/*" hidden data-mfile="${n}"></label>` : ""; }).join("")}
+      ${r.image_path && r.image_path_2 ? `<button type="button" class="ed-link" data-act="m-swap">Swap photos</button>` : ""}</div>
     <div class="ed-fields">${MCORE[mtype].map(f).join("")}</div>
     <p class="ed-sub"><span>More details</span></p>
     <div class="ed-fields">${MMORE[mtype].map(f).join("")}</div>
@@ -946,6 +947,31 @@ async function startRecut(id, n, level) {
     draw();
   } catch (e) { recutting = null; draw(); say("Couldn't recut that photo: " + (e.message || e)); }
 }
+/* ---------- museum photos: replace, rotate, remove (the old file is always kept; Undo puts it back) ---------- */
+async function museumPhoto(key, n, blob, label, prepared) {
+  const row = mcache.get(key); if (!row) return;
+  say(label === "Rotated the photo" ? "Rotating…" : "Saving the photo…");
+  try {
+    const p = prepared || await window.momsPreparePhoto(blob instanceof File ? blob : new File([blob], "photo.png", { type: blob.type || "image/png" }), key.split(":")[0]);
+    const path = `${key.split(":")[0]}/${row.slug || row.id}${n === 2 ? "-2" : ""}-${Date.now().toString(36)}.${p.ext}`;
+    must(await sb.storage.from("photos").upload(path, p.blob, { contentType: p.type || "image/png", cacheControl: "31536000" }));
+    const url = sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
+    change(key, label, (x) => { const o = mcache.get(x); if (n === 1) o.image_path = url; else o.image_path_2 = url; });
+    draw();
+  } catch (e) { say("Couldn't save the photo: " + (e.message || e)); }
+}
+async function rotateMuseumPhoto(key, n) {
+  const row = mcache.get(key), u = row && (n === 1 ? row.image_path : row.image_path_2); if (!u) return;
+  say("Rotating…");
+  try {
+    const bmp = await createImageBitmap(await (await fetch(u, { cache: "no-store" })).blob());
+    const c = document.createElement("canvas"); c.width = bmp.height; c.height = bmp.width;
+    const x = c.getContext("2d"); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(bmp, 0, 0);   // a quarter turn clockwise
+    let blob = await new Promise((r) => c.toBlob(r, "image/webp", 0.92)), ext = "webp";
+    if (!blob || blob.type !== "image/webp") { blob = await new Promise((r) => c.toBlob(r, "image/png")); ext = "png"; }
+    await museumPhoto(key, n, blob, "Rotated the photo", { blob, ext, type: blob.type });   // turned as it is: no re-cut
+  } catch (e) { say("Couldn't rotate that photo: " + (e.message || e)); }
+}
 async function useRecut() {
   const r = recutting; if (!r?.cut) return;
   recutting = null; draw(); say("Saving the recut…");
@@ -1279,6 +1305,11 @@ root.addEventListener("click", async (e) => {
     case "recut": recutting = { id: mode === "museum" ? mopen : openId, n: +t.closest("[data-act]").dataset.n, choose: true }; return draw();
     case "recut-go": { const lv0 = t.closest("[data-act]").dataset.level, lv = lv0 === "deck" ? "deck" : +lv0, rc = recutting; if (!rc) return; if (rc.cut) URL.revokeObjectURL(rc.cut.preview); return startRecut(rc.id, rc.n, lv); }
     case "recut-use": return useRecut();
+    case "m-rotate": return rotateMuseumPhoto(mopen, +t.closest("[data-act]").dataset.n);
+    case "m-swap": change(mopen, "Swapped the photos", (x) => { const o = mcache.get(x); [o.image_path, o.image_path_2] = [o.image_path_2, o.image_path]; }); return draw();
+    case "m-remove": { const n = +t.closest("[data-act]").dataset.n;
+      if (!confirm(n === 1 ? "Remove this photo from the museum page?" + (mcache.get(mopen)?.image_path_2 ? " The second photo moves up to be the main one." : " The page will have no photo.") + " Undo brings it back." : "Remove the second photo? Undo brings it back.")) return;
+      change(mopen, n === 1 ? "Removed the photo" : "Removed the second photo", (x) => { const o = mcache.get(x); if (n === 1) { o.image_path = o.image_path_2 || null; o.image_path_2 = null; } else o.image_path_2 = null; }); return draw(); }
     case "recut-keep": { const had = recutting?.cut; if (had) URL.revokeObjectURL(had.preview); recutting = null; if (had) say("Kept the old photo."); return draw(); }
     case "mmore": await loadMuseum(false); return draw();
     case "swap": change(openId, "Swapped the photos", (x) => { const o = items.get(x); [o.image_path, o.image_path_2] = [o.image_path_2, o.image_path]; [o.source_path, o.source_path_2] = [o.source_path_2, o.source_path]; }); return draw();
@@ -1321,6 +1352,7 @@ root.addEventListener("change", (e) => {
   if (e.target.matches("[data-whose]")) { location.href = "/edit.html" + (e.target.value ? "?u=" + encodeURIComponent(e.target.value) : ""); return; }
   const el = e.target;
   if (el.dataset.file) return putPhoto(openId, +el.dataset.file, el.files[0]);
+  if (el.dataset.mfile) { const f = el.files[0]; el.value = ""; return f && museumPhoto(mopen, +el.dataset.mfile, f, "Replaced the photo"); }
   if (el.dataset.rel) return mode === "suggest" ? undefined : setRelease();
   if (el.dataset.iuPerson != null) return pickPerson(el.value);
   if (el.dataset.trel != null) return setReleaseText(el.closest("tr").dataset.key, el.value, el);
