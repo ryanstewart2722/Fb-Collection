@@ -1317,14 +1317,15 @@ function applyReviewFilter() {
   const shown = new Set();   // people with at least one card matching the filters (folded or not)
   document.querySelectorAll(".me-rv").forEach((c) => {
     const match = !((rvFilter !== "all" && c.dataset.sec !== rvFilter) || (rvUser && c.dataset.user !== rvUser));
-    if (match) shown.add(c.dataset.user);
-    c.hidden = !match || (rvSort === "user" && rvFolded.has(c.dataset.user));
+    const gk = rvSort === "brand" ? "b:" + c.dataset.brand : c.dataset.user;   // the group this card sits under
+    if (match) shown.add(gk);
+    c.hidden = !match || ((rvSort === "user" || rvSort === "brand") && rvFolded.has(gk));
   });
   document.querySelectorAll(".me-rv-user").forEach((h) => {
     h.hidden = !shown.has(h.dataset.user);
     const f = rvFolded.has(h.dataset.user), b = h.querySelector(".me-fold"); if (b) b.textContent = f ? "▸" : "▾";
   });
-  const fa = document.getElementById("rv-foldall"); if (fa) fa.hidden = rvSort !== "user";
+  const fa = document.getElementById("rv-foldall"); if (fa) fa.hidden = rvSort !== "user" && rvSort !== "brand";
   document.querySelectorAll(".me-sort button[data-s]").forEach((b) => b.classList.toggle("active", b.dataset.s === rvSort));
   const pick = document.getElementById("rv-userpick"); if (pick) pick.innerHTML = rvUser ? ` Showing only ${esc(rvUser)} <button class="ad-btn" data-act="rv-user" data-user="">Show everyone</button>` : "";
   document.querySelectorAll(".me-bulk button[data-section]").forEach((b) => { b.hidden = rvFilter !== "all" && b.dataset.section !== rvFilter; });
@@ -1332,11 +1333,23 @@ function applyReviewFilter() {
 const rvFolded = new Set();   // people whose cards are folded away so the others are quicker to reach
 let rvSort = "oldest", rvUser = "";   // how the Review list is ordered, and (optionally) one submitter to show
 const rvWho = (x) => x.r.profiles?.username || "someone";
+const rvBrand = (x) => String(rvValue(x, "brand") || "").trim() || "No brand";
 // the cards, in the chosen order; "By user" puts each person's submissions together under their name
 function rvCards() {
   const order = reviewItems.map((x, i) => ({ x, i })).filter((o) => o.x);
   if (rvSort === "newest") order.reverse();
   if (rvSort === "user") order.sort((a, b) => rvWho(a.x).toLowerCase().localeCompare(rvWho(b.x).toLowerCase()) || a.i - b.i);
+  if (rvSort === "brand") {   // "By brand": each brand's things together under its name, with Approve all buttons
+    const bk = (x) => (rvBrand(x) === "No brand" ? "\uffff" : rvBrand(x).toLowerCase());
+    order.sort((a, b) => bk(a.x).localeCompare(bk(b.x)) || a.i - b.i);
+    const nb = {}; order.forEach(({ x }) => { nb[rvBrand(x)] = (nb[rvBrand(x)] || 0) + 1; });
+    let lastB = null;
+    return (order.map(({ x, i }) => {
+      const b = rvBrand(x), head = b !== lastB ? `<h3 class="me-rv-user me-rv-bhead" data-user="${esc("b:" + b)}"><button class="ad-btn me-fold" data-act="rv-fold" data-user="${esc("b:" + b)}" title="Fold away / open up" aria-label="Fold away or open up ${esc(b)}">▾</button> <strong>${esc(b)} (${nb[b]})</strong> ${rvBrandButtons(b)}</h3>` : "";
+      lastB = b;
+      return head + rvCard(x, i);
+    }).join("") || `<p class="me-empty">Nothing waiting.</p>`);
+  }
   const per = {}; order.forEach(({ x }) => { per[rvWho(x)] = (per[rvWho(x)] || 0) + 1; });
   let last = null;
   return (order.map(({ x, i }) => {
@@ -1351,6 +1364,12 @@ function rvUserButtons(user) {
   reviewItems.forEach((x) => { if (x && rvWho(x) === user) n[x.r.section] = (n[x.r.section] || 0) + 1; });
   return ["decks", "trucks", "wheels", "obstacles", "misc"].filter((k) => n[k]).map((k) => `<button class="ad-btn" data-act="rv-user-sec" data-user="${esc(user)}" data-section="${k}">Approve all ${k} (${n[k]})</button>`).join(" ");
 }
+// "Approve all decks (3)" next to a brand's name, the same as next to a person's
+function rvBrandButtons(brand) {
+  const n = {};
+  reviewItems.forEach((x) => { if (x && rvBrand(x) === brand) n[x.r.section] = (n[x.r.section] || 0) + 1; });
+  return ["decks", "trucks", "wheels", "obstacles", "misc"].filter((k) => n[k]).map((k) => `<button class="ad-btn" data-act="rv-brand-sec" data-brand="${esc(brand)}" data-section="${k}">Approve all ${k} (${n[k]})</button>`).join(" ");
+}
 // What can be typed on a waiting row. A submission keeps these in "fields"; a collection item in its name and "details".
 const RV_COMMON = [["name", "Name"], ["brand", "Brand"], ["collab", "Second brand"], ["color", "Color"]];
 const RV_FIELDS = { decks: [["size", "Size"], ["mold", "Mold"], ["shape", "Shape"], ["year", "Year"], ["description", "Description"]],
@@ -1361,7 +1380,7 @@ const rvValue = (x, k) => (x.kind === "item" ? (k === "name" ? x.r.name : x.r.de
 function rvCard(x, i) {
   const r = x.r, who = rvWho(x);
   const box = ([k, label]) => `<label class="me-rv-f me-rv-${k}"><span>${label}</span><input class="me-q-in" data-rv="${k}" value="${esc(rvValue(x, k))}" aria-label="${label}" autocomplete="off"${k === "brand" || k === "collab" ? ' list="rv-brands"' : ""}></label>`;
-  return `<div class="me-rv" data-i="${i}" data-sec="${esc(r.section)}" data-user="${esc(who)}">
+  return `<div class="me-rv" data-i="${i}" data-sec="${esc(r.section)}" data-user="${esc(who)}" data-brand="${esc(rvBrand(x))}">
     <div class="me-rv-img">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : `<span>No photo</span>`}${x.url2 ? `<img src="${esc(x.url2)}" alt="" title="Second photo" loading="lazy">` : ""}</div>
     <div class="me-rv-info">
       <div class="me-rv-fields">${[...RV_COMMON, ...(RV_FIELDS[r.section] || [])].map(box).join("")}</div>
@@ -1413,7 +1432,7 @@ async function renderReview() {
   const secCounts = {}; reviewItems.forEach((x) => { secCounts[x.r.section] = (secCounts[x.r.section] || 0) + 1; });
   const kinds = [["all", "All"], ["decks", "Decks"], ["trucks", "Trucks"], ["wheels", "Wheels"], ["obstacles", "Obstacles"], ["misc", "Misc."]];
   const filterBar = `<p class="me-filter">` + kinds.map(([k, label]) => `<button class="ad-btn" data-act="rv-filter" data-sec="${k}">${label}${k === "all" ? ` (${reviewItems.length})` : secCounts[k] ? ` (${secCounts[k]})` : ""}</button>`).join(" ") + `</p>`;
-  const sortBar = `<p class="me-filter me-sort">Sort: ` + [["oldest", "Oldest first"], ["newest", "Newest first"], ["user", "By user"]].map(([k, label]) => `<button class="ad-btn" data-act="rv-sort" data-s="${k}">${label}</button>`).join(" ") + `<span id="rv-foldall" hidden> <button class="ad-btn" data-act="rv-foldall" data-fold="1">Collapse all</button> <button class="ad-btn" data-act="rv-foldall" data-fold="0">Expand all</button></span><span class="me-userpick" id="rv-userpick"></span></p>`;
+  const sortBar = `<p class="me-filter me-sort">Sort: ` + [["oldest", "Oldest first"], ["newest", "Newest first"], ["user", "By user"], ["brand", "By brand"]].map(([k, label]) => `<button class="ad-btn" data-act="rv-sort" data-s="${k}">${label}</button>`).join(" ") + `<span id="rv-foldall" hidden> <button class="ad-btn" data-act="rv-foldall" data-fold="1">Collapse all</button> <button class="ad-btn" data-act="rv-foldall" data-fold="0">Expand all</button></span><span class="me-userpick" id="rv-userpick"></span></p>`;
   app.innerHTML = `<section class="me-inuse me-ds-box" id="ds-box"><h3>Details from collections</h3><p class="me-count">Loading…</p></section><p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist>`;
   applyReviewFilter();
   fillSimilar().catch(() => {});
@@ -1810,16 +1829,18 @@ async function reviewAct(card, ok) {
 }
 // "Add all obstacles": every waiting submission in one section goes into the museum, one at a time. Details can be filled in later from the editor.
 // "Approve all decks" for one person: their waiting collection items go live and their waiting museum submissions are added to the museum, one at a time.
-async function approveUserSection(user, section) {
-  const todo = reviewItems.map((x, i) => ({ x, i })).filter(({ x }) => x && rvWho(x) === user && x.r.section === section);
+function approveUserSection(user, section) { return approveGroup(user, (x) => rvWho(x) === user, section, "from"); }
+function approveBrandSection(brand, section) { return approveGroup(brand, (x) => rvBrand(x) === brand, section, "by"); }
+async function approveGroup(user, test, section, word) {
+  const todo = reviewItems.map((x, i) => ({ x, i })).filter(({ x }) => x && test(x) && x.r.section === section);
   if (!todo.length) return;
   const nSub = todo.filter(({ x }) => x.kind === "sub").length, nItem = todo.length - nSub;
   const what = [nItem ? `${nItem} collection ${nItem === 1 ? "item" : "items"} go live` : "", nSub ? `${nSub} museum ${nSub === 1 ? "submission is" : "submissions are"} added to the museum` : ""].filter(Boolean).join(" and ");
-  if (!confirm(`Approve all ${todo.length} ${section} from ${user}? ${what[0].toUpperCase() + what.slice(1)} just as they are.`)) return;
+  if (!confirm(`Approve all ${todo.length} ${section} ${word} ${user}? ${what[0].toUpperCase() + what.slice(1)} just as they are.`)) return;
   document.querySelectorAll(".me-bulk button, .me-rv button, .me-rv-user button").forEach((b) => (b.disabled = true));
   let done = 0; const failed = [];
   for (const { x, i } of todo) {
-    setStatus(`Approving ${user}'s ${section}… ${done + 1} of ${todo.length}`);
+    setStatus(`Approving ${section} ${word} ${user}… ${done + 1} of ${todo.length}`);
     try {
       if (x.kind === "sub") await addSubmission(x);
       else {
@@ -1833,7 +1854,7 @@ async function approveUserSection(user, section) {
     } catch (err) { failed.push(`${(x.kind === "sub" ? x.r.fields?.name : x.r.name) || "(no name)"}: ${friendly(err)}`); console.error("approve all failed", x.r.id, err); }
   }
   await renderReview();
-  setStatus(`Approved ${done} of ${todo.length} ${section} from ${user}.` + (failed.length ? ` Couldn't approve: ${failed.join("; ")}` : ""), !!failed.length);
+  setStatus(`Approved ${done} of ${todo.length} ${section} ${word} ${user}.` + (failed.length ? ` Couldn't approve: ${failed.join("; ")}` : ""), !!failed.length);
 }
 async function addAllSubmissions(section, btn) {
   const todo = reviewItems.map((x, i) => ({ x, i })).filter(({ x }) => x && x.kind === "sub" && x.r.section === section);
@@ -1865,6 +1886,7 @@ app.addEventListener("click", (e) => {
   if (a === "rv-filter") { rvFilter = e.target.closest("[data-act]").dataset.sec; applyReviewFilter(); return; }
   if (a === "feat-fit") return fitMySetups().catch(fail("Couldn't enlarge them"));
   if (a === "rv-user-sec") { const d = e.target.closest("[data-act]").dataset; return approveUserSection(d.user, d.section).catch(fail("Couldn't approve them all")); }
+  if (a === "rv-brand-sec") { const d = e.target.closest("[data-act]").dataset; return approveBrandSection(d.brand, d.section).catch(fail("Couldn't approve them all")); }
   if (a === "rv-all") return addAllSubmissions(e.target.closest("[data-act]").dataset.section).catch(fail("Couldn't add them all"));
   if (a === "rv-ok" || a === "rv-no") reviewAct(e.target.closest(".me-rv"), a === "rv-ok");
 });
