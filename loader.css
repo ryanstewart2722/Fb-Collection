@@ -1,5 +1,5 @@
 /* Loading screen (test, staging first). Layout from Figma "Frame 44": top bar stays, drawing 664 x 664 under it,
-   "Loading Site..." 16px centred 24px below, then the footer. loader.js adds html.moms-loading while it plays. */
+   "Loading Site..." 12px centred 24px below, then the footer. loader.js adds html.moms-loading while it plays. */
 html.moms-loading .controls,
 html.moms-loading .refine-tab,
 html.moms-loading .m-pop { visibility: hidden; }
@@ -23,7 +23,7 @@ html.moms-loading .moms-loader {
 .moms-loader .ld-art > img,
 .moms-loader .ld-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .moms-loader .ld-text {
-  margin: 24px 0 0; font-size: 16px; line-height: 1.1; color: #000; text-align: center;
+  margin: 24px 0 0; font-size: 12px; line-height: 1.1; color: #000; text-align: center;
 }
 /* the dots count up . .. ... then clear, over and over; each keeps its space so the words never shift */
 .moms-loader .ld-dot { animation: ld-dot 1.6s steps(1, end) infinite; visibility: hidden; }
