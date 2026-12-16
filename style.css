@@ -790,3 +790,13 @@ body:not(.has-refine) .controls { padding-right: 0; }
 .edit-corner:hover { text-decoration: underline; text-underline-offset: 3px; }
 body.mnav-open .edit-corner, html.moms-loading .edit-corner { opacity: 0; pointer-events: none; }
 @media (max-width: 760px) { .edit-corner { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 8px 4px; } }
+
+/* Previous and Next together on the left, the corner Edit / Suggest an edit on the right: same size, same baseline (Ryan, 2026-12-16) */
+.board-navs { position: absolute; left: calc(var(--gutter) - 2px); bottom: 12px; z-index: 5; display: flex; gap: 16px; }
+.board-navs .board-nav { position: static; font-size: 12px; line-height: 1; padding: 6px 2px; }
+.edit-corner { right: calc(var(--gutter) - 2px); }
+@media (max-width: 760px) {
+  .board-navs { left: calc(var(--gutter) - 4px); bottom: calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
+  .board-navs .board-nav { padding: 8px 4px; }
+  .edit-corner { right: calc(var(--gutter) - 4px); }
+}
