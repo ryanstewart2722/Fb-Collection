@@ -453,7 +453,11 @@ function museumForm(r) {
     <input class="ed-name" data-f="name" value="${esc(r.name)}" placeholder="Name" autocomplete="off" aria-label="Name">
     <p class="ed-hint">${[r.created_at ? "Added " + new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "", r.drop_no ? "Drop " + r.drop_no : "", r.sort_rank != null ? "Order " + r.sort_rank : "", "#" + r.id].filter(Boolean).map(esc).join(" · ")} · <a class="ed-link" href="${esc(pageUrl(r))}" target="_blank" rel="noopener">Open page ↗</a><br>Changes go live on the museum as you make them.</p>
     <div class="ed-photos">${[r.image_path, r.image_path_2].map((u, n) => `<div class="ed-photo">${u ? `<img src="${esc(u)}" alt="">` : `<span>No ${n ? "second " : ""}photo</span>`}<em>${n ? "2" : ""}</em></div>`).join("")}</div>
-    <div class="ed-photo-acts"><a class="ed-link" href="/museum-admin.html?tab=${mtype}" target="_blank" rel="noopener">Replace, recut or rotate photos ↗</a></div>
+    ${recutting && recutting.id === key ? recutBox() : ""}
+    <div class="ed-photo-acts">
+      ${r.image_path ? `<button type="button" class="ed-link" data-act="recut" data-n="1">Recut photo</button>` : ""}
+      ${r.image_path_2 ? `<button type="button" class="ed-link" data-act="recut" data-n="2">Recut second photo</button>` : ""}
+      <a class="ed-link" href="/museum-admin.html?tab=${mtype}" target="_blank" rel="noopener">Replace or rotate photos ↗</a></div>
     <div class="ed-fields">${MCORE[mtype].map(f).join("")}</div>
     <p class="ed-sub"><span>More details</span></p>
     <div class="ed-fields">${MMORE[mtype].map(f).join("")}</div>
@@ -690,7 +694,7 @@ async function saveMuseum(key) {
   if (!had) throw new Error("Reload the page and try again.");
   const patch = {};
   MCOLS[t].forEach((c) => { if (JSON.stringify(had[c] ?? null) !== JSON.stringify(r[c] ?? null)) patch[c] = r[c] ?? null; });
-  ["release_date", "release_precision", "hidden", "sort_rank"].forEach((c) => { if ((had[c] ?? null) !== (r[c] ?? null)) patch[c] = r[c] ?? null; });
+  ["release_date", "release_precision", "hidden", "sort_rank", "image_path", "image_path_2"].forEach((c) => { if ((had[c] ?? null) !== (r[c] ?? null)) patch[c] = r[c] ?? null; });
   if ((had._brand || "") !== (r._brand || "")) { if (!r._brand) throw new Error("A museum entry needs a brand."); patch.brand_id = r.brand_id = await brandIdFor(r._brand); r._brand = brandName(r.brand_id) || r._brand; }
   if ((had._collab || "") !== (r._collab || "")) {
     const rest = (r.extra_brand_ids || []).slice(1), cid = r._collab ? await brandIdFor(r._collab) : null;
@@ -795,9 +799,9 @@ function recutBox() {
     <div class="ed-recut-acts"><button type="button" class="ed-pill dark" data-act="recut-use">Use recut</button><button type="button" class="ed-pill" data-act="recut-keep">Keep old</button>${r.level < 3 ? `<button type="button" class="ed-pill" data-act="recut-go" data-level="${r.level + 1}">Try ${RECUT_LEVELS[r.level][1].toLowerCase()}</button>` : ""}</div>`}</div>`;
 }
 async function startRecut(id, n, level) {
-  const i = items.get(id); if (!i) return;
-  const from = n === 1 ? i.source_path || i.image_path : i.source_path_2 || i.image_path_2;
-  const old = n === 1 ? photo1(i) : src(i.image_path_2);
+  const museum = id.includes(":"), i = museum ? mcache.get(id) : items.get(id); if (!i) return;   // a museum entry ("decks:12") or a collection item
+  const from = museum ? (n === 1 ? i.image_path : i.image_path_2) : n === 1 ? i.source_path || i.image_path : i.source_path_2 || i.image_path_2;
+  const old = museum ? from : n === 1 ? photo1(i) : src(i.image_path_2);
   if (!from) return;
   recutting = { id, n, level, busy: true, old }; draw();
   const step = (lv, k, of) => { if (recutting?.id !== id) return; recutting.step = lv === 3 ? `Detailed recut: tracing the outline, part ${k} of ${of}…` : lv === 2 ? "Zooming in on it and cutting again…" : "Cutting it out…"; const el = root.querySelector("[data-recut-step]"); if (el) el.textContent = recutting.step; };
@@ -808,7 +812,7 @@ async function startRecut(id, n, level) {
     if (/gif/i.test(blob.type)) throw new Error("GIFs can't be recut.");
     const cutBlob = await window.momsRecut(blob, level, step);
     if (!cutBlob) { recutting = null; draw(); return say("Couldn't find one clear thing to cut out in that photo. Nothing changed."); }
-    const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), i.section);
+    const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), museum ? id.split(":")[0] : i.section);
     if (recutting?.id !== id) return;
     recutting = { id, n, level, busy: false, old, cut: { ...prepared, preview: URL.createObjectURL(prepared.blob) } };
     draw();
@@ -818,6 +822,14 @@ async function useRecut() {
   const r = recutting; if (!r?.cut) return;
   recutting = null; draw(); say("Saving the recut…");
   try {
+    if (r.id.includes(":")) {   // museum: a new file in the museum's photos; the old file is kept (Undo puts it back)
+      const [t] = r.id.split(":"), row = mcache.get(r.id);
+      const path = `${t}/${row.slug || row.id}${r.n === 2 ? "-2" : ""}-${Date.now().toString(36)}.${r.cut.ext}`;
+      must(await sb.storage.from("photos").upload(path, r.cut.blob, { contentType: r.cut.type || "image/png", cacheControl: "31536000" }));
+      const url = sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
+      change(r.id, "Recut", (x) => { const o = mcache.get(x); if (r.n === 1) o.image_path = url; else o.image_path_2 = url; });
+      return draw();
+    }
     const path = `${me}/${crypto.randomUUID()}.${r.cut.ext}`;
     must(await sb.storage.from("uploads").upload(path, r.cut.blob, { contentType: r.cut.type || "image/png", cacheControl: "3600" }));
     urls.set(path, r.cut.preview);
@@ -1126,7 +1138,7 @@ root.addEventListener("click", async (e) => {
     case "details": document.body.classList.remove("ed-show-prev"); return;
     case "more": showMore = !showMore; return draw();
     case "moremenu": moreMenu = !moreMenu; return draw();
-    case "recut": recutting = { id: openId, n: +t.closest("[data-act]").dataset.n, choose: true }; return draw();
+    case "recut": recutting = { id: mode === "museum" ? mopen : openId, n: +t.closest("[data-act]").dataset.n, choose: true }; return draw();
     case "recut-go": { const lv = +t.closest("[data-act]").dataset.level, rc = recutting; if (!rc) return; if (rc.cut) URL.revokeObjectURL(rc.cut.preview); return startRecut(rc.id, rc.n, lv); }
     case "recut-use": return useRecut();
     case "recut-keep": { const had = recutting?.cut; if (had) URL.revokeObjectURL(had.preview); recutting = null; if (had) say("Kept the old photo."); return draw(); }
