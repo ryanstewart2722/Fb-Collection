@@ -681,9 +681,21 @@ body > :not(.topbar):not(.mnav-panel):not(script):not(style) { transition: trans
 body.mnav-push > :not(.topbar):not(.mnav-panel):not(.preview):not(script):not(style), body.mnav-peek > :not(.topbar):not(.mnav-panel):not(.preview):not(script):not(style) { transform: translateY(var(--push)); }
 /* the list/grid is moved down with top, not transform: a transform walls it off in its own layer, and then the big hover photo
    covered the black row/info bar while the menu was open (Ryan, 2026-12-15). Moved this way the black bar stays on top. */
-@media (min-width: 761px) { body.mnav-push > main#app, body.mnav-peek > main#app { transform: none; position: relative; top: var(--push); } }
-/* the big hover photo is not pushed (that bumped it off-centre); it centres itself in the part of the page below the menu */
-@media (min-width: 761px) { body.mnav-push .preview, body.mnav-peek .preview { top: calc(50% + var(--push) / 2); } .preview { transition: left 0.42s var(--rf-ease, ease), top 0.5s cubic-bezier(0.45, 0, 0.2, 1); } }
+@media (min-width: 761px) {
+  body > main#app { position: relative; top: 0; transition: top 0.5s cubic-bezier(0.45, 0, 0.2, 1); }   /* slides (it used to jump) */
+  body.mnav-push > main#app, body.mnav-peek > main#app { transform: none; top: var(--push); }
+}
+/* the big hover photo moves down by as much as the page does, so the open menu never covers its top: it keeps the same gap under the
+   menu that it has under the top bar, and its size (its bottom may run past the window) (Ryan, 2026-12-16) */
+@media (min-width: 761px) {
+  body.mnav-push .preview, body.mnav-peek .preview { top: calc(50% + var(--push)); }
+  body > .preview:not(.topbar):not(.mnav-panel):not(script):not(style) { transition: left 0.42s var(--rf-ease, ease), top 0.5s cubic-bezier(0.45, 0, 0.2, 1); }
+  /* closing: the photo and the page roll up at the same pace as the black menu panel (0.46s, same curve), so the panel never
+     covers them on the way up (Ryan, 2026-12-16: "when it closes it cuts off the image") */
+  body.mnav-open:not(.mnav-push) > :not(.topbar):not(.mnav-panel):not(script):not(style), body.mnav-open:not(.mnav-push) > main#app { transition-duration: 0.46s; transition-timing-function: cubic-bezier(0.55, 0, 0.7, 0.2); }
+  /* opening: the same, at the panel's opening pace (0.7s, same curve), so the panel never runs ahead of the photo's top */
+  body.mnav-push > :not(.topbar):not(.mnav-panel):not(script):not(style), body.mnav-push > main#app { transition-duration: 0.7s; transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+}
 @media (max-width: 760px) { body.mnav-push { --push: 0px; } }
 
 /* hover peek: the bar gets a little taller and the logo grows, hinting that the menu opens */
