@@ -103,7 +103,7 @@ const titleColour = (v) => String(v || "").replace(/(^|[\s/-])([a-z])/g, (m, a, 
 
 /* ---------- state ---------- */
 let me = null, admin = false, myName = "", owner = null, ownerName = "";
-let mode = "collection", BRANDS = [];
+let mode = "collection", BRANDS = [], tool = "";   // tool: a museum tool (add new, photos, brands, molds, featured) shown inside the editor
 let items = new Map(), links = new Map(), urls = new Map(), RECUTS = {}; const okCuts = new Set();
 let sec = "all", query = "", openId = null, adding = false;
 let mtype = "decks", mrows = [], mtotal = 0, mquery = "", mopen = null, mbrand = "", msort = "site", mview = "one";
@@ -139,6 +139,7 @@ async function start() {
   }
   if (admin && q.get("mode") === "museum") mode = "museum";
   if (admin && q.get("mode") === "review") mode = "review";
+  if (admin && q.get("tool") && TOOLS[q.get("tool")]) { mode = "tool"; tool = q.get("tool"); }
   if (MTYPES.includes(q.get("suggest")) && q.get("slug")) {   // anyone signed in: suggest a fix to a museum entry
     mode = "suggest";
     await loadLists();
@@ -180,11 +181,18 @@ async function start() {
   draw();
   root.querySelector(".ed-row.on")?.scrollIntoView({ block: "center" });
 }
+// The museum tools from before, shown inside the editor (their own pages now open the editor instead)
+const TOOLS = { decks: "Decks: add new, photos", trucks: "Trucks: add new, photos", wheels: "Wheels: add new, photos", obstacles: "Obstacles: add new, photos", misc: "Misc.: add new, photos", brands: "Brands", molds: "Molds", featured: "Featured" };
+function toolPane() {
+  return `<div class="ed-review">
+    <div class="ed-review-bar"><button type="button" class="ed-pill" data-act="toolback">← Museum</button><span class="ed-tooltitle">${esc(TOOLS[tool] || "")}</span></div>
+    <iframe class="ed-review-frame" title="${esc(TOOLS[tool] || "")}" src="/museum-admin.html?tab=${encodeURIComponent(tool)}&embed=1"></iframe></div>`;
+}
 let reviewN = 0, rvCounts = [0, 0, 0], rvTab = "review";
 function reviewPane() {   // the waiting list: the old editor's Review (all its actions kept), in the new look
   return `<div class="ed-review">
     <div class="ed-review-bar"><span class="ed-tabs"><button type="button" data-rvtab="review" class="${rvTab === "review" ? "on" : ""}">Uploads<span class="ed-long"> & submissions</span>${rvCounts[0] ? ` <b class="ed-badge">${rvCounts[0]}</b>` : ""}</button><button type="button" data-rvtab="links" class="${rvTab === "links" ? "on" : ""}"><span class="ed-long">Product links</span><span class="ed-short">Links</span>${rvCounts[1] ? ` <b class="ed-badge">${rvCounts[1]}</b>` : ""}</button><button type="button" data-rvtab="edits" class="${rvTab === "edits" ? "on" : ""}"><span class="ed-long">Suggested edits</span><span class="ed-short">Suggestions</span>${rvCounts[2] ? ` <b class="ed-badge">${rvCounts[2]}</b>` : ""}</button></span>
-      ${rvTab === "edits" ? "" : `<a class="ed-link" href="/museum-admin.html?tab=${rvTab}" target="_blank" rel="noopener">Open on its own ↗</a>`}</div>
+</div>
     ${rvTab === "edits" ? `<div class="ed-sugwrap">${suggestionsPane()}</div>` : `<iframe class="ed-review-frame" title="Review" src="/museum-admin.html?tab=${rvTab}&embed=1"></iframe>`}</div>`;
 }
 async function countReview() {   // how many uploads and submissions are waiting, like the old editor's Review tab
@@ -264,22 +272,21 @@ function draw() {
   const open = mode === "museum" ? mopen && mcache.get(mopen) : openId && items.get(openId);
   document.body.classList.toggle("ed-open", !!open || (mode === "collection" && !!adding));
   root.innerHTML = `<div class="ed-top">
-      ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button><button type="button" data-mode="review" class="${mode === "review" ? "on" : ""}">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</button></nav>`
+      ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" || mode === "tool" ? "on" : ""}">Museum</button><button type="button" data-mode="review" class="${mode === "review" ? "on" : ""}">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</button></nav>`
         : mode === "suggest" ? `<nav class="ed-tabs"><a href="/edit.html">My collection</a><button type="button" class="on">Suggest an edit</button></nav>`
         : `<nav class="ed-tabs"><button type="button" class="on">My collection</button></nav>`}
       <span class="ed-status" id="ed-status">${esc(statusText())}</span>
       ${mode === "museum" ? `<span class="ed-morewrap"><button type="button" class="ed-pill" data-act="moremenu" aria-expanded="${moreMenu}">More</button>${moreMenu ? `<span class="ed-menu">
-        <a href="/museum-admin.html?tab=${mtype}" target="_blank" rel="noopener">Add a new ${esc(SEC[mtype][0].toLowerCase())} ↗</a>
-        <a href="/museum-admin.html?tab=${mtype}" target="_blank" rel="noopener">Photos: replace, recut, rotate ↗</a>
-        <a href="/museum-admin.html?tab=brands" target="_blank" rel="noopener">Brands ↗</a>
-        <a href="/museum-admin.html?tab=molds" target="_blank" rel="noopener">Molds ↗</a>
-        <a href="/museum-admin.html?tab=featured" target="_blank" rel="noopener">Featured ↗</a>
-        <a href="/museum-admin.html" target="_blank" rel="noopener">The old editor ↗</a></span>` : ""}</span>` : ""}
+        <button type="button" data-tool="${mtype}">Add a new ${esc(SEC[mtype][0].toLowerCase())}</button>
+        <button type="button" data-tool="${mtype}">Photos: replace, recut, rotate</button>
+        <button type="button" data-tool="brands">Brands</button>
+        <button type="button" data-tool="molds">Molds</button>
+        <button type="button" data-tool="featured">Featured</button></span>` : ""}</span>` : ""}
       <button type="button" class="ed-pill ed-prevbtn${showPrev ? " on" : ""}" data-act="toggleprev" title="Show the page beside the editor">Preview</button>
       <button type="button" class="ed-pill" data-act="undo" ${undos.length ? "" : "disabled"} title="Undo the last change">Undo</button>
       <a class="ed-pill dark" href="${mode === "museum" ? "/" : ownerName ? "/u/" + encodeURIComponent(ownerName) : "/"}" data-act="done">Done</a>
     </div>
-    ${mode === "suggest" ? `<div class="ed-sugpage ed-panel">${suggestForm()}</div>` : mode === "review" ? reviewPane() : tableOn() ? `<div class="ed-cols ed-tmode">
+    ${mode === "suggest" ? `<div class="ed-sugpage ed-panel">${suggestForm()}</div>` : mode === "review" ? reviewPane() : mode === "tool" ? toolPane() : tableOn() ? `<div class="ed-cols ed-tmode">
       <section class="ed-panel ed-listcol ed-tablecol">${museumHead()}${museumTable()}</section>
       <section class="ed-panel ed-prev">${preview(open)}</section>
     </div>` : `<div class="ed-cols">
@@ -289,7 +296,7 @@ function draw() {
     </div>`}`;
   document.body.classList.toggle("ed-table-on", tableOn());
   document.body.classList.toggle("ed-noprev", !showPrev);
-  document.body.classList.toggle("ed-reviewing", mode === "review" || mode === "suggest");
+  document.body.classList.toggle("ed-reviewing", mode === "review" || mode === "suggest" || mode === "tool");
   document.body.classList.toggle("ed-suggesting", mode === "suggest");
   const l = root.querySelector(".ed-listcol"), f = root.querySelector(".ed-formcol");
   if (l && y.list) l.scrollTop = y.list;
@@ -470,7 +477,7 @@ function museumForm(r) {
     <div class="ed-photo-acts">
       ${r.image_path ? `<button type="button" class="ed-link" data-act="recut" data-n="1">Recut photo</button>` : ""}
       ${r.image_path_2 ? `<button type="button" class="ed-link" data-act="recut" data-n="2">Recut second photo</button>` : ""}
-      <a class="ed-link" href="/museum-admin.html?tab=${mtype}" target="_blank" rel="noopener">Replace or rotate photos ↗</a></div>
+      <button type="button" class="ed-link" data-tool="${mtype}">Replace or rotate photos</button></div>
     <div class="ed-fields">${MCORE[mtype].map(f).join("")}</div>
     <p class="ed-sub"><span>More details</span></p>
     <div class="ed-fields">${MMORE[mtype].map(f).join("")}</div>
@@ -1208,6 +1215,9 @@ root.addEventListener("click", async (e) => {
   if (noClick) return e.preventDefault();
   const t = e.target, act = t.closest("[data-act]")?.dataset.act;
   const m = t.closest("[data-mode]")?.dataset.mode;
+  const tl = t.closest("[data-tool]")?.dataset.tool;
+  if (tl && TOOLS[tl]) { tool = tl; mode = "tool"; moreMenu = false; return draw(); }
+  if (act === "toolback" || (m === "museum" && mode === "tool")) { mode = "museum"; tool = ""; if (!mrows.length) { draw(); await loadMuseum(true); } return draw(); }
   const rt = t.closest("[data-rvtab]")?.dataset.rvtab;
   if (rt && rt !== rvTab) { rvTab = rt; if (rt === "edits") sugList = null; return draw(); }
   if (m && m !== mode) { if (mode === "review") countReview(); mode = m; showMore = false; if (mode === "museum" && !mrows.length) { draw(); await loadMuseum(true); } return draw(); }

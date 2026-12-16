@@ -123,7 +123,7 @@ function renderList() {
       <div class="list-wrap"><div class="list" data-s="${si}" style="--cols:${colsFor(s.columns.length)}">
         <div class="row head">${spans(s.columns.map((c) => c.label))}</div>
         ${s.items.map((d, i, all) => isBlank(d) ? "" : `<div class="row${i > 0 && (d.divider || brandOf(s, d) !== brandOf(s, all[i - 1])) ? " divide" : ""}" data-i="${i}">${spans(cells(s, d))}</div>`).join("")}
-        ${canEdit ? `<a class="add-new" href="admin.html#add=${encodeURIComponent(s.id)}">+ Add new</a>` : ""}
+        ${canEdit ? `<a class="add-new" href="/edit.html">+ Add new</a>` : ""}
       </div></div>
     </section>`).join("");
 

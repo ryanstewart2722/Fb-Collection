@@ -328,3 +328,8 @@ body.ed-suggesting .ed-top { top: 0; }
   .ed-morewrap { position: static; }
   .ed-menu { left: 10px; right: 10px; top: 100%; min-width: 0; }
 }
+
+/* museum tools inside the editor */
+.ed-menu button { all: unset; display: block; cursor: pointer; padding: 9px 10px; border-radius: 8px; font-size: 12px; color: #000; }
+.ed-menu button:hover { background: #f2f2f2; }
+.ed-tooltitle { font-size: 12px; color: #8a8a8a; margin-left: 10px; }
