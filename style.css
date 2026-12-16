@@ -794,6 +794,7 @@ body.mnav-open .edit-corner, html.moms-loading .edit-corner { opacity: 0; pointe
 /* Previous and Next together on the left, the corner Edit / Suggest an edit on the right: same size, same baseline (Ryan, 2026-12-16) */
 .board-navs { position: absolute; left: calc(var(--gutter) - 2px); bottom: 12px; z-index: 5; display: flex; gap: 16px; }
 .board-navs .board-nav { position: static; font-size: 12px; line-height: 1; padding: 6px 2px; }
+@media (min-width: 761px) { .edit-corner { right: calc(var(--gutter) - 2px); } }   /* computers: lines up with the page edge, like Previous (phones keep it where it was) */
 @media (max-width: 760px) {
   .board-navs { left: calc(var(--gutter) - 4px); bottom: calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
   .board-navs .board-nav { padding: 8px 4px; }
