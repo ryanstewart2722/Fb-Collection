@@ -163,11 +163,11 @@ function fieldsHtml(sec) {
 function ownerBar() {
   const p = state.profile;
   if (state.staff) return `<div class="p-owner">
-    <a class="auth-link" href="/organize.html?u=${encodeURIComponent(p.username)}">Edit</a> · <span class="auth-note">Admin: you can change or hide ${esc(p.display_name || p.username)}'s entries and photos. Hidden ones are dimmed and nobody else sees them.</span>
+    <a class="auth-link" href="/edit.html?u=${encodeURIComponent(p.username)}">Edit</a> · <span class="auth-note">Admin: you can change or hide ${esc(p.display_name || p.username)}'s entries and photos. Hidden ones are dimmed and nobody else sees them.</span>
     <p id="owner-msg" class="auth-note" aria-live="polite"></p>
   </div>`;
   return `<div class="p-owner">
-    ${p.id === "sample" ? `<button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button>` : `<a class="auth-link" href="/organize.html">Edit</a>`} ·
+    ${p.id === "sample" ? `<button class="auth-link" data-act="editimg">${state.edit ? "Done editing" : "Edit"}</button>` : `<a class="auth-link" href="/edit.html">Edit</a>`} ·
     <button class="auth-link" data-act="private">${p.is_private ? "Make my collection public" : "Make my collection private"}</button> ·
     <button class="auth-link" data-act="signout">Sign out</button>
     <p id="owner-msg" class="auth-note" aria-live="polite"></p>
@@ -480,7 +480,7 @@ app.addEventListener("click", async (e) => {
   if (!act || !state?.owner) return;
   const msg = $("#owner-msg");
   if (state.profile.id === "sample" && !["add", "newrow", "edit", "editimg", "savenew"].includes(act)) return (msg.textContent = "This is a preview. Nothing is saved here.");
-  if ((act === "add" || act === "newrow") && !state.staff && state.profile.id !== "sample") { e.preventDefault(); location.href = "/organize.html"; return; }
+  if ((act === "add" || act === "newrow") && !state.staff && state.profile.id !== "sample") { e.preventDefault(); location.href = "/edit.html"; return; }
   if (act === "savenew") { tryInsert(e.target.closest(".el-new")); return; }
   if (act === "editimg") { state.edit = !state.edit; paint(); return; }
   if (act === "signout") { await sb.auth.signOut(); location.href = "/"; }

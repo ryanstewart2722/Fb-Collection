@@ -406,7 +406,9 @@ window.momsPreparePhoto = async function (file, section) {
 // Recut (museum editor): cut an existing photo out again with the model. It only ever takes away (leftover
 // backdrop, shadows, stray bits); it never adds anything that is not in the photo now. Returns a transparent PNG
 // blob, or null when the model can't find one clear object.
-window.momsRecut = async function (blob) {
+// level 1: the whole photo. 2 "closer": find the object, zoom in on it, cut again. 3 "detailed": also trace the
+// outline piece by piece, close up, and snap it to the real edges in the photo (slow: many passes of the model).
+window.momsRecut = async function (blob, level = 1, onStep) {
   const bmp = await createImageBitmap(blob);
   const k0 = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
   const w = Math.max(8, Math.round(bmp.width * k0)), h = Math.max(8, Math.round(bmp.height * k0));
@@ -419,9 +421,100 @@ window.momsRecut = async function (blob) {
   const flat = document.createElement("canvas"); flat.width = w; flat.height = h;
   const fx = flat.getContext("2d"); fx.fillStyle = n && lum / n > 200 ? "#3a3a3a" : "#fff"; fx.fillRect(0, 0, w, h); fx.drawImage(c, 0, 0);
   const m = new Uint8ClampedArray(w * h * 4);
+  onStep?.(1);
   if (!(await mlCut(flat, w, h, m))) return null;
+  if (level >= 2) await closerCut(flat, w, h, m, onStep);
+  if (level >= 3) await detailedCut(flat, w, h, m, onStep);
   for (let i = 0; i < w * h; i++) d[i * 4 + 3] = Math.min(d[i * 4 + 3], m[i * 4 + 3]);
   keepMainPieces(d, w, h);
   x.putImageData(img, 0, 0);
   return new Promise((r) => c.toBlob(r, "image/png"));
 };
+function alphaBox(m, w, h, min = 128) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[(y * w + x) * 4 + 3] >= min) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : { x0, y0, x1, y1 };
+}
+// level 2: cut again from a close crop around what level 1 found (the model then sees the object much bigger)
+async function closerCut(flat, w, h, m, onStep) {
+  onStep?.(2);
+  const b = alphaBox(m, w, h); if (!b) return;
+  const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1, pad = Math.round(Math.max(bw, bh) * 0.12);
+  const cx0 = Math.max(0, b.x0 - pad), cy0 = Math.max(0, b.y0 - pad), cx1 = Math.min(w, b.x1 + pad + 1), cy1 = Math.min(h, b.y1 + pad + 1);
+  const cw = cx1 - cx0, ch = cy1 - cy0;
+  if (cw > w * 0.9 && ch > h * 0.9) return;   // already fills the photo: nothing to zoom into
+  const crop = document.createElement("canvas"); crop.width = cw; crop.height = ch;
+  crop.getContext("2d").drawImage(flat, cx0, cy0, cw, ch, 0, 0, cw, ch);
+  const cm = new Uint8ClampedArray(cw * ch * 4);
+  if (!(await mlCut(crop, cw, ch, cm))) return;   // couldn't: keep level 1
+  // sanity: the close cut should mostly agree with the first one, or it found something else
+  let both = 0, either = 0;
+  for (let y = 0; y < ch; y++) for (let xx = 0; xx < cw; xx++) { const a = m[((y + cy0) * w + xx + cx0) * 4 + 3] > 127, c2 = cm[(y * cw + xx) * 4 + 3] > 127; if (a || c2) either++; if (a && c2) both++; }
+  if (!either || both / either < 0.8) return;
+  for (let i = 0; i < w * h; i++) m[i * 4 + 3] = 0;
+  for (let y = 0; y < ch; y++) for (let xx = 0; xx < cw; xx++) m[((y + cy0) * w + xx + cx0) * 4 + 3] = cm[(y * cw + xx) * 4 + 3];
+}
+// the model's raw answer for one square piece of the photo, 0..1, at N x N
+async function rawSoft(cv) {
+  const ort = await loadOrt(); ort.env.wasm.wasmPaths = ORT_BASE; ort.env.wasm.numThreads = 1;
+  const sess = await loadModel(ort), N = 320, sc = document.createElement("canvas"); sc.width = sc.height = N;
+  const sx = sc.getContext("2d", { willReadFrequently: true }); sx.imageSmoothingQuality = "high"; sx.drawImage(cv, 0, 0, N, N);
+  const px = sx.getImageData(0, 0, N, N).data, inp = new Float32Array(3 * N * N);
+  let mx = 1; for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) if (px[i * 4 + c] > mx) mx = px[i * 4 + c];
+  const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
+  for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) inp[c * N * N + i] = (px[i * 4 + c] / mx - mean[c]) / std[c];
+  const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor("float32", inp, [1, 3, N, N]) });
+  const r = out[sess.outputNames[0]].data; let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < r.length; i++) { if (r[i] < lo) lo = r[i]; if (r[i] > hi) hi = r[i]; }
+  const f = new Float32Array(N * N); for (let i = 0; i < f.length; i++) f[i] = (r[i] - lo) / (hi - lo || 1);
+  return f;
+}
+// level 3: walk around the outline in overlapping close-up squares; in a narrow band along the edge, use what the
+// model sees close up (where it agrees with the overall shape), then snap the edge to the photo's real edges.
+async function detailedCut(flat, w, h, m, onStep) {
+  const b = alphaBox(m, w, h); if (!b) return;
+  const n = w * h, A = new Float32Array(n); for (let i = 0; i < n; i++) A[i] = m[i * 4 + 3] / 255;
+  const ow = b.x1 - b.x0 + 1, oh = b.y1 - b.y0 + 1;
+  let T = Math.round(Math.min(ow, oh) * 0.6);
+  const tilesFor = (t) => Math.ceil((ow + t) / (t / 2)) * Math.ceil((oh + t) / (t / 2));
+  while (tilesFor(T) > 60) T = Math.round(T * 1.15);
+  T = Math.max(64, T);
+  const near = boxBlur(A, w, h, Math.max(2, Math.round(T / 10)));   // the band: close to the outline
+  const band = new Uint8Array(n); for (let i = 0; i < n; i++) band[i] = near[i] > 0.02 && near[i] < 0.98 ? 1 : 0;
+  const acc = new Float32Array(n), wt = new Float32Array(n), step = Math.round(T / 2), N = 320;
+  const tiles = [];
+  for (let ty = b.y0 - step; ty < b.y1; ty += step) for (let tx = b.x0 - step; tx < b.x1; tx += step) {
+    const x0 = Math.max(0, tx), y0 = Math.max(0, ty), x1 = Math.min(w, tx + T), y1 = Math.min(h, ty + T);
+    if (x1 - x0 < 16 || y1 - y0 < 16) continue;
+    let any = false; for (let y = y0; y < y1 && !any; y += 3) for (let xx = x0; xx < x1; xx += 3) if (band[y * w + xx]) { any = true; break; }
+    if (any) tiles.push([x0, y0, x1, y1]);
+  }
+  const sm = document.createElement("canvas"); sm.width = sm.height = N;
+  for (let k = 0; k < tiles.length; k++) {
+    onStep?.(3, k + 1, tiles.length);
+    const [x0, y0, x1, y1] = tiles[k], tw = x1 - x0, th = y1 - y0;
+    const cv = document.createElement("canvas"); cv.width = tw; cv.height = th;
+    cv.getContext("2d").drawImage(flat, x0, y0, tw, th, 0, 0, tw, th);
+    const f = await rawSoft(cv);
+    const smx = sm.getContext("2d"), id = smx.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) id.data[i * 4 + 3] = Math.round(255 * f[i]);
+    smx.putImageData(id, 0, 0);
+    const up = document.createElement("canvas"); up.width = tw; up.height = th;
+    const ux = up.getContext("2d", { willReadFrequently: true }); ux.imageSmoothingQuality = "high"; ux.drawImage(sm, 0, 0, tw, th);
+    const ud = ux.getImageData(0, 0, tw, th).data;
+    let agree = 0, seen = 0;   // a close-up with no context can mistake a graphic for the edge: skip ones that disagree
+    for (let y = 0; y < th; y += 2) for (let xx = 0; xx < tw; xx += 2) { const i = (y + y0) * w + xx + x0; if (!band[i]) continue; seen++; if ((ud[(y * tw + xx) * 4 + 3] > 127) === (A[i] > 0.5)) agree++; }
+    if (!seen || agree / seen < 0.75) continue;
+    for (let y = 0; y < th; y++) for (let xx = 0; xx < tw; xx++) {
+      const i = (y + y0) * w + xx + x0; if (!band[i]) continue;
+      const g = (1 - Math.abs(2 * xx / tw - 1)) * (1 - Math.abs(2 * y / th - 1)) + 0.05;   // more weight in the middle of a square
+      acc[i] += g * ud[(y * tw + xx) * 4 + 3] / 255; wt[i] += g;
+    }
+    await new Promise((r) => setTimeout(r, 0));   // let the page breathe between passes
+  }
+  const R = new Float32Array(n);
+  for (let i = 0; i < n; i++) R[i] = band[i] && wt[i] ? 0.35 * A[i] + 0.65 * acc[i] / wt[i] : A[i];
+  const fd = flat.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  const q = guided(lumaOf(fd, n), R, w, h, Math.max(2, Math.round(oh * 0.004)), 1e-3);
+  for (let i = 0; i < n; i++) m[i * 4 + 3] = band[i] ? Math.round(255 * ss(0.35, 0.65, q[i])) : Math.round(255 * A[i]);
+}
