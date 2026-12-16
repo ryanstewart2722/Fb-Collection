@@ -1185,8 +1185,10 @@ function closeDrop() { root.querySelectorAll(".ed-drop").forEach((d) => d.remove
 function commitField(el, v) {
   if (mode === "suggest") { const kind = el.dataset.pick; let x = String(v ?? "").trim(); if (kind && LISTS[kind] && el.dataset.f !== "molds") x = standard(kind, x); if (kind === "color") x = titleColour(x); sug.vals[el.dataset.f] = x; if (el.isConnected) el.value = x; return; }
   const k = el.dataset.f, kind = el.dataset.pick || (k === "year" ? "year" : null);
-  const key = el.closest("tr[data-key]")?.dataset.key || mopen;
-  const out = mode === "museum" ? setMuseumField(key, k, v, kind) : setItemField(openId, k, v, kind);
+  const m = el._mode || mode, key = el._for || el.closest("tr[data-key]")?.dataset.key || (m === "museum" ? mopen : openId);
+  if (m === "museum" ? !mcache.has(key) : !items.has(key)) return;   // that entry isn't loaded any more: nothing to save to
+  const now = mode; mode = m;   // save it as the tab it was typed in (Undo too), then come back
+  let out; try { out = m === "museum" ? setMuseumField(key, k, v, kind) : setItemField(key, k, v, kind); } finally { mode = now; }
   if (typeof out === "string" && el.isConnected) el.value = out;
   paintHint();
 }
@@ -1297,6 +1299,7 @@ root.addEventListener("focusin", (e) => {
   const el = e.target, tr = el.closest?.("tr[data-key]");
   if (el.matches?.(".ed-tin")) requestAnimationFrame(() => el === document.activeElement && el.select());   // a click on a cell selects what's in it, like a spreadsheet
   if (tr && mopen !== tr.dataset.key) { mopen = tr.dataset.key; paintPreview(); }
+  if (el.dataset?.f) { el._mode = mode; el._for = mode === "museum" ? (tr?.dataset.key || mopen) : openId; }   // a box always saves to what it belonged to, even after a switch
   if (!el.dataset?.pick) return;
   if (phone()) { el.blur(); return openSheet(el); }
   openDrop(el);
