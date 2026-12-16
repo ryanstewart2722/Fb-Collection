@@ -3,7 +3,7 @@
 // page is ready, then finishes the loop it is on and fades into the page.
 // Shows on the first page of a visit only (once per browser tab). Add ?loader=1 to any page to see it again.
 (function () {
-  var FPS = 8, KEY = "moms-loader-seen", MAX_WAIT = 10000;
+  var LOOP_MS = 4000, KEY = "moms-loader-seen", MAX_WAIT = 10000;
   var force = /[?&]loader=1\b/.test(location.search);
   try { if (!force && sessionStorage.getItem(KEY)) return; } catch (e) {}
   var root = document.documentElement;
@@ -47,9 +47,10 @@
     // done = page ready and at least one full loop played, ending on the loop's last frame; or the file never came
     var noFrames = !groups.length && Date.now() - started > 3000;
     if (ready && (loops >= 1 && frame === 0 || noFrames)) return finish();
-    timer = setTimeout(tick, 1000 / FPS);
+    timer = setTimeout(tick, step());
   }
-  timer = setTimeout(tick, 1000 / FPS);
+  function step() { return LOOP_MS / (groups.length || 31); }
+  timer = setTimeout(tick, step());
 
   function finish() {
     if (done) return; done = true;

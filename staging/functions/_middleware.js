@@ -103,7 +103,7 @@ button { font: inherit; font-size: 12px; padding: 9px 22px; background: #000; co
 fetch("/loader/frames.svg").then(function (r) { return r.text(); }).then(function (t) {
   var art = document.querySelector(".art"); art.innerHTML = t;
   var g = art.querySelectorAll("svg > g"), i = 0;
-  setInterval(function () { g[i].style.display = "none"; i = (i + 1) % g.length; g[i].style.display = "inline"; }, 1000 / 8);
+  setInterval(function () { g[i].style.display = "none"; i = (i + 1) % g.length; g[i].style.display = "inline"; }, 4000 / g.length);   // one full loop = 4 seconds
 }).catch(function () {});
 </script>
 </body></html>`;
