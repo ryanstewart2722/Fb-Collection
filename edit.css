@@ -171,3 +171,58 @@ textarea.ed-in { resize: vertical; min-height: 70px; }
 .ed-filters span { font-size: 11px; color: #888; }
 .ed-filters select { width: 100%; padding: 8px 10px; font-size: 12px; min-width: 0; }
 @media (max-width: 760px) { .ed-filters select { font-size: 16px; } }
+
+/* the museum as a table (computers, 1000px and wider) */
+.ed-cols.ed-tmode { grid-template-columns: minmax(0, 1fr) 380px; }
+@media (max-width: 1299px) { .ed-cols.ed-tmode { grid-template-columns: minmax(0, 1fr); } .ed-cols.ed-tmode .ed-prev { display: none; } }
+.ed-tablecol { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.ed-tablecol .ed-panel-head { padding: 14px 16px 10px; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: center; border-bottom: 1px solid #eee; }
+.ed-tablecol .ed-panel-title { grid-column: 1 / -1; margin: 0; }
+.ed-tablecol .ed-chips { margin: 0; }
+.ed-tablecol .ed-search { margin: 0; }
+.ed-tablecol .ed-filters { grid-column: 1 / -1; grid-template-columns: 220px 180px 1fr; margin: 0; align-items: end; }
+.ed-tablecol .ed-viewpick { grid-column: 1 / -1; }
+.ed-viewpick { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.ed-viewpick .ed-tabs { background: #f2f2f2; border-radius: 999px; padding: 3px; }
+.ed-tablewrap { flex: 1; overflow: auto; min-height: 0; }
+.ed-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ed-table th { position: sticky; top: 0; z-index: 2; background: #fff; text-align: left; font-weight: 400; color: #888; padding: 10px 6px 8px; border-bottom: 1px solid #eee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-table th[data-tsort] { cursor: pointer; }
+.ed-table th[data-tsort]:hover, .ed-table th.on { color: #000; }
+.ed-table td { padding: 2px 3px; border-bottom: 1px solid #f3f3f3; position: relative; vertical-align: middle; }
+.ed-table tr:hover td { background: #fafafa; }
+.ed-table tr.on td { background: #f4f4f4; }
+.ed-table tr.dim .ed-tin, .ed-table tr.dim img { opacity: 0.45; }
+.ed-tin { all: unset; box-sizing: border-box; width: 100%; padding: 7px 6px; border-radius: 6px; font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+.ed-tin::placeholder { color: #ccc; }
+.ed-tin:hover { background: #f0f0f0; }
+.ed-tin:focus { background: #fff; box-shadow: inset 0 0 0 1px #000; }
+.ed-tin.nm { font-size: 13px; }
+.ed-tthumb { width: 44px; }
+.ed-table td.ed-tthumb { padding: 3px 4px 3px 12px; }
+.ed-tthumb button { all: unset; cursor: pointer; display: block; width: 32px; height: 32px; border-radius: 6px; background: #f2f2f2; overflow: hidden; }
+.ed-tthumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ed-tc { width: 54px; text-align: center; }
+.ed-table td.ed-tc { text-align: center; }
+.ed-table th.ed-tc:last-child, .ed-table td.ed-tc:last-child { width: 50px; padding-right: 12px; }
+.ed-table th:nth-child(2) { width: 22%; }
+.ed-table th:nth-child(3) { width: 12%; }
+.ed-table td .ed-drop { left: 0; right: auto; min-width: 220px; top: calc(100% + 2px); }
+.ed-tablewrap .ed-more { margin: 14px auto 20px; display: block; }
+
+/* the live preview is off unless switched on (computers; phones keep their Details/Preview switch) */
+.ed-prevbtn.on { background: #000; color: #fff; }
+@media (min-width: 761px) {
+  body.ed-noprev .ed-cols > .ed-prev { display: none; }
+  body.ed-noprev .ed-cols { grid-template-columns: 320px minmax(0, 1fr); }
+  body.ed-noprev .ed-cols.ed-tmode { grid-template-columns: minmax(0, 1fr); }
+  body.ed-noprev .ed-formcol .ed-form { max-width: 760px; }
+}
+@media (max-width: 760px) { .ed-prevbtn { display: none; } }
+/* phones: the tabs get their own row, so the bar never runs off the side */
+@media (max-width: 760px) {
+  .ed-top { flex-wrap: wrap; row-gap: 8px; height: auto; padding: 8px 10px; }
+  .ed-top > .ed-tabs { flex: 1 1 100%; display: flex; }
+  .ed-top > .ed-tabs > * { flex: 1; justify-content: center; text-align: center; }
+  .ed-top .ed-status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

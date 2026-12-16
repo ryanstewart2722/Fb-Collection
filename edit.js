@@ -106,8 +106,18 @@ let me = null, admin = false, myName = "", owner = null, ownerName = "";
 let mode = "collection", BRANDS = [];
 let items = new Map(), links = new Map(), urls = new Map(), RECUTS = {}; const okCuts = new Set();
 let sec = "all", query = "", openId = null, adding = false;
-let mtype = "decks", mrows = [], mtotal = 0, mquery = "", mopen = null, mbrand = "", msort = "new";
-const MSORTS = { new: ["Newest added", "created_at", false], old: ["Oldest added", "created_at", true], az: ["Name A–Z", "name", true], za: ["Name Z–A", "name", false], rel: ["Release, newest", "release_date", false], relold: ["Release, oldest", "release_date", true] }; const mcache = new Map();
+let mtype = "decks", mrows = [], mtotal = 0, mquery = "", mopen = null, mbrand = "", msort = "new", mview = "table";
+// the museum as a table (computers): [key, column name, picker, sort column]
+const TCOLS = {
+  decks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Colour", "color", "color"], ["size", "Size", "size", "size"], ["molds", "Mold", "mold", "molds"], ["shape", "Shape", "shape", "shape"], ["drop_no", "Drop", null, "drop_no"], ["release", "Release", null, "release_date"]],
+  trucks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Colour", "color", "color"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
+  wheels: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Colour", "color", "color"], ["material", "Material", "material", "material"], ["duro", "Duro", "duro", "duro"], ["release", "Release", null, "release_date"]],
+  obstacles: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["color", "Colour", "color", "color"], ["material", "Material", "material", "material"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
+  misc: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["color", "Colour", "color", "color"], ["material", "Material", "material", "material"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
+};
+let showPrev = false; try { showPrev = localStorage.getItem("moms-ed-preview") === "1"; } catch { /* private mode */ }   // the live preview is off unless you turn it on
+const tableOn = () => mode === "museum" && mview === "table" && innerWidth >= 1000;
+const MSORTS = { new: ["Newest added", "created_at", false], old: ["Oldest added", "created_at", true], az: ["Name A–Z", "name", true], brand: ["Brand A–Z", "brand(name)", true], za: ["Name Z–A", "name", false], rel: ["Release, newest", "release_date", false], relold: ["Release, oldest", "release_date", true] }; const mcache = new Map();
 const undos = [];                 // { label, mode, before: [[id, snapshot | null]] }
 const originals = new Map();      // the first look at an item this visit, for "Revert to original"
 let showMore = false;
@@ -198,16 +208,17 @@ async function loadCuts() {
 async function loadMuseum(reset) {
   if (reset) mrows = [];
   await loadLists();
-  const [, col, up] = MSORTS[msort] || MSORTS.new;
-  let q = sb.from(mtype).select("*", { count: "exact" }).order(col, { ascending: up, nullsFirst: false });
+  const custom = /^c:([^:]+):([01])$/.exec(msort);   // a click on a table column's name
+  const [, col, up] = custom ? [0, custom[1], custom[2] === "1"] : MSORTS[msort] || MSORTS.new;
+  let q = sb.from(mtype).select(col === "brand(name)" ? "*, brand:brands!brand_id(name)" : "*", { count: "exact" }).order(col, { ascending: up, nullsFirst: false });
   if (col !== "name") q = q.order("name", { ascending: true });
   q = q.order("id", { ascending: false });
   if (mquery) q = q.ilike("name", `%${mquery}%`);
   if (mbrand) q = q.or(`brand_id.eq.${+mbrand},extra_brand_ids.cs.{${+mbrand}}`);   // the brand's own, and its collabs
-  const { data, error, count } = await q.range(mrows.length, mrows.length + 59);
+  const { data, error, count } = await q.range(mrows.length, mrows.length + (tableOn() ? 99 : 59));
   if (error) { say("Couldn't load the museum: " + error.message); return; }
   await loadLists();
-  data.forEach((r) => { r._brand = brandName(r.brand_id); r._collab = brandName((r.extra_brand_ids || [])[0]); const k = mtype + ":" + r.id;
+  data.forEach((r) => { delete r.brand; r._brand = brandName(r.brand_id); r._collab = brandName((r.extra_brand_ids || [])[0]); const k = mtype + ":" + r.id;
     if (saving.has(k) && mcache.has(k)) return; mcache.set(k, r); saved.set(k, structuredClone(r)); });
   mrows.push(...data.map((r) => mcache.get(mtype + ":" + r.id))); mtotal = count || 0;
 }
@@ -234,14 +245,20 @@ function draw() {
       ${admin ? `<nav class="ed-tabs"><button type="button" data-mode="collection" class="${mode === "collection" ? "on" : ""}">${owner === me ? "My collection" : esc(ownerName)}</button><button type="button" data-mode="museum" class="${mode === "museum" ? "on" : ""}">Museum</button><a href="/museum-admin.html?tab=review">Review${reviewN ? `<b class="ed-badge">${reviewN}</b>` : ""}</a></nav>`
         : `<nav class="ed-tabs"><button type="button" class="on">My collection</button></nav>`}
       <span class="ed-status" id="ed-status">${esc(statusText())}</span>
+      <button type="button" class="ed-pill ed-prevbtn${showPrev ? " on" : ""}" data-act="toggleprev" title="Show the page beside the editor">Preview</button>
       <button type="button" class="ed-pill" data-act="undo" ${undos.length ? "" : "disabled"} title="Undo the last change">Undo</button>
       <a class="ed-pill dark" href="${mode === "museum" ? "/" : ownerName ? "/u/" + encodeURIComponent(ownerName) : "/"}" data-act="done">Done</a>
     </div>
-    <div class="ed-cols">
+    ${tableOn() ? `<div class="ed-cols ed-tmode">
+      <section class="ed-panel ed-listcol ed-tablecol">${museumHead()}${museumTable()}</section>
+      <section class="ed-panel ed-prev">${preview(open)}</section>
+    </div>` : `<div class="ed-cols">
       <aside class="ed-panel ed-listcol">${mode === "museum" ? museumList() : collectionList()}</aside>
       <section class="ed-panel ed-formcol">${open ? (mode === "museum" ? museumForm(open) : itemForm(open)) : `<p class="ed-empty">${mode === "museum" ? "Pick something from the museum to edit it." : items.size ? "Pick something on the left to edit it, or drag it to move it." : "Your collection is empty. Press + Add to start."}</p>`}</section>
       <section class="ed-panel ed-prev">${preview(open)}</section>
-    </div>`;
+    </div>`}`;
+  document.body.classList.toggle("ed-table-on", tableOn());
+  document.body.classList.toggle("ed-noprev", !showPrev);
   const l = root.querySelector(".ed-listcol"), f = root.querySelector(".ed-formcol");
   if (l && y.list) l.scrollTop = y.list;
   if (f && y.form) f.scrollTop = y.form;
@@ -270,17 +287,21 @@ function row(i) {
     <div style="min-width:0"><div class="ed-row-name">${esc(i.name)}</div>${sub ? `<div class="ed-row-sub">${esc(sub)}</div>` : ""}</div>
     <span class="ed-row-flag">${flag}</span></div>`;
 }
-function museumList() {
+function museumHead() {
   return `<div class="ed-panel-head">
       <p class="ed-panel-title"><span>The museum</span><span>${mtotal}</span></p>
       <div class="ed-chips">${MTYPES.map((t) => `<button type="button" data-mtype="${t}" class="${mtype === t ? "on" : ""}">${SEC[t][1]}</button>`).join("")}</div>
       <input class="ed-search" type="search" placeholder="Search ${SEC[mtype][1].toLowerCase()}" value="${esc(mquery)}" data-msearch autocomplete="off">
       <div class="ed-filters">
         <label><span>Brand</span><select class="ed-in" data-mbrand><option value="">All brands</option>${[...BRANDS].sort((a, b) => a.name.localeCompare(b.name)).map((b) => `<option value="${b.id}"${String(b.id) === String(mbrand) ? " selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>
-        <label><span>Sort</span><select class="ed-in" data-msort>${Object.entries(MSORTS).map(([k, [l]]) => `<option value="${k}"${k === msort ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label><span>Sort</span><select class="ed-in" data-msort>${/^c:/.test(msort) ? `<option value="${esc(msort)}" selected>By column</option>` : ""}${Object.entries(MSORTS).map(([k, [l]]) => `<option value="${k}"${k === msort ? " selected" : ""}>${l}</option>`).join("")}</select></label>
       </div>
-      <a class="ed-pill ed-add" href="/museum-admin.html" style="background:#f2f2f2">Add, review and photo tools: old editor ↗</a>
-    </div>
+      <div class="ed-viewpick">${innerWidth >= 1000 ? `<span class="ed-tabs"><button type="button" data-mview="table" class="${mview === "table" ? "on" : ""}">Table</button><button type="button" data-mview="one" class="${mview !== "table" ? "on" : ""}">One at a time</button></span>` : ""}
+        <a class="ed-link" href="/museum-admin.html">Add new, photos: old editor ↗</a></div>
+    </div>`;
+}
+function museumList() {
+  return `${museumHead()}
     <div class="ed-list">${mrows.map((r) => {
       const sub = [r._brand, year(r)].filter(Boolean).join(" · ");
       return `<div class="ed-row${mopen === mtype + ":" + r.id ? " on" : ""}${r.hidden ? " dim" : ""}" data-mid="${r.id}">
@@ -288,6 +309,49 @@ function museumList() {
         <div style="min-width:0"><div class="ed-row-name">${esc(r.name)}</div>${sub ? `<div class="ed-row-sub">${esc(sub)}</div>` : ""}</div>
         <span class="ed-row-flag">${r.hidden ? "Hidden" : ""}</span></div>`; }).join("")}
       ${mrows.length < mtotal ? `<button type="button" class="ed-pill ed-more" data-act="mmore" style="background:#f2f2f2">Show more</button>` : ""}</div>`;
+}
+function relText(r) {
+  if (!r.release_date) return "";
+  const p = r.release_precision;
+  return p === "day" ? r.release_date.slice(0, 10) : p === "month" ? r.release_date.slice(0, 7) : r.release_date.slice(0, 4);
+}
+function museumTable() {
+  const cols = TCOLS[mtype], cur = /^c:([^:]+):([01])$/.exec(msort);
+  const head = cols.map(([k, l, , sc]) => {
+    const on = cur && cur[1] === sc, arrow = on ? (cur[2] === "1" ? " ↑" : " ↓") : "";
+    return sc ? `<th data-tsort="${sc}" class="${on ? "on" : ""}" title="Sort by ${esc(l.toLowerCase())}">${esc(l)}${arrow}</th>` : `<th>${esc(l)}</th>`;
+  }).join("");
+  const body = mrows.map((r) => {
+    const key = mtype + ":" + r.id;
+    return `<tr data-key="${key}" class="${mopen === key ? "on" : ""}${r.hidden ? " dim" : ""}">
+      <td class="ed-tthumb"><button type="button" data-openone title="All details">${r.image_path ? `<img src="${esc(r.image_path)}" alt="" loading="lazy">` : ""}</button></td>
+      ${cols.map(([k, , kind]) => k === "release"
+        ? `<td><input class="ed-tin" data-trel value="${esc(relText(r))}" placeholder="—" autocomplete="off" inputmode="numeric"></td>`
+        : `<td class="${kind ? "has-pick" : ""}"><input class="ed-tin${k === "name" ? " nm" : ""}" data-f="${k}"${kind ? ` data-pick="${kind}"` : ""} value="${esc(mval(r, k))}" placeholder="—" autocomplete="off"></td>`).join("")}
+      <td class="ed-tc"><input type="checkbox" data-thide${r.hidden ? " checked" : ""} title="Hidden from the museum"></td>
+      <td class="ed-tc"><button type="button" class="ed-link" data-openone>More</button></td></tr>`;
+  }).join("");
+  return `<div class="ed-tablewrap"><table class="ed-table ed-t-${mtype}"><thead><tr><th class="ed-tthumb"></th>${head}<th class="ed-tc">Hidden</th><th class="ed-tc"></th></tr></thead><tbody>${body}</tbody></table>
+    ${mrows.length < mtotal ? `<button type="button" class="ed-pill ed-more" data-act="mmore" style="background:#f2f2f2">Show more (${mtotal - mrows.length} left)</button>` : ""}
+    ${!mrows.length ? `<p class="ed-empty">Nothing matches.</p>` : ""}</div>`;
+}
+function setReleaseText(key, text, el) {
+  const t = String(text || "").trim(), r = mcache.get(key);
+  let date = null, prec = null;
+  if (t) {
+    const m = /^(\d{4})(?:[-/. ](\d{1,2}))?(?:[-/. ](\d{1,2}))?$/.exec(t);
+    if (!m || +m[1] < 1900 || +m[1] > 2200 || (m[2] && (+m[2] < 1 || +m[2] > 12)) || (m[3] && (+m[3] < 1 || +m[3] > 31))) { say("Type the release like 2024, 2024-05 or 2024-05-12"); el.value = relText(r); return; }
+    const pad = (n) => String(n).padStart(2, "0");
+    date = `${m[1]}-${pad(m[2] || 1)}-${pad(m[3] || 1)}`; prec = m[3] ? "day" : m[2] ? "month" : "year";
+  }
+  if ((r.release_date || null) === date && (!date || r.release_precision === prec)) { el.value = relText(r); return; }
+  change(key, "Release", (x) => { const o = mcache.get(x); o.release_date = date; if (prec) o.release_precision = prec; }, { group: key + ":release" });
+  el.value = relText(mcache.get(key));
+}
+function paintPreview() {
+  const box = root.querySelector(".ed-prev"); if (!box) return;
+  box.innerHTML = preview(mopen && mcache.get(mopen)); sizeFrame();
+  root.querySelectorAll("tr[data-key]").forEach((tr) => tr.classList.toggle("on", tr.dataset.key === mopen));
 }
 function field([key, label, kind, wide], value) {
   if (!label) return `<p class="ed-subgroup ed-group" style="margin-left:0">${esc(key)}</p>`;
@@ -500,7 +564,7 @@ function setItemField(id, k, raw, kind) {
   if (k === "name" && !v) return draw();
   if (val(i, k) === v) return v;
   change(id, labelOf(k), (x) => { const r = items.get(x); if (k === "name") r.name = v.slice(0, 120); else { r.details = { ...(r.details || {}) }; if (v) r.details[k] = v; else delete r.details[k]; } }, { group: id + ":" + k });
-  if (v !== before && before) say(`Matched to “${v}”, already on the site`);
+  if (v !== before && before && v !== titleColour(before) && kind && (LISTS[kind] || []).includes(v)) say(`Matched to “${v}”, already on the site`);
   paintRow(id);
   return v;
 }
@@ -518,7 +582,7 @@ function setMuseumField(key, k, raw, kind) {
     else if (k === "molds") m.molds = v ? v.split(",").map((s) => s.trim()).filter(Boolean) : [];
     else if (k === "mold_code") m.mold_code = v.toLowerCase().replace(/[^a-z0-9.]/g, "").slice(0, 8) || null;
     else m[k] = v || null; }, { group: key + ":" + k });
-  if (v !== before && before) say(`Matched to “${v}”, already on the site`);
+  if (v !== before && before && v !== titleColour(before) && kind && (LISTS[kind] || []).includes(v)) say(`Matched to “${v}”, already on the site`);
   paintRow(key);
   return v;
 }
@@ -695,7 +759,8 @@ function openDrop(el) {
 function closeDrop() { root.querySelectorAll(".ed-drop").forEach((d) => d.remove()); pickEl = null; }
 function commitField(el, v) {
   const k = el.dataset.f, kind = el.dataset.pick || (k === "year" ? "year" : null);
-  const out = mode === "museum" ? setMuseumField(mopen, k, v, kind) : setItemField(openId, k, v, kind);
+  const key = el.closest("tr[data-key]")?.dataset.key || mopen;
+  const out = mode === "museum" ? setMuseumField(key, k, v, kind) : setItemField(openId, k, v, kind);
   if (typeof out === "string" && el.isConnected) el.value = out;
   paintHint();
 }
@@ -726,6 +791,13 @@ root.addEventListener("click", async (e) => {
   if (m && m !== mode) { mode = m; showMore = false; if (mode === "museum" && !mrows.length) { draw(); await loadMuseum(true); } return draw(); }
   const s = t.closest("[data-sec]:not(.ed-row)")?.dataset.sec;
   if (s) { sec = s; return draw(); }
+  const mv = t.closest("[data-mview]")?.dataset.mview;
+  if (mv && mv !== mview) { mview = mv; await loadMuseum(true); return draw(); }
+  const ts = t.closest("[data-tsort]")?.dataset.tsort;
+  if (ts) { const cur = /^c:([^:]+):([01])$/.exec(msort); msort = `c:${ts}:${cur && cur[1] === ts && cur[2] === "1" ? "0" : "1"}`; await loadMuseum(true); draw(); root.querySelector(".ed-tablecol")?.scrollTo(0, 0); return; }
+  if (t.closest("[data-openone]")) { mopen = t.closest("tr").dataset.key; mview = "one"; showMore = false; return draw(); }
+  const trow = t.closest("tr[data-key]");
+  if (trow && mopen !== trow.dataset.key) { mopen = trow.dataset.key; paintPreview(); }
   const mt = t.closest("[data-mtype]")?.dataset.mtype;
   if (mt) { mtype = mt; mopen = null; await loadMuseum(true); return draw(); }
   const nw = t.closest("[data-new]")?.dataset.new;
@@ -744,6 +816,7 @@ root.addEventListener("click", async (e) => {
   switch (act) {
     case "undo": { const u = undos[undos.length - 1]; if (u?.restore) { undos.pop(); return restore(u.restore); } if (u && !u.before.length) undos.pop(); return undo(); }
     case "done": if (saving.size) { e.preventDefault(); say("Saving…"); await Promise.all([...timers.keys()].map((id) => flush(id))); await chain; location.href = t.closest("a").href; } return;
+    case "toggleprev": showPrev = !showPrev; try { localStorage.setItem("moms-ed-preview", showPrev ? "1" : "0"); } catch { /* private mode */ } return draw();
     case "add": adding = true; return draw();
     case "cancel-add": adding = false; return draw();
     case "back": if (phone() && history.state?.ed) return history.back(); openId = null; mopen = null; return draw();
@@ -768,7 +841,9 @@ root.addEventListener("click", async (e) => {
 });
 addEventListener("popstate", () => { if (openId || mopen) { openId = null; mopen = null; document.body.classList.remove("ed-show-prev"); draw(); } });
 root.addEventListener("focusin", (e) => {
-  const el = e.target;
+  const el = e.target, tr = el.closest?.("tr[data-key]");
+  if (el.matches?.(".ed-tin")) requestAnimationFrame(() => el === document.activeElement && el.select());   // a click on a cell selects what's in it, like a spreadsheet
+  if (tr && mopen !== tr.dataset.key) { mopen = tr.dataset.key; paintPreview(); }
   if (!el.dataset?.pick) return;
   if (phone()) { el.blur(); return openSheet(el); }
   openDrop(el);
@@ -786,6 +861,8 @@ root.addEventListener("change", (e) => {
   const el = e.target;
   if (el.dataset.file) return putPhoto(openId, +el.dataset.file, el.files[0]);
   if (el.dataset.rel) return setRelease();
+  if (el.dataset.trel != null) return setReleaseText(el.closest("tr").dataset.key, el.value, el);
+  if (el.dataset.thide != null) { const key = el.closest("tr").dataset.key, to = el.checked; change(key, to ? "Hidden from the museum" : "Showing in the museum", (x) => { mcache.get(x).hidden = to; }); el.closest("tr").classList.toggle("dim", to); return; }
   if (el.dataset.mbrand != null || el.dataset.msort != null) {
     if (el.dataset.mbrand != null) mbrand = el.value; else msort = el.value;
     return loadMuseum(true).then(() => { draw(); root.querySelector(".ed-list")?.scrollTo(0, 0); });
@@ -801,15 +878,21 @@ root.addEventListener("mousedown", (e) => {   // choosing from the drop-down (be
 });
 root.addEventListener("focusout", (e) => {
   const el = e.target;
-  if (el.dataset?.pick && !phone()) { if (pickEl === el) closeDrop(); commitField(el, el.value); }
+  if (el.dataset?.pick && !phone()) { if (pickEl === el) closeDrop(); if (el._skipCommit) { el._skipCommit = false; return; } commitField(el, el.value); }
 });
 root.addEventListener("keydown", (e) => {
   const el = e.target;
   if (el.dataset?.pick && pickEl === el) {
     const opts = [...el.parentElement.querySelectorAll(".ed-drop [data-opt]")];
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); pickAct = Math.max(0, Math.min(opts.length - 1, pickAct + (e.key === "ArrowDown" ? 1 : -1))); opts.forEach((o, n) => o.classList.toggle("act", n === pickAct)); opts[pickAct]?.scrollIntoView({ block: "nearest" }); return; }
-    if (e.key === "Enter") { e.preventDefault(); const v = opts[pickAct]?.dataset.opt ?? el.value; closeDrop(); commitField(el, v); el.blur(); return; }
+    if (e.key === "Enter") { e.preventDefault(); const v = opts[pickAct]?.dataset.opt ?? el.value; closeDrop(); commitField(el, v); if (!el.matches(".ed-tin")) { el.blur(); return; } }
     if (e.key === "Escape") { closeDrop(); return; }
+  }
+  if (e.key === "Enter" && el.matches("input.ed-tin")) {   // like a spreadsheet: Enter goes down a row
+    e.preventDefault(); closeDrop(); el._skipCommit = !!el.dataset.pick;
+    const td = el.closest("td"), n = [...td.parentElement.children].indexOf(td), next = td.parentElement[e.shiftKey ? "previousElementSibling" : "nextElementSibling"];
+    el.blur(); const to = next?.children[n]?.querySelector("input"); if (to) { to.focus(); to.select?.(); }
+    return;
   }
   if (e.key === "Enter" && el.matches("input.ed-in, input.ed-name")) el.blur();
 });
