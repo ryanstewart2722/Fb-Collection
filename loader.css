@@ -3,6 +3,8 @@
 html.moms-loading .controls,
 html.moms-loading .refine-tab,
 html.moms-loading .m-pop { visibility: hidden; }
+/* the museum's hover picture must never show over the loader (Ryan's recording, 2026-12-15) */
+html.moms-loading img.preview { display: none !important; }
 /* the page keeps building underneath (pictures keep loading), just invisible and out of the way */
 html.moms-loading main#app { position: fixed; left: 0; right: 0; top: 0; opacity: 0; pointer-events: none; z-index: -1; }
 
