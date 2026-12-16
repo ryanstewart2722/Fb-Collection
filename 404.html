@@ -27,6 +27,9 @@
     // /i/<id> is one item from someone's collection (its own little page carries the preview picture once one has been made)
     var it = location.pathname.match(/^\/i\/([0-9a-f-]{36})\/?$/);
     if (it) location.replace("/item.html?id=" + it[1] + location.hash);
+    // /b/<brand> is the museum showing one brand (its own little page carries the preview picture once one has been made)
+    var b = location.pathname.match(/^\/b\/([A-Za-z0-9-]+)\/?$/);
+    if (b) location.replace("/?b=" + b[1] + (location.search ? "&" + location.search.slice(1) : "") + location.hash);
   </script>
 </head>
 <body>

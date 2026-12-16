@@ -50,37 +50,58 @@ async function shoot(url, file, waitFor, openMenu) {
 const stale = (key, sig) => !index[key] || index[key].sig !== sig || Date.now() - index[key].at > WEEK;
 
 // the pages that are the same for everyone (the home picture is re-taken whenever a product is added)
-let homeSig = "static3";
+let homeSig = "static3", aboutSig = "static3";
+const newestOf = {};   // the newest id of each kind: a type page's picture is re-taken when one is added
 if (!ONLY) {
   try {
     const newest = [];
     for (const t of ["decks", "wheels", "trucks", "obstacles", "misc"]) {
       const r = await fetch(`${URL_}/rest/v1/${t}?select=id&order=id.desc&limit=1`, { headers: { apikey: KEY } });
       newest.push(r.ok ? ((await r.json())[0]?.id ?? 0) : 0);
+      newestOf[t] = newest[newest.length - 1];
     }
     homeSig = "home4-" + newest.join("-");
+    const st = await fetch(`${URL_}/rest/v1/site_text?select=updated_at&order=updated_at.desc&limit=1`, { headers: { apikey: KEY } });
+    if (st.ok) aboutSig = "about1-" + ((await st.json())[0]?.updated_at || "");
   } catch (e) { /* keep the plain signature */ }
 }
-for (const [key, url, wait, openMenu] of ONLY ? [] : [
-  ["home", `${SITE}/?view=image`, "#app .item img", true],
+const TYPE_PAGES = ["decks", "trucks", "wheels", "obstacles", "misc"];
+const PAGES = [   // [picture name, page to photograph, wait for, open the menu first, the page file that carries the preview tag]
+  ["home", `${SITE}/?view=image`, "#app .item img", true, "index.html"],
   ["home-list", `${SITE}/?view=list`, "#app .row.link", true],
-  ["featured", `${SITE}/featured.html#image`, "#app .item img", true],
+  ["featured", `${SITE}/featured.html#image`, "#app .item img", true, "featured.html"],
   ["featured-list", `${SITE}/featured.html#list`, "#app .row:not(.head)", true],
-  ["users", `${SITE}/users.html`, "#users .row:not(.head)"],
-  ["submit", `${SITE}/submit.html`, null],
-]) {
-  const sig = key === "home" || key === "home-list" ? homeSig : "static3";
+  ["users", `${SITE}/users.html`, "#users .row:not(.head)", false, "users.html"],
+  ["submit", `${SITE}/submit.html`, null, false, "submit.html"],
+  ["about", `${SITE}/about.html`, ".ab-about", false, "about.html"],
+  ["brands", `${SITE}/brands.html`, "a.row", false, "brands.html"],
+  ["privacy", `${SITE}/privacy.html`, null, false, "privacy.html"],
+  ["signin", `${SITE}/signin.html`, null, false, "signin.html"],
+  ...TYPE_PAGES.map((t) => [t, `${SITE}/${t}/?view=image`, "#app .item img", false, `${t}/index.html`]),
+];
+const pageSig = (key) => key === "home" || key === "home-list" ? homeSig : key === "about" ? aboutSig : TYPE_PAGES.includes(key) ? `type1-${newestOf[key] ?? ""}` : "static3";
+for (const [key, url, wait, openMenu] of ONLY ? [] : PAGES) {
+  const sig = pageSig(key);
   if (stale(key, sig) && await shoot(url, `${key}.jpg`, wait, openMenu)) index[key] = { sig, at: Date.now() };
 }
-
-// the Featured page: its own page carries the image-view picture, and a little page (/featured-list/) carries the list-view one
-if (!ONLY && index["featured"] && fs.existsSync(path.join(OG, "featured.jpg"))) {
-  const f = path.join(ROOT, "featured.html");
-  if (fs.existsSync(f)) {
-    const cur = fs.readFileSync(f, "utf8"), next = cur.replace(/og\/featured\.jpg(\?v=\d+)?/g, `og/featured.jpg?v=${index["featured"].at}`);
-    if (next !== cur) fs.writeFileSync(f, next);
+// every page's preview tag points at its own picture, with the picture's date on the end (?v=...): apps that keep an old copy of a
+// preview fetch the new one when the date changes. Pages that use the home picture (sign-in pages, the not-found page...) follow it.
+const setTag = (file, key) => {
+  const f = path.join(ROOT, file);
+  if (!index[key] || !fs.existsSync(f) || !fs.existsSync(path.join(OG, `${key}.jpg`))) return;
+  const cur = fs.readFileSync(f, "utf8");
+  const next = cur.replace(/(<meta property="og:image" content=")[^"]*(">)/, `$1${SITE}/og/${key}.jpg?v=${index[key].at}$2`);
+  if (next !== cur) fs.writeFileSync(f, next);
+};
+if (!ONLY) {
+  for (const [key, , , , file] of PAGES) if (file) setTag(file, key);
+  if (index.home) for (const f of fs.readdirSync(ROOT).filter((n) => n.endsWith(".html"))) {
+    const p = path.join(ROOT, f), cur = fs.readFileSync(p, "utf8"), next = cur.replace(/og\/home\.jpg(\?v=\d+)?"/g, `og/home.jpg?v=${index.home.at}"`);
+    if (next !== cur) fs.writeFileSync(p, next);
   }
 }
+
+// the Featured page's own tag is set by setTag above; a little page (/featured-list/) carries the list-view picture
 if (!ONLY && index["featured-list"] && fs.existsSync(path.join(OG, "featured-list.jpg"))) {
   fs.mkdirSync(path.join(ROOT, "featured-list"), { recursive: true });
   fs.writeFileSync(path.join(ROOT, "featured-list", "index.html"), `<!doctype html>
@@ -128,11 +149,24 @@ if (!ONLY && index["home-list"] && fs.existsSync(path.join(OG, "home-list.jpg"))
 `);
 }
 
+// every collection item anyone can see (the site's own visitor key only ever sees approved items in public collections)
+const items = [];
+let itemsOk = !ONLY_PRODUCTS;
+if (!ONLY_PRODUCTS) for (let from = 0; ; from += 1000) {
+  const r = await fetch(`${URL_}/rest/v1/collection_items?select=id,name,section,image_path,image_path_2,details,updated_at,profiles(username,display_name)&status=eq.approved&order=created_at.asc&limit=1000&offset=${from}`, { headers: { apikey: KEY } });
+  if (!r.ok) { itemsOk = false; break; }
+  const rows = await r.json();
+  items.push(...rows.filter((x) => /^[0-9a-f-]{36}$/.test(x.id) && !x.details?.hidden && (x.image_path || x.image_path_2)));
+  if (rows.length < 1000) break;
+}
+const lastChange = {};   // username -> the newest change to any of their items
+for (const x of items) { const u = x.profiles?.username; if (u && (!lastChange[u] || x.updated_at > lastChange[u])) lastChange[u] = x.updated_at; }
+
 // one per public collection
 const now = new Set();
 for (const p of people) {
   now.add(p.username);
-  const sig = p.items + "-image-v3", key = "u:" + p.username;
+  const sig = p.items + "-" + (lastChange[p.username] || "") + "-image-v4", key = "u:" + p.username;   // re-taken when any item changes
   if (stale(key, sig) && await shoot(`${SITE}/profile.html?u=${p.username}#image`, `${p.username}.jpg`, "#items .item img")) {
     index[key] = { sig, at: Date.now() };
   }
@@ -173,7 +207,7 @@ const NICE = { decks: "deck", wheels: "wheels", trucks: "trucks", obstacles: "ob
 const products = [];
 for (const t of ONLY_ITEMS ? [] : TYPES) {
   for (let from = 0; ; from += 1000) {
-    const r = await fetch(`${URL_}/rest/v1/${t}?select=id,slug,name,image_path,image_path_2,release_date,brands(name)&order=id.asc&limit=1000&offset=${from}`, { headers: { apikey: KEY } });
+    const r = await fetch(`${URL_}/rest/v1/${t}?select=id,slug,name,brand_id,image_path,image_path_2,release_date,brands(name)&order=id.asc&limit=1000&offset=${from}`, { headers: { apikey: KEY } });
     if (!r.ok) break;
     const rows = await r.json();
     products.push(...rows.filter((x) => x.slug && /^[A-Za-z0-9._-]+$/.test(x.slug)).map((x) => ({ ...x, t })));
@@ -245,18 +279,78 @@ if (!ONLY_ITEMS) for (const f of fs.readdirSync(path.join(OG, "p"))) {
   if (!m || !live.has(`p:${m[1]}:${m[2]}`)) fs.rmSync(path.join(OG, "p", f), { force: true });
 }
 
+// ---------- brand pages: b/<brand>/ shows the museum filtered to that brand ----------
+if (!ONLY) {
+  const BRAND_LIMIT = Number(process.env.BRAND_LIMIT || 400);
+  const br = await fetch(`${URL_}/rest/v1/brands?select=id,name,slug&limit=5000`, { headers: { apikey: KEY } });
+  const brandList = br.ok ? (await br.json()).filter((b) => b.slug && /^[a-z0-9-]+$/i.test(b.slug)) : null;
+  if (brandList) {
+    const stat = {};   // brand id -> how many products and the newest one
+    for (const x of products) { const k = x.brand_id; if (k == null) continue; stat[k] ||= { n: 0, top: 0 }; stat[k].n++; stat[k].top = Math.max(stat[k].top, x.id); }
+    const withItems = brandList.filter((b) => stat[b.id]);
+    const bkey = (b) => `b:${b.id}`, bsig = (b) => `${b.name}|${b.slug}|${stat[b.id].n}|${stat[b.id].top}|v1`;
+    const btodo = withItems.filter((b) => stale(bkey(b), bsig(b))).slice(0, BRAND_LIMIT);
+    fs.mkdirSync(path.join(OG, "b"), { recursive: true });
+    const bstub = (b, at) => {
+      const dir = path.join(ROOT, "b", b.slug); fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, "index.html"), `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(b.name)} · MoMS</title>
+  <meta name="description" content="${esc(b.name)} fingerboards in the Museum of Mini Skateboards: ${stat[b.id].n} entr${stat[b.id].n === 1 ? "y" : "ies"}.">
+  <meta property="og:site_name" content="The Museum of Mini Skateboards">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${esc(b.name)} · MoMS">
+  <meta property="og:description" content="${esc(b.name)} in the Museum of Mini Skateboards.">
+  <meta property="og:url" content="${SITE}/b/${b.slug}/">
+  <meta property="og:image" content="${SITE}/og/b/${b.slug}.jpg?v=${at}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>location.replace("/?brand=${b.id}" + (location.search ? "&" + location.search.slice(1) : "") + location.hash);</script>
+</head>
+<body></body>
+</html>
+`);
+    };
+    async function bworker() {
+      const pg = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+      while (btodo.length) {
+        const b = btodo.shift();
+        let done = false;
+        for (const [view, wait] of [["image", "#app .item img"], ["list", "#app .row.link"]]) {   // brands with no photos get the list view
+          try {
+            await pg.goto(`${SITE}/?brand=${b.id}&view=${view}`, { waitUntil: "networkidle", timeout: 45000 });
+            await pg.waitForSelector(wait, { timeout: 15000 });
+            await pg.waitForTimeout(2000);
+            await pg.screenshot({ path: path.join(OG, "b", `${b.slug}.jpg`), type: "jpeg", quality: 70 });
+            done = true; break;
+          } catch (e) { /* try the list view */ }
+        }
+        if (!done) { console.log(`skipped brand ${b.slug}`); continue; }
+        const at = Date.now();
+        bstub(b, at);
+        index[bkey(b)] = { sig: bsig(b), at };
+      }
+      await pg.close();
+    }
+    const btotal = btodo.length;
+    await Promise.all(Array.from({ length: CONC }, bworker));
+    console.log(`brands: ${btotal} taken, ${withItems.filter((b) => !index[bkey(b)]).length} still waiting`);
+    // brands that are gone, renamed or now empty: their picture and little page go
+    const blive = new Map(withItems.map((b) => [bkey(b), b.slug]));
+    for (const k of Object.keys(index)) if (k.startsWith("b:") && !blive.has(k)) delete index[k];
+    const slugs = new Set(withItems.filter((b) => index[bkey(b)]).map((b) => b.slug));
+    for (const f of fs.readdirSync(path.join(OG, "b"))) if (!slugs.has(f.replace(/\.jpg$/, ""))) fs.rmSync(path.join(OG, "b", f), { force: true });
+    if (fs.existsSync(path.join(ROOT, "b"))) for (const d of fs.readdirSync(path.join(ROOT, "b"))) if (!slugs.has(d)) fs.rmSync(path.join(ROOT, "b", d), { recursive: true, force: true });
+  }
+}
+
 // ---------- collection items ----------
 if (!ONLY_PRODUCTS) {
   const ITEM_LIMIT = Number(process.env.ITEM_LIMIT || 1500);
-  const items = [];
-  let itemsOk = true;
-  for (let from = 0; ; from += 1000) {   // the site's own visitor key: it only ever sees approved items in public collections
-    const r = await fetch(`${URL_}/rest/v1/collection_items?select=id,name,section,image_path,image_path_2,details,updated_at,profiles(username,display_name)&status=eq.approved&order=created_at.asc&limit=1000&offset=${from}`, { headers: { apikey: KEY } });
-    if (!r.ok) { itemsOk = false; break; }
-    const rows = await r.json();
-    items.push(...rows.filter((x) => /^[0-9a-f-]{36}$/.test(x.id) && !x.details?.hidden && (x.image_path || x.image_path_2)));
-    if (rows.length < 1000) break;
-  }
   const ikey = (x) => `i:${x.id}`;
   const ihash = (x) => [...(`${x.name}|${x.image_path}|${x.image_path_2 || ""}|${x.updated_at}|${x.profiles?.username || ""}|${x.profiles?.display_name || ""}|v1`)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
   const itodo = items.filter((x) => !index[ikey(x)] || index[ikey(x)].sig !== ihash(x)).reverse().slice(0, ITEM_LIMIT);   // newest first
