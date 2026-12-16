@@ -1,6 +1,6 @@
-// Loading screen (test, staging first). Loaded in <head> of every public page so it shows before anything else.
-// Plays Ryan's frame-by-frame drawing (loader/frames.svg) as a flipbook: always at least one full loop, keeps looping until the
-// page is ready, then finishes the loop it is on and fades into the page.
+// Loading screen (live since 2026-12-16). Loaded in <head> of every public page so it shows before anything else.
+// Plays Ryan's frame-by-frame drawing (loader/frames.svg) as a flipbook: always at least two full loops (2s each), keeps looping until the
+// page is ready (or 10s, so a broken picture can never trap anyone on it), then finishes the loop it is on and fades into the page.
 // Shows on every page load, and again whenever a page loads new things in place (museum: List/Image, Newest/Brand/Shuffle,
 // search; collections and Featured: List/Image), through momsLoader.begin(). Loads that finish within a moment show nothing,
 // and loading more boards while scrolling never shows it. Add ?loader=0 to an address to turn it off for that page.
