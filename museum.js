@@ -201,6 +201,7 @@ document.addEventListener("click", (e) => {
 async function loadAll() {
   const mine = ++loadSeq;                 // ignore a slow older request if filters changed again
   app.classList.add("loading");
+  window.momsLoader?.begin();   // the loading screen plays while new results load
   if (!BRANDS.size) { try { (await momsFetch("brands?select=id,name,slug&limit=2000")).rows.forEach((b) => { BRANDS.set(b.id, b.name); if (b.slug) BRAND_SLUG.set(String(b.id), b.slug); }); } catch (e) { /* names of extra brands just won't show */ } }
   if (PENDING_BRAND) {
     const id = [...BRAND_SLUG].find(([, s]) => s.toLowerCase() === PENDING_BRAND)?.[0];
@@ -574,7 +575,7 @@ function saveState() {
 
 document.querySelectorAll("[data-view]").forEach((a) => a.addEventListener("click", (e) => {
   e.preventDefault();
-  view = a.dataset.view; saveState(); render();
+  view = a.dataset.view; saveState(); render(); window.momsLoader?.begin();
 }));
 document.querySelectorAll("[data-sort]").forEach((a) => a.addEventListener("click", (e) => {
   e.preventDefault();

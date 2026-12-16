@@ -1,0 +1,47 @@
+/* Loading screen (live since 2026-12-16). Plays on every page load and on in-page loads (see loader.js). Layout from Figma "Frame 44": top bar stays, drawing 664 x 664 under it,
+   "Loading Site..." 12px centred 24px below, then the footer. loader.js adds html.moms-loading while it plays. */
+html.moms-loading .controls,
+html.moms-loading .refine-tab,
+html.moms-loading .m-pop,
+html.moms-loading .ab-edit { visibility: hidden; }
+/* the museum's hover picture must never show over the loader (Ryan's recording, 2026-12-15) */
+html.moms-loading img.preview { display: none !important; }
+/* the page keeps building underneath (pictures keep loading), just invisible and out of the way */
+html.moms-loading main#app { position: fixed; left: 0; right: 0; top: 0; opacity: 0; pointer-events: none; z-index: -1; }
+
+.moms-loader { display: none; }
+/* fills the screen under the top bar: no footer, no scrolling while it plays (Ryan, 2026-12-15) */
+html.moms-loading, html.moms-loading body { overflow: hidden; }
+html.moms-loading .site-footer { display: none; }
+html.moms-loading .moms-loader {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: fixed; top: var(--bar-h, 46px); left: 0; right: 0; bottom: 0; z-index: 14;   /* just under the top bar */
+  padding: 20px; background: #fff;
+  transition: opacity 0.4s ease;
+  /* the words stay where they were when the drawing was 664px (--a0) and centred with them; the drawing now fills the
+     space above them (Ryan, 2026-12-16: "as big as it can be without moving the loading text") */
+  --a0: min(664px, 100vw - 40px, 100dvh - var(--bar-h, 46px) - 120px);
+  justify-content: flex-end;
+  padding-bottom: calc((100dvh - var(--bar-h, 46px) - var(--a0) - 37.2px) / 2);
+}
+.moms-loader.out { opacity: 0; }
+/* as big as fits between the top bar (+20px) and the words (Ryan, 2026-12-16: bigger; was 664px at most) */
+.moms-loader .ld-art { width: min(100%, calc((100dvh - var(--bar-h, 46px) + var(--a0) - 77.2px) / 2)); flex: none; aspect-ratio: 1; position: relative; }
+.moms-loader .ld-art > img,
+.moms-loader .ld-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.moms-loader .ld-text {
+  margin: 24px 0 0; font-size: 12px; line-height: 1.1; color: #000; text-align: center;
+}
+/* the dots count up . .. ... then clear, over and over; each keeps its space so the words never shift */
+.moms-loader .ld-dot { animation: ld-dot 1.6s steps(1, end) infinite; visibility: hidden; }
+.moms-loader .ld-dot:nth-child(2) { animation-name: ld-dot2; }
+.moms-loader .ld-dot:nth-child(3) { animation-name: ld-dot3; }
+@keyframes ld-dot  { 0% { visibility: hidden; } 25%  { visibility: visible; } 100% { visibility: visible; } }
+@keyframes ld-dot2 { 0% { visibility: hidden; } 50%  { visibility: visible; } 100% { visibility: visible; } }
+@keyframes ld-dot3 { 0% { visibility: hidden; } 75%  { visibility: visible; } 100% { visibility: visible; } }
+
+/* the page fades in once the loader is done */
+/* no "forwards" fill and the class comes off afterwards: a lasting animation puts the list in its own layer, and then the big
+   hover photo covered the black row (Ryan, 2026-12-16) */
+html.moms-loaded main#app { animation: ld-in 0.5s ease backwards; }
+@keyframes ld-in { from { opacity: 0; } to { opacity: 1; } }
