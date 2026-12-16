@@ -85,6 +85,7 @@
         box.remove();
         scrollTo(0, 0);
         active = null;
+        setTimeout(function () { if (!active) root.classList.remove("moms-loaded"); }, 600);   // the fade-in is over
       }, 400);
     }
 
