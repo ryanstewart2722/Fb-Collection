@@ -7,6 +7,9 @@ html.moms-loading .ab-edit { visibility: hidden; }
 /* the museum's hover picture must never show over the loader (Ryan's recording, 2026-12-15) */
 html.moms-loading img.preview { display: none !important; }
 /* the page keeps building underneath (pictures keep loading), just invisible and out of the way */
+/* the rows' and pictures' slide-in waits under the loader and plays once it lifts (Ryan, 2026-12-16: "we lose the animation of
+   the list coming in after the loader stops") */
+html.moms-loading main#app, html.moms-loading main#app * { animation-play-state: paused !important; }
 html.moms-loading main#app { position: fixed; left: 0; right: 0; top: 0; opacity: 0; pointer-events: none; z-index: -1; }
 
 .moms-loader { display: none; }

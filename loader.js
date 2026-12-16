@@ -80,6 +80,13 @@
       clearTimeout(timer);
       box.classList.add("out");
       setTimeout(function () {
+        // the rows and pictures start their slide-in from the beginning as the loader lifts (a view switch may have begun it
+        // just before the loader appeared) (Ryan, 2026-12-16)
+        var app = document.querySelector("main#app") || document.querySelector("main");
+        var els = app ? Array.prototype.slice.call(app.querySelectorAll(".row:not(.head):not(.seen), .grid .item:not(.seen), img.in")) : [];
+        els.forEach(function (el) { el.style.setProperty("animation", "none", "important"); });
+        if (els.length) void app.offsetWidth;   // one restart for all of them
+        els.forEach(function (el) { el.style.removeProperty("animation"); });
         root.classList.remove("moms-loading");
         root.classList.add("moms-loaded");
         box.remove();
