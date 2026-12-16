@@ -959,7 +959,8 @@ document.querySelectorAll(".ad-tabs button").forEach((b) => b.addEventListener("
   document.querySelectorAll(".ad-tabs button").forEach((x) => x.classList.toggle("active", x === b));
   setStatus("");
   if (tab === "review") return renderReview().catch(fail("Couldn't load the review list"));
-  if (tab === "links") return renderLinks().catch(fail("Couldn't load the product links"));
+  if (tab === "links") return renderLinks().catch(fail("Couldn't load the In Use list"));
+  if (tab === "details") return renderDetailsTab();
   if (tab === "molds") return renderMolds().catch(fail("Couldn't load the molds"));
   if (tab === "featured") return renderFeatured().catch(fail("Couldn't load the featured items"));
   await loadList().catch(fail("Couldn't load"));
@@ -970,6 +971,10 @@ document.querySelectorAll(".ad-tabs button").forEach((b) => b.addEventListener("
 /* ---------- Product links: "this item in my collection is that museum product" (kept apart from Review) ---------- */
 let linkItems = [];
 const setLinksBadge = (n) => { const b = $("#links-n"); if (b) { b.textContent = n; b.hidden = !n; } };
+function renderDetailsTab() {   // its own tab now (it used to sit on top of Review)
+  app.innerHTML = `<section class="me-inuse me-ds-box" id="ds-box"><h3>Missing details</h3><p class="me-count">Loading…</p></section>`;
+  return renderDetailSuggestions().catch(fail("Couldn't load the missing details"));
+}
 async function renderLinks() {
   app.innerHTML = `<p class="me-count">Loading…</p>`;
   const { data, error } = await sb.from("collection_item_links").select("museum_type,museum_id,created_at,item:collection_items!inner(id,section,name,image_path,source_path,details,created_at,profiles(username))").eq("link_status", "pending").order("created_at");
@@ -996,7 +1001,7 @@ async function renderLinks() {
   const kind = { decks: "Deck", setups: "Setup", wheels: "Wheels", trucks: "Trucks", obstacles: "Obstacle", misc: "Misc." };
   const LABEL = { trucks: "Trucks", wheels: "Wheels", maker: "Manufacturer", mold: "Mold", size: "Size", color: "Color", material: "Material", duro: "Duro", year: "Year" };
   const facts = (rows) => rows.filter(([, v]) => v).map(([k, v]) => `<div class="me-lk-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
-  app.innerHTML = `<p class="me-count">${linkItems.length} product link${linkItems.length === 1 ? "" : "s"} waiting</p><div class="me-lk-list">` + (linkItems.map((i, n) => {
+  app.innerHTML = `<p class="me-hint">People say the item in their collection is this museum board. Approve it and their item shows under “In Use” on that board's page.</p><p class="me-count">${linkItems.length} waiting</p><div class="me-lk-list">` + (linkItems.map((i, n) => {
     const who = i.profiles?.username || "someone", p = i.prod;
     const when = p?.release_date ? String(p.release_date).slice(0, p.release_precision === "year" ? 4 : 7) : "";
     const prodName = p ? [p.brands?.name, p.name].filter(Boolean).join(" · ") : "(product not found)";
@@ -1433,10 +1438,9 @@ async function renderReview() {
   const kinds = [["all", "All"], ["decks", "Decks"], ["trucks", "Trucks"], ["wheels", "Wheels"], ["obstacles", "Obstacles"], ["misc", "Misc."]];
   const filterBar = `<p class="me-filter">` + kinds.map(([k, label]) => `<button class="ad-btn" data-act="rv-filter" data-sec="${k}">${label}${k === "all" ? ` (${reviewItems.length})` : secCounts[k] ? ` (${secCounts[k]})` : ""}</button>`).join(" ") + `</p>`;
   const sortBar = `<p class="me-filter me-sort">Sort: ` + [["oldest", "Oldest first"], ["newest", "Newest first"], ["user", "By user"], ["brand", "By brand"]].map(([k, label]) => `<button class="ad-btn" data-act="rv-sort" data-s="${k}">${label}</button>`).join(" ") + `<span id="rv-foldall" hidden> <button class="ad-btn" data-act="rv-foldall" data-fold="1">Collapse all</button> <button class="ad-btn" data-act="rv-foldall" data-fold="0">Expand all</button></span><span class="me-userpick" id="rv-userpick"></span></p>`;
-  app.innerHTML = `<section class="me-inuse me-ds-box" id="ds-box"><h3>Details from collections</h3><p class="me-count">Loading…</p></section><p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist>`;
+  app.innerHTML = `<p class="me-count">${reviewItems.length} waiting for review</p>${filterBar}${sortBar}${bulk ? `<p class="me-bulk">${bulk}</p>` : ""}<div class="me-review">${rvCards()}</div><datalist id="rv-brands">${brands.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist>`;
   applyReviewFilter();
   fillSimilar().catch(() => {});
-  renderDetailSuggestions().catch(fail("Couldn't load the detail suggestions"));
 }
 
 /* ---------- Similar in the museum: on each waiting card, boards already in the museum that look like the same thing ---------- */
@@ -1637,20 +1641,23 @@ async function renderDetailSuggestions() {
   });
   drawDetailSuggestions();
 }
+const dsEditUrl = (c) => `/edit.html?mode=museum&type=${encodeURIComponent(c.t)}&slug=${encodeURIComponent(c.r.slug || "")}`;   // that board in the editor
 function drawDetailSuggestions() {
   const box = document.getElementById("ds-box"); if (!box) return;
-  box.innerHTML = `<h3>Details from collections</h3>
-    <p class="me-hint">Things people typed on collection items linked to a museum entry, for details that entry doesn't have yet. Add puts it on the museum entry; No hides it for good. Nothing already filled in is ever changed.</p>
+  box.innerHTML = `<h3>Missing details</h3>
+    <p class="me-hint">Someone typed a detail on their own copy of a museum board, and that board's museum page doesn't have it yet. “Add to museum page” fills it in and opens the board in a new tab so you can double check it. “Ignore” hides it for good. Details the museum already has are never changed.</p>
+    <p class="me-count">${dsRows.length} waiting</p>
     ${dsRows.length ? dsRows.map((c, i) => `<div class="me-ds" data-i="${i}">
       <div class="me-lk-img">${c.r.image_path ? `<img src="${esc(c.r.image_path)}" alt="" loading="lazy">` : "<span>No photo</span>"}</div>
-      <span><a href="/board.html?type=${esc(c.t)}&slug=${esc(encodeURIComponent(c.r.slug || ""))}" target="_blank" rel="noopener"><b>${esc(c.r.name)}</b></a> <em>(${esc(TYPES[c.t]?.one || c.t)})</em><br>${esc(DS_LABEL[c.col] || c.col)}: <b>${esc(c.v)}</b> · from <a href="/item.html?id=${esc(c.item)}" target="_blank" rel="noopener">${esc(c.who)}</a></span>
-      <span class="me-ds-act"><button class="ad-btn ad-btn-dark" data-act="ds-ok">Add</button> <button class="ad-btn me-danger" data-act="ds-no">No</button></span>
+      <span>Add <b>${esc(DS_LABEL[c.col] || c.col)}: ${esc(c.v)}</b> to <a href="${dsEditUrl(c)}" target="_blank" rel="noopener"><b>${esc(c.r.name)}</b></a> <em>(${esc(TYPES[c.t]?.one || c.t)})</em>?<br>Typed by <a href="/item.html?id=${esc(c.item)}" target="_blank" rel="noopener">${esc(c.who)}</a></span>
+      <span class="me-ds-act"><button class="ad-btn ad-btn-dark" data-act="ds-ok">Add to museum page</button> <button class="ad-btn me-danger" data-act="ds-no">Ignore</button></span>
     </div>`).join("") : `<p class="me-empty">Nothing new from collections.</p>`}`;
 }
 app.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-act='ds-ok'],[data-act='ds-no']"); if (!b) return;
   const c = dsRows[+b.closest(".me-ds").dataset.i]; if (!c) return;
   b.disabled = true;
+  const win = b.dataset.act === "ds-ok" ? window.open("about:blank", "_blank") : null;   // opened now (on the click), filled in once saved, so it shows the new detail
   try {
     if (b.dataset.act === "ds-no") {
       const { error } = await sb.from("museum_detail_skips").upsert({ museum_type: c.t, museum_id: c.id, field: c.col, value: c.v });
@@ -1671,10 +1678,11 @@ app.addEventListener("click", async (e) => {
         if (error || !data?.length) throw error || { message: "not allowed" };
         setStatus("Added to the museum ✓");
       }
+      if (win) win.location.href = dsEditUrl(c);   // open the board to double check it
       dsRows = dsRows.filter((x) => !(x.t === c.t && x.id === c.id && x.col === c.col));
     }
     drawDetailSuggestions();
-  } catch (err) { b.disabled = false; setStatus("Couldn't save: " + friendly(err), true); }
+  } catch (err) { win?.close(); b.disabled = false; setStatus("Couldn't save: " + friendly(err), true); }
 });
 // A museum submission that came from someone's collection should show (and publish) the better re-cut of that photo, not the first quick one.
 async function useRefinedCuts() {
@@ -1918,7 +1926,8 @@ async function enter(session) {
   document.querySelector(`.ad-tabs [data-tab="${tab}"]`).classList.add("active");
   await loadBrands();
   if (tab === "review") return renderReview().catch(fail("Couldn't load the review list"));
-  if (tab === "links") return renderLinks().catch(fail("Couldn't load the product links"));
+  if (tab === "links") return renderLinks().catch(fail("Couldn't load the In Use list"));
+  if (tab === "details") return renderDetailsTab();
   if (tab === "molds") return renderMolds().catch(fail("Couldn't load the molds"));
   if (tab === "featured") return renderFeatured().catch(fail("Couldn't load the featured items"));
   await loadList();
