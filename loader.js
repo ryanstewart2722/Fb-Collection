@@ -3,7 +3,7 @@
 // page is ready, then finishes the loop it is on and fades into the page.
 // Shows on the first page of a visit only (once per browser tab). Add ?loader=1 to any page to see it again.
 (function () {
-  var FPS = 12, KEY = "moms-loader-seen", MAX_WAIT = 10000;
+  var FPS = 8, KEY = "moms-loader-seen", MAX_WAIT = 10000;
   var force = /[?&]loader=1\b/.test(location.search);
   try { if (!force && sessionStorage.getItem(KEY)) return; } catch (e) {}
   var root = document.documentElement;
