@@ -1,0 +1,34 @@
+/* Loading screen (test, staging first). Layout from Figma "Frame 44": top bar stays, drawing 664 x 664 under it,
+   "Loading Site..." 16px centred 24px below, then the footer. loader.js adds html.moms-loading while it plays. */
+html.moms-loading .controls,
+html.moms-loading .refine-tab,
+html.moms-loading .m-pop { visibility: hidden; }
+/* the page keeps building underneath (pictures keep loading), just invisible and out of the way */
+html.moms-loading main#app { position: fixed; left: 0; right: 0; top: 0; opacity: 0; pointer-events: none; z-index: -1; }
+
+.moms-loader { display: none; }
+html.moms-loading .moms-loader {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 36px 20px 24px;
+  margin-top: calc(-1 * var(--controls-h, 0px));   /* sit right under the top bar, where the hidden search row was */
+  background: #fff;
+  transition: opacity 0.4s ease;
+}
+.moms-loader.out { opacity: 0; }
+.moms-loader .ld-art { width: min(664px, 100%); aspect-ratio: 1; position: relative; }
+.moms-loader .ld-art > img,
+.moms-loader .ld-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.moms-loader .ld-text {
+  margin: 24px 0 0; font-size: 16px; line-height: 1.1; color: #000; text-align: center;
+}
+/* the dots count up . .. ... then clear, over and over; each keeps its space so the words never shift */
+.moms-loader .ld-dot { animation: ld-dot 1.6s steps(1, end) infinite; visibility: hidden; }
+.moms-loader .ld-dot:nth-child(2) { animation-name: ld-dot2; }
+.moms-loader .ld-dot:nth-child(3) { animation-name: ld-dot3; }
+@keyframes ld-dot  { 0% { visibility: hidden; } 25%  { visibility: visible; } 100% { visibility: visible; } }
+@keyframes ld-dot2 { 0% { visibility: hidden; } 50%  { visibility: visible; } 100% { visibility: visible; } }
+@keyframes ld-dot3 { 0% { visibility: hidden; } 75%  { visibility: visible; } 100% { visibility: visible; } }
+
+/* the page fades in once the loader is done */
+html.moms-loaded main#app { animation: ld-in 0.5s ease both; }
+@keyframes ld-in { from { opacity: 0; } to { opacity: 1; } }

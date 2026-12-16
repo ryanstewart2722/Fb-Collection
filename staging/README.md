@@ -26,7 +26,7 @@ Their passwords are in `staging/test-accounts.txt` on Ryan's computer (never com
 Pages project > Custom domains > Set up a custom domain > `staging.museumofminiskateboards.org` (the domain is already on Cloudflare, so it adds the record for you).
 
 ### 3. The password (you choose it; nobody else sees it)
-Pages project > Settings > Variables and secrets > Add > name `STAGING_PASSWORD`, value = your password, type Secret > Save, then redeploy once. Visitors see the browser's password box; any user name works. Until a password is set the site refuses everyone.
+Pages project > Settings > Variables and secrets > Add > name `STAGING_PASSWORD`, value = your password, type Secret > Save, then redeploy once. Visitors see a small password page (the loading drawing, a password box and "Remember this device for 30 days", ticked by default). Changing the password signs every device out. Until a password is set the site refuses everyone.
 
 ### 4. Let sign-in work on staging
 Supabase dashboard > the *staging* project > Authentication > URL Configuration: set Site URL to `https://staging.museumofminiskateboards.org` and add it under Redirect URLs.
