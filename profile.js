@@ -52,9 +52,13 @@ const SAMPLE = {
   ].map(([section, name, brand, size, color, f], n) => ({ id: "s" + n, section, name, details: { maker: brand, size, color, ...(section === "setups" ? { trucks: "Independent 32mm Silver", wheels: "Joycult Classic 3.0 Tan" } : { mold: color ? "Freshwater" : "" }) }, image_path: D(f), status: "approved" })),
 };
 
-const viewOf = () => /list$/.test(location.hash) ? "list" : "image";
-const likesMode = () => location.hash.startsWith("#likes");   // #likes and #likes-list: the collection items a person has liked
-const favMode = () => !FEATURED && (location.hash.startsWith("#favorites") || likesMode());   // #favorites and #favorites-list: the person's favorite museum products (likes use the same screen)
+// A person's Favorites and Likes have their own addresses, /u/<name>/favorites and /u/<name>/likes (so a copied link opens that list
+// and shows its own preview). Inside the page the "#..." part still decides; with none, the address's /favorites or /likes does.
+const pathKind = () => (location.pathname.match(/^\/u\/[^/]+\/(favorites|likes)\/?$/) || [])[1] || "";
+const modeHash = () => location.hash || (pathKind() ? "#" + pathKind() : "");
+const viewOf = () => /list$/.test(modeHash()) ? "list" : "image";
+const likesMode = () => modeHash().startsWith("#likes");   // #likes and #likes-list: the collection items a person has liked
+const favMode = () => !FEATURED && (modeHash().startsWith("#favorites") || likesMode());   // #favorites and #favorites-list: the person's favorite museum products (likes use the same screen)
 const modeName = () => (likesMode() ? "likes" : "favorites");
 let view = viewOf();   // collection pages open on the image view
 let state = null;   // { profile, items, owner }
@@ -153,7 +157,7 @@ function headHtml() {
   if (FEATURED) return "";
   const { profile, owner } = state;
   return `<section class="p-head">
-    <p class="p-user">museumofminiskateboards.org/u/${esc(profile.username)}${profile.is_private ? ` · <b>Private</b>` : ""}${state.fav ? ` · <a class="p-fav-link" href="#${view === "list" ? "list" : "image"}">← Back to collection</a>` : ` · <a class="p-fav-link" href="#favorites">Favorites${state.favItems ? ` (${state.favItems.length})` : ""}</a> · <a class="p-fav-link" href="#likes">Likes${state.likeItems ? ` (${state.likeItems.length})` : ""}</a>`}</p>
+    <p class="p-user">museumofminiskateboards.org/u/${esc(profile.username)}${state.fav ? "/" + state.favKind : ""}${profile.is_private ? ` · <b>Private</b>` : ""}${state.fav ? ` · <a class="p-fav-link" href="#${view === "list" ? "list" : "image"}">← Back to collection</a>` : ` · <a class="p-fav-link" href="#favorites">Favorites${state.favItems ? ` (${state.favItems.length})` : ""}</a> · <a class="p-fav-link" href="#likes">Likes${state.likeItems ? ` (${state.likeItems.length})` : ""}</a>`}</p>
     ${owner ? ownerBar() : ""}
   </section>`;
 }
@@ -348,7 +352,14 @@ if (canHover) {
     });
   }, { passive: true });
 }
-window.addEventListener("hashchange", () => { view = viewOf(); if (state) { applyMode(); paintNow(); window.momsLoader?.begin(); window.scrollTo({ top: 0, behavior: "instant" }); } });   // a different view starts at the top
+// show the list's own address: /u/<name>/favorites (or /likes), plus #favorites-list for the list view; the collection: /u/<name>
+function showAddress() {
+  const u = state?.profile?.username; if (!u || FEATURED || u === "example" || u === "r2") return;
+  const kind = favMode() ? modeName() : "";
+  const want = kind ? `/u/${u}/${kind}${viewOf() === "list" ? "#" + kind + "-list" : ""}` : `/u/${u}${location.hash}`;
+  if (location.pathname + location.hash !== want) history.replaceState(null, "", want);
+}
+window.addEventListener("hashchange", () => { showAddress(); view = viewOf(); if (state) { applyMode(); paintNow(); window.momsLoader?.begin(); window.scrollTo({ top: 0, behavior: "instant" }); } });   // a different view starts at the top
 
 /* ---------- favorites: the museum products a person has starred, shown like a collection ---------- */
 const FAV_SEL = { decks: "id,name,slug,image_path,color,size,molds,drop_no,drop_title,mold_code,release_date,brands(name)", wheels: "id,name,slug,image_path,color,material,duro,release_date,brands(name)", trucks: "id,name,slug,image_path,color,size,release_date,brands(name)", obstacles: "id,name,slug,image_path,material,release_date,brands(name)", misc: "id,name,slug,image_path,material,release_date,brands(name)" };
@@ -843,6 +854,7 @@ async function load() {
   await Promise.all(rows.map(async (i) => { i.url = await photoUrl(i); i.url2 = i.image_path_2 ? await photoUrl2(i) : ""; }));
   state = { profile, items: rows, owner, staff, isAdmin, self, viewer: session?.user.id };
   await Promise.all([loadFavs(), loadLikes()]);
+  showAddress();
   paint();
 }
 

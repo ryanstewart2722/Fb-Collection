@@ -162,6 +162,65 @@ if (!ONLY_PRODUCTS) for (let from = 0; ; from += 1000) {
 const lastChange = {};   // username -> the newest change to any of their items
 for (const x of items) { const u = x.profiles?.username; if (u && (!lastChange[u] || x.updated_at > lastChange[u])) lastChange[u] = x.updated_at; }
 
+// each person's Favorites and Likes: how many, and the newest (their pictures are re-taken when these change)
+const listSig = {};   // username -> { favorites: "count-newest", likes: "count-newest" }
+if (!ONLY) try {
+  const ids = {};
+  for (let from = 0; ; from += 1000) {
+    const r = await fetch(`${URL_}/rest/v1/profiles?select=id,username&order=id.asc&limit=1000&offset=${from}`, { headers: { apikey: KEY } });
+    if (!r.ok) break;
+    const rows = await r.json(); rows.forEach((x) => { ids[x.id] = x.username; });
+    if (rows.length < 1000) break;
+  }
+  for (const [kind, table] of [["favorites", "favorites"], ["likes", "item_likes"]]) {
+    for (let from = 0; ; from += 1000) {
+      const r = await fetch(`${URL_}/rest/v1/${table}?select=user_id,created_at&order=created_at.asc&limit=1000&offset=${from}`, { headers: { apikey: KEY } });
+      if (!r.ok) break;
+      const rows = await r.json();
+      for (const x of rows) {
+        const u = ids[x.user_id]; if (!u) continue;
+        const e = ((listSig[u] ||= {})[kind] ||= { n: 0, last: "" }); e.n++; if (x.created_at > e.last) e.last = x.created_at;
+      }
+      if (rows.length < 1000) break;
+    }
+  }
+} catch (e) { console.log("favorites/likes counts skipped: " + e.message); }
+
+// a person's Favorites or Likes: its own little page at u/<username>/favorites/ (or likes/) with its own preview picture
+// (og/<username>-favorites.jpg, a screenshot of that list); with nothing in the list yet, the collection's picture is used
+async function listPage(p, kind, name) {
+  const e = listSig[p.username]?.[kind], key = `u:${p.username}:${kind}`, file = `${p.username}-${kind}.jpg`;
+  if (e && e.n > 0) {
+    const sig = `${e.n}-${e.last}-v1`;
+    if (stale(key, sig) && await shoot(`${SITE}/profile.html?u=${p.username}#${kind}`, file, "#items .item img")) index[key] = { sig, at: Date.now() };
+  } else { delete index[key]; fs.rmSync(path.join(OG, file), { force: true }); }
+  const own = index[key] && fs.existsSync(path.join(OG, file));
+  const img = own ? `${SITE}/og/${file}?v=${index[key].at}` : `${SITE}/og/${p.username}.jpg?v=${index["u:" + p.username]?.at || 0}`;
+  const Title = kind === "likes" ? "Likes" : "Favorites", n = e?.n || 0;
+  const dir = path.join(ROOT, "u", p.username, kind); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(name)}'s ${Title} · MoMS</title>
+  <meta name="description" content="${esc(name)}'s ${n} ${kind === "likes" ? "liked collection item" + (n === 1 ? "" : "s") : "favorite" + (n === 1 ? "" : "s")} in the Museum of Mini Skateboards.">
+  <meta property="og:site_name" content="The Museum of Mini Skateboards">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${esc(name)}'s ${Title} · MoMS">
+  <meta property="og:description" content="${esc(name)}'s ${Title.toLowerCase()} in the Museum of Mini Skateboards">
+  <meta property="og:url" content="${SITE}/u/${p.username}/${kind}">
+  <meta property="og:image" content="${img}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>location.replace("/profile.html?u=${p.username}" + (location.hash || "#${kind}"));</script>
+</head>
+<body></body>
+</html>
+`);
+}
+
 // one per public collection
 const now = new Set();
 for (const p of people) {
@@ -199,6 +258,7 @@ for (const p of people) {
 <body></body>
 </html>
 `);
+  for (const kind of ["favorites", "likes"]) await listPage(p, kind, name);
 }
 // ---------- museum products ----------
 const TYPES = ["decks", "wheels", "trucks", "obstacles", "misc"];
