@@ -47,12 +47,74 @@ def visible_items():
     return rows
 
 
-def fetch_source(path):
+def fetch_source(path, db=None):
+    base, head = db or (URL, {})
     if re.match(r"https?://", path):
         return http(path, headers={"apikey": "", "Authorization": ""})
-    signed = json.loads(http(f"{URL}/storage/v1/object/sign/uploads/{urllib.parse.quote(path)}",
-                             data=json.dumps({"expiresIn": 600}).encode(), headers={"Content-Type": "application/json"}))
-    return http(f"{URL}/storage/v1{signed['signedURL']}")
+    signed = json.loads(http(f"{base}/storage/v1/object/sign/uploads/{urllib.parse.quote(path)}",
+                             data=json.dumps({"expiresIn": 600}).encode(), headers={"Content-Type": "application/json", **head}))
+    return http(f"{base}/storage/v1{signed['signedURL']}", headers=head)
+
+
+# ---- Recut requests from the editor's Recut button (the real site and the staging copy) ----
+# The editor saves a request in recut_jobs; this cuts that photo with the strong model and publishes
+# user-cuts/jobs/<id>.webp and <id>.json. The editor shows it beside the old photo; nothing changes until someone picks "Use it".
+JOBS = OUT / "jobs"
+STAGING_DB = ("https://cbtzvkalhyfxhvdsdvxc.supabase.co", "sb_publishable_7wbr94j_YaqHV0hd-AhRPw_9NeYYUhw")   # staging's public key, like the real one above
+JOB_LIMIT = 20
+
+
+def waiting_jobs():
+    out = []
+    for base, key in ((URL, KEY), STAGING_DB):
+        head = {"apikey": key, "Authorization": "Bearer " + key}
+        try:
+            rows = json.loads(http(f"{base}/rest/v1/recut_jobs?select=id,section,src&status=eq.waiting&order=created_at.asc&limit=100", headers=head))
+        except Exception as e:                                       # e.g. the table isn't there yet
+            print(f"::warning::recut requests from {base}: {e}")
+            continue
+        for r in rows:
+            if re.fullmatch(r"[0-9a-f-]{36}", r["id"]) and not (JOBS / f"{r['id']}.json").exists():
+                r["db"] = (base, head); out.append(r)
+    return out
+
+
+def cut_job(data, section, sess):
+    """A recut request: the original photo is cut like any new photo. A photo that is already cut out is put on a
+    plain backdrop first (white, or dark grey for a light object), so the model cuts it again from scratch."""
+    import numpy as np
+    from PIL import Image, ImageOps
+    raw = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+    if raw.mode in ("RGBA", "LA", "PA") or "transparency" in raw.info:
+        rgba = raw.convert("RGBA"); a = np.asarray(rgba.getchannel("A"))
+        if (a < 250).mean() > 0.02:
+            rgb = np.asarray(rgba.convert("RGB")).astype(np.float32)[a > 200]
+            light = len(rgb) and float((rgb @ np.array([0.299, 0.587, 0.114])).mean()) > 200
+            bg = Image.new("RGB", rgba.size, (58, 58, 58) if light else (255, 255, 255)); bg.paste(rgba, (0, 0), rgba)
+            pad = max(rgba.size) // 12                                 # a little room around it, like a photo
+            room = Image.new("RGB", (rgba.width + 2 * pad, rgba.height + 2 * pad), (58, 58, 58) if light else (255, 255, 255)); room.paste(bg, (pad, pad))
+            buf = io.BytesIO(); room.save(buf, "PNG"); data = buf.getvalue()
+    return cut(data, section, sess)
+
+
+def run_jobs(sess):
+    JOBS.mkdir(parents=True, exist_ok=True)
+    done = 0
+    for j in waiting_jobs()[:JOB_LIMIT]:
+        res = {"ok": False}
+        try:
+            img = cut_job(fetch_source(j["src"], j["db"]), j["section"], sess)
+            if img is None:
+                res["why"] = "no clear subject"
+            else:
+                img.save(JOBS / f"{j['id']}.webp", "WEBP", quality=94, method=6)
+                res = {"ok": True, "file": f"user-cuts/jobs/{j['id']}.webp", "w": img.width, "h": img.height}
+                done += 1
+        except Exception as e:
+            print(f"::warning::recut request {j['id']}: {e}")
+            res["why"] = "couldn't read the photo"
+        (JOBS / f"{j['id']}.json").write_text(json.dumps(res) + "\n")
+    print(f"recut requests done: {done}")
 
 
 def load_index():
@@ -282,9 +344,14 @@ def run():
             f.unlink()
         del index[k]
     done = 0
-    if todo:
+    sess = None
+    if waiting_jobs():                                               # people waiting in the editor go first
         from rembg import new_session
         sess = new_session("birefnet-general-lite", providers=["CPUExecutionProvider"])
+        run_jobs(sess)
+    if todo:
+        from rembg import new_session
+        sess = sess or new_session("birefnet-general-lite", providers=["CPUExecutionProvider"])
         for it in todo[:LIMIT]:
             V = ver(it["section"]); entry = {"src": it["source_path"], "v": V}
             try:
@@ -318,10 +385,11 @@ if __name__ == "__main__":
     if mode == "plan":
         items, _, todo, stale = plan()
         t_todo, t_stale = tight_todo(items, load_tight())
-        print(f"{len(todo)} photo(s) to re-cut, {len(stale)} old one(s) to remove; {len(t_todo)} trimmed copy(ies) to make, {len(t_stale)} to remove")
+        jobs = waiting_jobs()
+        print(f"{len(jobs)} recut request(s); {len(todo)} photo(s) to re-cut, {len(stale)} old one(s) to remove; {len(t_todo)} trimmed copy(ies) to make, {len(t_stale)} to remove")
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-                f.write(f"work={'yes' if (todo or stale or t_todo or t_stale) else 'no'}\ncut={'yes' if (todo or t_todo) else 'no'}\n")
+                f.write(f"work={'yes' if (jobs or todo or stale or t_todo or t_stale) else 'no'}\ncut={'yes' if (jobs or todo or t_todo) else 'no'}\n")
     elif mode == "tight":                                            # by hand: only the trimmed copies
         run_tight({i["id"]: i for i in visible_items()})
     else:
