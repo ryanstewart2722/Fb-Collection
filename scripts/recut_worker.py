@@ -97,19 +97,100 @@ def cut_job(data, section, sess):
     return cut(data, section, sess)
 
 
+def traced_cut(data, section, sess, big):
+    """The careful cut: find the thing, take a close-up of it at full size, cut that with the big model as a whole and
+    again in overlapping pieces, so the outline is followed closely all the way round (the whole pass keeps the shape, the pieces sharpen the edge)."""
+    import numpy as np
+    from PIL import Image, ImageOps
+    from scipy import ndimage as ndi
+    raw = ImageOps.exif_transpose(Image.open(io.BytesIO(flat_if_cut(data))))
+    im = raw.convert("RGB"); wk = im.copy(); wk.thumbnail((1600, 1600))
+    first = main_object(wk, sess, 0.1 if section in SMALL else 0.25)
+    if first is None:
+        return None
+    ys, xs = np.where(first); k = im.width / wk.width
+    x0, x1, y0, y1 = xs.min() * k, (xs.max() + 1) * k, ys.min() * k, (ys.max() + 1) * k
+    m = 0.08 * max(x1 - x0, y1 - y0)
+    close = im.crop((int(max(0, x0 - m)), int(max(0, y0 - m)), int(min(im.width, x1 + m)), int(min(im.height, y1 + m))))
+    if max(close.size) > 2400:
+        close.thumbnail((2400, 2400))
+    W, H = close.size
+    def prob(img):
+        from rembg import remove
+        return np.asarray(remove(img, session=big, only_mask=True)).astype(np.float32) / 255
+    whole = np.asarray(Image.fromarray((prob(close) * 255).astype("uint8")).resize((W, H), Image.BILINEAR)).astype(np.float32) / 255
+    parts = np.zeros((H, W), np.float32); seen = np.zeros((H, W), np.float32)
+    long_ = H >= W; L = H if long_ else W; n = 2 if L < 1.8 * (W if long_ else H) else 3
+    step = L / n; ov = step * 0.3
+    for i in range(n):
+        a, b = int(max(0, i * step - ov)), int(min(L, (i + 1) * step + ov))
+        box = (0, a, W, b) if long_ else (a, 0, b, H)
+        piece = close.crop(box); pm = prob(piece)
+        pm = np.asarray(Image.fromarray((pm * 255).astype("uint8")).resize(piece.size, Image.BILINEAR)).astype(np.float32) / 255
+        if long_: parts[a:b] += pm; seen[a:b] += 1
+        else: parts[:, a:b] += pm; seen[:, a:b] += 1
+    parts /= np.maximum(seen, 1)
+    sure = np.abs(whole - 0.5) > 0.35                                 # the whole-picture pass decides where it is sure; the close-up pieces only settle the edges
+    keep = np.where(sure, whole > 0.5, np.maximum(parts, whole) > 0.5)
+    lab, cnt = ndi.label(keep)
+    if not cnt:
+        return None
+    sizes = ndi.sum(keep, lab, range(1, cnt + 1))
+    keep = ndi.binary_fill_holes(np.isin(lab, [i + 1 for i, v in enumerate(sizes) if v >= sizes.max() * (0.1 if section in SMALL else 0.25)]))
+    return finish(close, keep, section, soft=0.6)
+
+
+def flat_if_cut(data):
+    """An already cut-out picture goes on a plain backdrop (white, or dark grey for a light object), with a little room round it."""
+    import numpy as np
+    from PIL import Image, ImageOps
+    raw = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+    if not (raw.mode in ("RGBA", "LA", "PA") or "transparency" in raw.info):
+        return data
+    rgba = raw.convert("RGBA"); a = np.asarray(rgba.getchannel("A"))
+    if (a < 250).mean() <= 0.02:
+        return data
+    rgb = np.asarray(rgba.convert("RGB")).astype(np.float32)[a > 200]
+    col = (58, 58, 58) if len(rgb) and float((rgb @ np.array([0.299, 0.587, 0.114])).mean()) > 200 else (255, 255, 255)
+    pad = max(rgba.size) // 12
+    room = Image.new("RGB", (rgba.width + 2 * pad, rgba.height + 2 * pad), col); room.paste(rgba, (pad, pad), rgba)
+    buf = io.BytesIO(); room.save(buf, "PNG"); return buf.getvalue()
+
+
 def run_jobs(sess):
+    """Each request gets two cut-outs: "strong" (the same one a new photo gets) and "traced" (the big model, close up)."""
     JOBS.mkdir(parents=True, exist_ok=True)
-    done = 0
+    done = 0; big = None
     for j in waiting_jobs()[:JOB_LIMIT]:
         res = {"ok": False}
         try:
-            img = cut_job(fetch_source(j["src"], j["db"]), j["section"], sess)
-            if img is None:
-                res["why"] = "no clear subject"
-            else:
+            data = fetch_source(j["src"], j["db"])
+            img = cut_job(data, j["section"], sess)
+            if img is not None:
                 img.save(JOBS / f"{j['id']}.webp", "WEBP", quality=94, method=6)
                 res = {"ok": True, "file": f"user-cuts/jobs/{j['id']}.webp", "w": img.width, "h": img.height}
+            try:
+                if big is None:
+                    from rembg import new_session
+                    big = new_session("birefnet-general", providers=["CPUExecutionProvider"])
+                t = traced_cut(data, j["section"], sess, big)
+                if t is not None:
+                    t.save(JOBS / f"{j['id']}-traced.webp", "WEBP", quality=94, method=6)
+                    res["ok"] = True; res["traced"] = f"user-cuts/jobs/{j['id']}-traced.webp"
+            except Exception as e:
+                print(f"::warning::traced cut {j['id']}: {e}")
+            if not res["ok"]:
+                res["why"] = "no clear subject"
+            else:
                 done += 1
+                # pick the best one for the editor to show first: the solid, whole outline wins (a cut with a chunk missing scores low)
+                qs = {}
+                if res.get("file"): qs["strong"] = solidity(img)
+                if res.get("traced"): qs["traced"] = solidity(t)
+                res["q"] = qs
+                firm = j["section"] in ("decks", "setups")
+                order = sorted(qs, key=lambda k: (-(qs[k] >= MIN_SOLID) if firm else 0, k != "traced", -qs[k]))   # whole first, then the traced one
+                res["best"] = order[0] if order else None
         except Exception as e:
             print(f"::warning::recut request {j['id']}: {e}")
             res["why"] = "couldn't read the photo"
@@ -229,8 +310,16 @@ def cut(data, section, sess):
                 k3 = ndi.binary_dilation(k3, iterations=max(2, keep.shape[0] // 150))
                 if 0.0005 < k3.mean() < keep.mean() * 0.5:
                     keep = k3
+    return finish(im, keep, section)
+
+
+def finish(im, keep, section, soft=1.0):
+    """Outline (boolean mask, any size) + photo -> museum-style cut-out: smooth edge, trimmed, upright, framed."""
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage as ndi
     ys, xs = np.where(keep); oh = ys.max() - ys.min() + 1
-    sig = max(1.2, oh * 0.0035)                                      # a whisker: removes stair-steps, keeps the board's real shape (wheels included)
+    sig = max(1.2 * soft, oh * 0.0035 * soft)                        # a whisker: removes stair-steps, keeps the board's real shape (wheels included)
     s = ndi.gaussian_filter(keep.astype(np.float32), sig)
     t = np.clip((s - 0.5) / 0.10, 0, 1); alpha_w = t * t * (3 - 2 * t)   # crisp, anti-aliased edge
     alpha = Image.fromarray((alpha_w * 255).astype("uint8")).resize(im.size, Image.BICUBIC)
