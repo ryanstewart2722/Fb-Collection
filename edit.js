@@ -317,6 +317,7 @@ function collectionList() {
       <div class="ed-chips"><button type="button" data-sec="all" class="${sec === "all" ? "on" : ""}">All</button>${ORDER.map((s) => `<button type="button" data-sec="${s}" class="${sec === s ? "on" : ""}">${SEC[s][1]}</button>`).join("")}</div>
       <input class="ed-search" type="search" placeholder="Search" value="${esc(query)}" data-search autocomplete="off">
       ${owner === me ? `<button type="button" class="ed-pill dark ed-add" data-act="add">+ Add</button>` : ""}
+      ${admin ? `<label class="ed-skipcut"><input type="checkbox" id="skip-cut"${localStorage.getItem("moms-skip-cut") === "1" ? " checked" : ""}> Use my photos exactly as they are (transparent PNGs only)</label>` : ""}
     </div>
     <div class="ed-list">${groups.map(([s, l]) => `${sec === "all" ? `<p class="ed-group">${SEC[s][1]}</p>` : ""}${l.map(row).join("") || `<p class="ed-group">Nothing here yet.</p>`}`).join("") || `<p class="ed-group">Nothing matches.</p>`}</div>`;
 }
@@ -1047,7 +1048,7 @@ async function recutAll(id, n, cropped) {
   try {   // the quick cut, from the original (or cropped) photo
     const blob = cropped || await origBlob(from);
     const cutBlob = await window.momsRecut(blob, 1);
-    if (cutBlob) { const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), museum ? id.split(":")[0] : i.section); j.quick = { ...prepared, preview: URL.createObjectURL(prepared.blob) }; if (!j.pick) j.pick = "quick"; }
+    if (cutBlob) { const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), museum ? id.split(":")[0] : i.section, { recut: true }); j.quick = { ...prepared, preview: URL.createObjectURL(prepared.blob) }; if (!j.pick) j.pick = "quick"; }
   } catch (e) { console.warn("quick recut:", e); /* the quick one is optional */ }
   j.quickBusy = false;
   if (!j.jid && !j.quick) { jobs.delete(key); say("Couldn't recut that photo." + (j.noStrong ? " " + j.noStrong : "")); }
@@ -1093,6 +1094,7 @@ function cropDrag(e) {
   const up = () => { box.removeEventListener("pointermove", move); box.removeEventListener("pointerup", up); box.removeEventListener("pointercancel", up); };
   box.addEventListener("pointermove", move); box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
 }
+document.addEventListener("change", (e) => { if (e.target.id === "skip-cut") localStorage.setItem("moms-skip-cut", e.target.checked ? "1" : "0"); });
 document.addEventListener("pointerdown", (e) => { if (e.target.closest?.(".ed-crop-box")) cropDrag(e); });
 async function cropGo() {
   const c = cropping; if (!c) return;
@@ -1131,7 +1133,7 @@ async function useJob(id, n) {
     if (j.pick === "quick") cut = { ...j.quick, preview: URL.createObjectURL(j.quick.blob) };
     else {
       const blob = await (await fetch(j[j.pick], { cache: "no-store" })).blob();
-      const prepared = await window.momsPreparePhoto(new File([blob], "recut.webp", { type: blob.type || "image/webp" }), museum ? id.split(":")[0] : i.section);
+      const prepared = await window.momsPreparePhoto(new File([blob], "recut.webp", { type: blob.type || "image/webp" }), museum ? id.split(":")[0] : i.section, { recut: true });
       cut = { ...prepared, preview: URL.createObjectURL(prepared.blob) };
     }
     recutting = { id, n, level: j.pick, busy: false, old: "", cut };
@@ -1162,7 +1164,7 @@ async function startRecut(id, n, level) {
     if (/gif/i.test(blob.type)) throw new Error("GIFs can't be recut.");
     const cutBlob = await window.momsRecut(blob, level, step);
     if (!cutBlob) { recutting = null; draw(); return say(level === "deck" ? "Couldn't trim that one: something sticks out too far (wheels on a setup?) or it isn't standing up. Nothing changed." : "Couldn't find one clear thing to cut out in that photo. Nothing changed."); }
-    const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), museum ? id.split(":")[0] : i.section);
+    const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), museum ? id.split(":")[0] : i.section, { recut: true });
     if (recutting?.id !== id) return;
     recutting = { id, n, level, busy: false, old, cut: { ...prepared, preview: URL.createObjectURL(prepared.blob) } };
     draw();

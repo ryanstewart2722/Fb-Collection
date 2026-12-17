@@ -382,3 +382,6 @@ body.edit-page select { -webkit-appearance: none; appearance: none; padding-righ
 .ed-crop-box i[data-c="ne"] { right: -11px; top: -11px; cursor: nesw-resize; }
 .ed-crop-box i[data-c="sw"] { left: -11px; bottom: -11px; cursor: nesw-resize; }
 .ed-crop-box i[data-c="se"] { right: -11px; bottom: -11px; cursor: nwse-resize; }
+/* admin: "use my photos exactly as they are" (transparent PNGs, no cut-out) */
+.ed-skipcut { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #8a8a8a; margin: 8px 0 0; cursor: pointer; }
+.ed-skipcut input { margin: 1px 0 0; }
