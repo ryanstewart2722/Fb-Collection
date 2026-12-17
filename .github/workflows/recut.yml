@@ -44,6 +44,10 @@ jobs:
         name: Install the cut-out tools
         run: pip install --quiet "rembg==2.0.61" onnxruntime pillow scipy numpy
       - if: steps.plan.outputs.work == 'yes'
+        name: Extra memory for the big model
+        continue-on-error: true
+        run: sudo fallocate -l 8G /extra-swap && sudo chmod 600 /extra-swap && sudo mkswap /extra-swap >/dev/null && sudo swapon /extra-swap && free -g
+      - if: steps.plan.outputs.work == 'yes'
         name: Re-cut
         continue-on-error: true   # a bad run is simply retried by the next one; no failure emails
         run: python3 scripts/recut_worker.py run

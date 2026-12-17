@@ -59,7 +59,7 @@ def fetch_source(path, db=None):
 # ---- Recut requests from the editor's Recut button (the real site and the staging copy) ----
 # The editor saves a request in recut_jobs; this cuts that photo with the strong model and publishes
 # user-cuts/jobs/<id>.webp and <id>.json. The editor shows it beside the old photo; nothing changes until someone picks "Use it".
-JOBS = OUT / "jobs"
+JOBS = pathlib.Path(os.environ["RECUT_JOBS_DIR"]) if os.environ.get("RECUT_JOBS_DIR") else OUT / "jobs"   # a different folder only when testing
 STAGING_DB = ("https://cbtzvkalhyfxhvdsdvxc.supabase.co", "sb_publishable_7wbr94j_YaqHV0hd-AhRPw_9NeYYUhw")   # staging's public key, like the real one above
 JOB_LIMIT = 20
 
@@ -97,7 +97,7 @@ def cut_job(data, section, sess):
     return cut(data, section, sess)
 
 
-def traced_cut(data, section, sess, big):
+def traced_cut(data, section, big):
     """The careful cut: find the thing, take a close-up of it at full size, cut that with the big model as a whole and
     again in overlapping pieces, so the outline is followed closely all the way round (the whole pass keeps the shape, the pieces sharpen the edge)."""
     import numpy as np
@@ -105,7 +105,7 @@ def traced_cut(data, section, sess, big):
     from scipy import ndimage as ndi
     raw = ImageOps.exif_transpose(Image.open(io.BytesIO(flat_if_cut(data))))
     im = raw.convert("RGB"); wk = im.copy(); wk.thumbnail((1600, 1600))
-    first = main_object(wk, sess, 0.1 if section in SMALL else 0.25)
+    first = main_object(wk, big, 0.1 if section in SMALL else 0.25)
     if first is None:
         return None
     ys, xs = np.where(first); k = im.width / wk.width
@@ -140,6 +140,18 @@ def traced_cut(data, section, sess, big):
     return finish(close, keep, section, soft=0.6)
 
 
+def big_session():
+    """The big model, set up to use as little memory as it can (with the usual settings it needs about 18 GB; GitHub's computers have 16)."""
+    import onnxruntime as ort
+    from rembg.sessions.birefnet_general import BiRefNetSessionGeneral
+    o = ort.SessionOptions()
+    o.enable_cpu_mem_arena = False
+    o.enable_mem_pattern = False
+    o.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    o.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    return BiRefNetSessionGeneral("birefnet-general", o, ["CPUExecutionProvider"])
+
+
 def flat_if_cut(data):
     """An already cut-out picture goes on a plain backdrop (white, or dark grey for a light object), with a little room round it."""
     import numpy as np
@@ -157,45 +169,66 @@ def flat_if_cut(data):
     buf = io.BytesIO(); room.save(buf, "PNG"); return buf.getvalue()
 
 
-def run_jobs(sess):
-    """Each request gets two cut-outs: "strong" (the same one a new photo gets) and "traced" (the big model, close up)."""
-    JOBS.mkdir(parents=True, exist_ok=True)
-    done = 0; big = None
-    for j in waiting_jobs()[:JOB_LIMIT]:
-        res = {"ok": False}
+WORK = pathlib.Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "recut-jobs"
+
+
+def run_jobs():
+    """Each request gets two cut-outs: "strong" (the same one a new photo gets) and "traced" (the big model, close up).
+    They run as two separate steps so only one model is in memory at a time (the big one needs about 11 GB; GitHub's computers have 16)."""
+    import subprocess
+    todo = waiting_jobs()[:JOB_LIMIT]
+    if not todo:
+        return
+    JOBS.mkdir(parents=True, exist_ok=True); WORK.mkdir(parents=True, exist_ok=True)
+    plan_ = []
+    for j in todo:
         try:
-            data = fetch_source(j["src"], j["db"])
-            img = cut_job(data, j["section"], sess)
-            if img is not None:
-                img.save(JOBS / f"{j['id']}.webp", "WEBP", quality=94, method=6)
-                res = {"ok": True, "file": f"user-cuts/jobs/{j['id']}.webp", "w": img.width, "h": img.height}
-            try:
-                if big is None:
-                    from rembg import new_session
-                    big = new_session("birefnet-general", providers=["CPUExecutionProvider"])
-                t = traced_cut(data, j["section"], sess, big)
-                if t is not None:
-                    t.save(JOBS / f"{j['id']}-traced.webp", "WEBP", quality=94, method=6)
-                    res["ok"] = True; res["traced"] = f"user-cuts/jobs/{j['id']}-traced.webp"
-            except Exception as e:
-                print(f"::warning::traced cut {j['id']}: {e}")
-            if not res["ok"]:
-                res["why"] = "no clear subject"
-            else:
-                done += 1
-                # pick the best one for the editor to show first: the solid, whole outline wins (a cut with a chunk missing scores low)
-                qs = {}
-                if res.get("file"): qs["strong"] = solidity(img)
-                if res.get("traced"): qs["traced"] = solidity(t)
-                res["q"] = qs
-                firm = j["section"] in ("decks", "setups")
-                order = sorted(qs, key=lambda k: (-(qs[k] >= MIN_SOLID) if firm else 0, k != "traced", -qs[k]))   # whole first, then the traced one
-                res["best"] = order[0] if order else None
+            (WORK / f"{j['id']}.src").write_bytes(fetch_source(j["src"], j["db"]))
+            plan_.append({"id": j["id"], "section": j["section"]})
         except Exception as e:
             print(f"::warning::recut request {j['id']}: {e}")
-            res["why"] = "couldn't read the photo"
+            (JOBS / f"{j['id']}.json").write_text(json.dumps({"ok": False, "why": "couldn't read the photo"}) + "\n")
+    (WORK / "list.json").write_text(json.dumps(plan_))
+    for step in ("jobs-strong", "jobs-traced"):
+        try:
+            subprocess.run([sys.executable, __file__, step], timeout=20 * 60, check=False)
+        except Exception as e:
+            print(f"::warning::{step}: {e}")
+    done = 0
+    for j in plan_:
+        res = {"ok": False}; qs = {}
+        for kind, name in (("strong", f"{j['id']}.webp"), ("traced", f"{j['id']}-traced.webp")):
+            q = WORK / f"{j['id']}-{kind}.q"
+            if (JOBS / name).exists() and q.exists():
+                res["ok"] = True; res["file" if kind == "strong" else "traced"] = f"user-cuts/jobs/{name}"; qs[kind] = float(q.read_text())
+        if not res["ok"]:
+            res["why"] = "no clear subject"
+        else:
+            done += 1
+            res["q"] = qs
+            firm = j["section"] in ("decks", "setups")
+            # pick the best one for the editor to show first: a whole outline (no chunk missing) wins, then the traced one
+            order = sorted(qs, key=lambda k: (-(qs[k] >= MIN_SOLID) if firm else 0, k != "traced", -qs[k]))
+            res["best"] = order[0] if order else None
         (JOBS / f"{j['id']}.json").write_text(json.dumps(res) + "\n")
     print(f"recut requests done: {done}")
+
+
+def jobs_step(step):
+    """One of the two steps above, in its own process: cut every waiting photo with one model and save the results."""
+    from rembg import new_session
+    plan_ = json.loads((WORK / "list.json").read_text())
+    sess = new_session("birefnet-general-lite", providers=["CPUExecutionProvider"]) if step == "jobs-strong" else big_session()
+    for j in plan_:
+        try:
+            data = (WORK / f"{j['id']}.src").read_bytes()
+            img = cut_job(data, j["section"], sess) if step == "jobs-strong" else traced_cut(data, j["section"], sess)
+            if img is not None:
+                kind = "strong" if step == "jobs-strong" else "traced"
+                img.save(JOBS / (f"{j['id']}.webp" if kind == "strong" else f"{j['id']}-traced.webp"), "WEBP", quality=94, method=6)
+                (WORK / f"{j['id']}-{kind}.q").write_text(str(solidity(img)))
+        except Exception as e:
+            print(f"::warning::{step} {j['id']}: {e}")
 
 
 def load_index():
@@ -433,14 +466,10 @@ def run():
             f.unlink()
         del index[k]
     done = 0
-    sess = None
-    if waiting_jobs():                                               # people waiting in the editor go first
-        from rembg import new_session
-        sess = new_session("birefnet-general-lite", providers=["CPUExecutionProvider"])
-        run_jobs(sess)
+    run_jobs()                                                       # people waiting in the editor go first
     if todo:
         from rembg import new_session
-        sess = sess or new_session("birefnet-general-lite", providers=["CPUExecutionProvider"])
+        sess = new_session("birefnet-general-lite", providers=["CPUExecutionProvider"])
         for it in todo[:LIMIT]:
             V = ver(it["section"]); entry = {"src": it["source_path"], "v": V}
             try:
@@ -479,6 +508,8 @@ if __name__ == "__main__":
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a") as f:
                 f.write(f"work={'yes' if (jobs or todo or stale or t_todo or t_stale) else 'no'}\ncut={'yes' if (jobs or todo or t_todo) else 'no'}\n")
+    elif mode in ("jobs-strong", "jobs-traced"):                   # run by run_jobs, one model per process
+        jobs_step(mode)
     elif mode == "tight":                                            # by hand: only the trimmed copies
         run_tight({i["id"]: i for i in visible_items()})
     else:
