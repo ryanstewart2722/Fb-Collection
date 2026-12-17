@@ -344,6 +344,7 @@ body.ed-suggesting .ed-top { top: 0; }
 body.edit-page *, body.edit-page *::before, body.edit-page *::after { border-radius: 0 !important; }
 body.edit-page .ed-pill, body.edit-page .ed-tabs, body.edit-page .ed-tabs > *, body.edit-page .ed-chips button { border-radius: 999px !important; }
 body.edit-page .ed-kinds button { border-radius: 12px !important; }
+body.edit-page .ed-pill.ed-add { border-radius: 0 !important; }   /* the big "+ Add" bar stays square */
 body.edit-page .ed-recut-levels button { border-radius: 10px !important; }
 body.edit-page select { -webkit-appearance: none; appearance: none; padding-right: 26px !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23888'/%3E%3C/svg%3E") !important;
