@@ -437,6 +437,8 @@ function itemForm(i) {
       ${i.image_path ? `<button type="button" class="ed-link" data-act="recut" data-n="1">Recut photo</button>` : ""}
       ${i.image_path_2 ? `<button type="button" class="ed-link" data-act="recut" data-n="2">Recut second photo</button>` : ""}
       ${i.image_path && (recut(i) || i.source_path) ? `<button type="button" class="ed-link" data-act="cuts" data-n="1">Earlier cuts</button>` : ""}
+      ${admin && (i.source_path || i.image_path) ? `<button type="button" class="ed-link" data-act="dl" data-n="1">Download original</button>` : ""}
+      ${admin && (i.source_path_2 || i.image_path_2) ? `<button type="button" class="ed-link" data-act="dl" data-n="2">Download second original</button>` : ""}
       ${i.image_path && i.image_path_2 ? `<button type="button" class="ed-link" data-act="swap">Swap photos</button>` : ""}
       ${i.image_path_2 ? `<button type="button" class="ed-link" data-act="nophoto2">Remove second photo</button>` : ""}
       ${i.image_path && mine ? `<button type="button" class="ed-link" data-act="main">${i.details?.main ? "Your main photo ✓" : "Make this my main photo"}</button>` : ""}
@@ -479,7 +481,7 @@ function museumForm(r) {
     ${cutPick && cutPick.id === key ? cutsBox() : ""}
     <div class="ed-photo-acts">
       ${[1, 2].map((n) => { const u = n === 1 ? r.image_path : r.image_path_2, w = n === 1 ? "" : " second"; return u
-        ? `<button type="button" class="ed-link" data-act="recut" data-n="${n}">Recut${w} photo</button><button type="button" class="ed-link" data-act="m-rotate" data-n="${n}">Rotate${w} photo</button><label class="ed-link" style="cursor:pointer">Replace${w} photo<input type="file" accept="image/*" hidden data-mfile="${n}"></label><button type="button" class="ed-link" data-act="m-remove" data-n="${n}">Remove${w} photo</button><button type="button" class="ed-link" data-act="cuts" data-n="${n}">Earlier${w === "" ? "" : " second"} photos</button>`
+        ? `<button type="button" class="ed-link" data-act="recut" data-n="${n}">Recut${w} photo</button><button type="button" class="ed-link" data-act="m-rotate" data-n="${n}">Rotate${w} photo</button><label class="ed-link" style="cursor:pointer">Replace${w} photo<input type="file" accept="image/*" hidden data-mfile="${n}"></label><button type="button" class="ed-link" data-act="m-remove" data-n="${n}">Remove${w} photo</button><button type="button" class="ed-link" data-act="cuts" data-n="${n}">Earlier${w === "" ? "" : " second"} photos</button><button type="button" class="ed-link" data-act="dl" data-n="${n}">Download${w} photo</button>`
         : n === 1 || r.image_path ? `<label class="ed-link" style="cursor:pointer">Add${w} photo<input type="file" accept="image/*" hidden data-mfile="${n}"></label>` : ""; }).join("")}
       ${r.image_path && r.image_path_2 ? `<button type="button" class="ed-link" data-act="m-swap">Swap photos</button>` : ""}</div>
     <div class="ed-fields">${MCORE[mtype].map(f).join("")}</div>
@@ -922,6 +924,22 @@ let recutting = null;
 // "Earlier cuts": go back to a cut that was there before a recut. Collection: the refined cut (the strong model's) or
 // the original photo. Museum: every earlier file of this photo (none are ever deleted), newest first.
 let cutPick = null;
+// Admin only: download a photo as it was uploaded, before any cut-out (collection), or the museum's photo file,
+// so it can be cut by hand and put back with Replace.
+async function downloadOriginal(id, n) {
+  const museum = id.includes(":"), i = museum ? mcache.get(id) : items.get(id); if (!i) return;
+  const p = museum ? (n === 1 ? i.image_path : i.image_path_2) : n === 1 ? i.source_path || i.image_path : i.source_path_2 || i.image_path_2;
+  if (!p) return;
+  const nm = ((museum ? (i.slug || i.name) : (ownerName || "photo") + "-" + (i.name || "photo")) + (n === 2 ? "-photo2" : "")).replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 80);
+  try {
+    let blob;
+    if (isUrl(p)) blob = await (await fetch(p, { cache: "no-store" })).blob();
+    else { const { data, error } = await sb.storage.from("uploads").download(p); if (error) throw error; blob = data; }
+    const ext = (blob.type.split("/")[1] || String(p).split("?")[0].split(".").pop() || "jpg").replace("jpeg", "jpg");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nm + "." + ext; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (e) { say("Couldn't download the original: " + (e.message || e)); }
+}
 async function openCuts(id, n) {
   recutting = null; cutPick = { id, n, list: null }; draw();
   const museum = id.includes(":"), list = [];
@@ -1363,6 +1381,7 @@ root.addEventListener("click", async (e) => {
     case "cuts": return openCuts(mode === "museum" ? mopen : openId, +t.closest("[data-act]").dataset.n);
     case "cuts-use": return useCut(+t.closest("[data-cut]").dataset.cut);
     case "cuts-close": cutPick = null; return draw();
+    case "dl": return admin && downloadOriginal(mode === "museum" ? mopen : openId, +t.closest("[data-act]").dataset.n);
     case "m-rotate": return rotateMuseumPhoto(mopen, +t.closest("[data-act]").dataset.n);
     case "m-swap": change(mopen, "Swapped the photos", (x) => { const o = mcache.get(x); [o.image_path, o.image_path_2] = [o.image_path_2, o.image_path]; }); return draw();
     case "m-remove": { const n = +t.closest("[data-act]").dataset.n;
