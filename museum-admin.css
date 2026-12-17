@@ -68,7 +68,7 @@
 .me-help { font-size: 12px; margin-top: 10px; } .me-help a { text-decoration: underline; }
 
 /* review queue */
-.me-badge { display: inline-block; margin-left: 6px; background: #000; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 9px; }
+.me-badge { display: inline-block; margin-left: 6px; background: #000; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 0; }
 .ad-tabs button.active .me-badge { background: #fff; color: #000; }
 .me-review { display: grid; gap: 14px; margin: 14px 0 40px; }
 .me-rv { display: grid; grid-template-columns: 120px 1fr; gap: 16px; border-top: 1px solid #000; padding-top: 14px; }
@@ -251,3 +251,5 @@
   .me-toolbar input { flex: 1 1 100%; }
   .me-toolbar select { flex: 1 1 0; max-width: none; min-width: 0; }
 }
+.me-badge { margin-left: 0; padding: 0; background: none; color: inherit; font-size: inherit; }
+.me-badge::before { content: ": "; }
