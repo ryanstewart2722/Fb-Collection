@@ -355,7 +355,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - History Mystery - graphic 1 / Blue"
+"like": "Berlinwood Pro Fingerboard - History Mystery - Graphic 1 / Blue"
 },
 {
 "shop": "Berlinwood",
@@ -627,7 +627,7 @@
 "shared": false,
 "brand": "Cowply",
 "with": [],
-"like": "Dance Off screen printed / Multicolor",
+"like": "Dance Off Screen Printed / Multicolor",
 "have": true
 },
 {
@@ -2900,7 +2900,7 @@
 "shared": false,
 "brand": "Blackriver",
 "with": [],
-"like": "+blackriver+ Trucks First Aid Bushings - Medium White / White"
+"like": "+Blackriver+ Trucks First Aid Bushings - Medium White / White"
 },
 {
 "shop": "FlatFace shop",
@@ -3030,7 +3030,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Bike rack / Silver"
+"like": "Blackriver Bike Rack / Silver"
 },
 {
 "shop": "FlatFace shop",
@@ -3066,7 +3066,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ironrail round - Gold / Gold"
+"like": "Blackriver Ironrail Round - Gold / Gold"
 },
 {
 "shop": "FlatFace shop",
@@ -4829,6 +4829,42 @@
 "shared": false,
 "brand": "Letterstore",
 "with": [],
+"like": null
+},
+{
+"shop": "Letterstore",
+"title": "Cowply cow deck",
+"url": "https://letter-store.com/products/cowply-cow-deck",
+"img": "https://cdn.shopify.com/s/files/1/0697/4737/6310/files/IMG_8564.jpg?v=1797533004",
+"date": "2026-12-17",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-17",
+"value": "",
+"also": "26mm, 29mm, 32mm, 34mm",
+"shared": false,
+"brand": "Letterstore",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "Letterstore",
+"title": "Cowply flower deck",
+"url": "https://letter-store.com/products/cowply-flower-deck",
+"img": "https://cdn.shopify.com/s/files/1/0697/4737/6310/files/IMG_8565.jpg?v=1797533004",
+"date": "2026-12-17",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-17",
+"value": "",
+"also": "26mm, 29mm, 32mm, 34mm",
+"shared": false,
+"brand": "Letterstore",
+"with": [
+"Cowply"
+],
 "like": null
 },
 {
@@ -7186,7 +7222,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Concrete Barrier low to high / Gray",
+"like": "Blackriver Concrete Barrier Low to High / Gray",
 "have": true
 },
 {
@@ -7482,7 +7518,7 @@
 "shared": false,
 "brand": "Letterstore",
 "with": [],
-"like": "Schoolyard bench / Natural"
+"like": "Schoolyard Bench / Natural"
 },
 {
 "shop": "Letterstore",
@@ -8782,6 +8818,42 @@
 },
 {
 "shop": "Letterstore",
+"title": "Cowply car",
+"url": "https://letter-store.com/products/cowply-car",
+"img": "https://cdn.shopify.com/s/files/1/0697/4737/6310/files/IMG_8566.jpg?v=1797533003",
+"date": "2026-12-17",
+"section": "other",
+"src": "on sale shop",
+"found": "2026-12-17",
+"value": "",
+"also": "26mm, 29mm, 32mm, 34mm",
+"shared": false,
+"brand": "Letterstore",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "Letterstore",
+"title": "Cowply sam",
+"url": "https://letter-store.com/products/cowply-sam",
+"img": "https://cdn.shopify.com/s/files/1/0697/4737/6310/files/IMG_8563.jpg?v=1797533004",
+"date": "2026-12-17",
+"section": "other",
+"src": "on sale shop",
+"found": "2026-12-17",
+"value": "",
+"also": "26mm, 29mm, 32mm, 34mm",
+"shared": false,
+"brand": "Letterstore",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "Letterstore",
 "title": "Raw blackriver trucks",
 "url": "https://letter-store.com/products/blackriver-trucks-raw-32mm-1",
 "img": "https://cdn.shopify.com/s/files/1/0697/4737/6310/files/AF513B4D-3842-4F70-B6FE-35A3E36E9142.jpg?v=1781214135",
@@ -8861,7 +8933,7 @@
 "shared": false,
 "brand": "Blackriver",
 "with": [],
-"like": "Blackriver Pro Fingerboard Trucks 3.0 black/black / Black",
+"like": "Blackriver Pro Fingerboard Trucks 3.0 Black/Black / Black",
 "have": true
 },
 {
@@ -10126,7 +10198,7 @@
 "shared": false,
 "brand": "Tech Deck Archive",
 "with": [],
-"like": "Nestor Judkins What's The Deal 4 Pink Panda (only)",
+"like": "Nestor Judkins What's The Deal 4 Pink Panda (Only)",
 "was": "Tech Deck Nestor Judkins What's The Deal 4 Pink Panda Enjoi Fingerboard (ONLY!)",
 "have": true
 },
@@ -12827,7 +12899,7 @@
 "shared": false,
 "brand": "Tech Deck Archive",
 "with": [],
-"like": "009 Crash - If Plug feet 3-Pack Variant (2001)",
+"like": "009 Crash - If Plug Feet 3-Pack Variant (2001)",
 "was": "Tech Deck Dude 009 Crash - If Plug feet 3-Pack Variant (2001)",
 "have": true
 },
@@ -12863,7 +12935,7 @@
 "shared": false,
 "brand": "Tech Deck Archive",
 "with": [],
-"like": "017 Tiki - Crew 2 Magna Series variant 1 (2001)",
+"like": "017 Tiki - Crew 2 Magna Series Variant 1 (2001)",
 "was": "Tech Deck Dude 017 Tiki - Crew 2 Magna Series variant 1 (2001)",
 "have": true
 },
@@ -13025,7 +13097,7 @@
 "shared": false,
 "brand": "Tech Deck Archive",
 "with": [],
-"like": "025 Dakota - Deluxe Crew 2 variant (2002)",
+"like": "025 Dakota - Deluxe Crew 2 Variant (2002)",
 "was": "Tech Deck Dude 025 Dakota - Deluxe Crew 2 variant (2002)",
 "have": true
 },
@@ -13043,7 +13115,7 @@
 "shared": false,
 "brand": "Tech Deck Archive",
 "with": [],
-"like": "057 Roger - 3-Pack variant (2002)",
+"like": "057 Roger - 3-Pack Variant (2002)",
 "was": "Tech Deck Dude 057 Roger - 3-Pack variant (2002)",
 "have": true
 },
@@ -13223,7 +13295,7 @@
 "shared": false,
 "brand": "Tech Deck Archive",
 "with": [],
-"like": "055 Jack - 2004 G2 3-pack variant (2004)",
+"like": "055 Jack - 2004 G2 3-Pack Variant (2004)",
 "was": "Tech Deck Dude 055 Jack - 2004 G2 3-pack variant (2004)",
 "have": true
 },
