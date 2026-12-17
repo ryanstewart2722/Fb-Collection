@@ -432,7 +432,7 @@ function itemForm(i) {
         <input type="file" accept="image/*" hidden data-file="${n}"></div>`; }).join("")}
     </div>
     ${recutting && recutting.id === i.id ? recutBox() : ""}
-    ${jobBox(i.id)}
+    ${cropBox(i.id)}${jobBox(i.id)}
     ${cutPick && cutPick.id === i.id ? cutsBox() : ""}
     <div class="ed-photo-acts">
       ${i.image_path ? `<button type="button" class="ed-link" data-act="recut" data-n="1">Recut photo</button>` : ""}
@@ -479,7 +479,7 @@ function museumForm(r) {
     <p class="ed-hint">${[r.created_at ? "Added " + new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "", r.drop_no ? "Drop " + r.drop_no : "", r.sort_rank != null ? "Order " + r.sort_rank : "", "#" + r.id].filter(Boolean).map(esc).join(" · ")} · <a class="ed-link" href="${esc(pageUrl(r))}" target="_blank" rel="noopener">Open page ↗</a><br>Changes go live on the museum as you make them.</p>
     <div class="ed-photos">${[r.image_path, r.image_path_2].map((u, n) => `<div class="ed-photo">${u ? `<img src="${esc(u)}" alt="">` : `<span>No ${n ? "second " : ""}photo</span>`}<em>${n ? "2" : ""}</em></div>`).join("")}</div>
     ${recutting && recutting.id === key ? recutBox() : ""}
-    ${jobBox(key)}
+    ${cropBox(key)}${jobBox(key)}
     ${cutPick && cutPick.id === key ? cutsBox() : ""}
     <div class="ed-photo-acts">
       ${[1, 2].map((n) => { const u = n === 1 ? r.image_path : r.image_path_2, w = n === 1 ? "" : " second"; return u
@@ -981,72 +981,160 @@ const recutLevels = (id) => RECUT_LEVELS.filter(([l]) => l !== "deck" || recutIs
    The request is saved in recut_jobs, so it carries on if you leave the page; when you come back to the item it is waiting
    there, old and new side by side. Nothing changes until "Use it". */
 const JOB_BASE = "https://raw.githubusercontent.com/ryanstewart2722/Fb-Collection/main/";
-const jobs = new Map();   // "id|n" -> { jid, id, n, state: "waiting" | "ready" | "failed", url, why, created }
+const jobs = new Map();   // "id|n" -> { jid, id, n, state: "waiting" | "ready" | "failed", created, quick, strong, traced, best, pick }
 let jobTimer = null;
 async function loadJobs() {
   if (!me) return;
   try {
     const { data, error } = await sb.from("recut_jobs").select("id,item_id,photo,created_at").eq("status", "waiting").gte("created_at", new Date(Date.now() - 3 * 864e5).toISOString());
     if (error) return;
-    for (const j of data || []) jobs.set(j.item_id + "|" + j.photo, { jid: j.id, id: j.item_id, n: j.photo, state: "waiting", created: Date.parse(j.created_at) });
+    for (const j of data || []) if (!jobs.has(j.item_id + "|" + j.photo)) jobs.set(j.item_id + "|" + j.photo, { jid: j.id, id: j.item_id, n: j.photo, state: "waiting", created: Date.parse(j.created_at) });
     if (jobs.size) { await checkJobs(); pollJobs(); }
   } catch { /* no recut requests */ }
 }
-function pollJobs() { if (!jobTimer) jobTimer = setInterval(checkJobs, 20000); }
+function pollJobs() { if (!jobTimer) jobTimer = setInterval(checkJobs, 15000); }
 async function checkJobs() {
-  const wait = [...jobs.values()].filter((j) => j.state === "waiting");
+  const wait = [...jobs.values()].filter((j) => j.state === "waiting" && j.jid);
   if (!wait.length) { clearInterval(jobTimer); jobTimer = null; return; }
   let changed = false;
   for (const j of wait) {
     try {
       const r = await fetch(`${JOB_BASE}user-cuts/jobs/${j.jid}.json?t=${Date.now()}`, { cache: "no-store" });
       if (!r.ok) continue;
-      const res = await r.json();
-      if (res.ok) { j.state = "ready"; j.url = `${JOB_BASE}${res.file}?t=${Date.now()}`; } else { j.state = "failed"; j.why = res.why || "it didn't work"; }
+      const res = await r.json(), t = Date.now();
+      j.state = res.ok ? "ready" : "failed"; j.why = res.why;
+      if (res.file) j.strong = `${JOB_BASE}${res.file}?t=${t}`;
+      if (res.traced) j.traced = `${JOB_BASE}${res.traced}?t=${t}`;
+      j.best = res.best || (j.traced ? "traced" : j.strong ? "strong" : j.quick ? "quick" : null);
+      if (!j.touched) j.pick = j.best || j.pick;
       changed = true;
-      say(j.state === "ready" ? `A recut is ready: ${jobName(j.id)}` : `A recut didn't work: ${jobName(j.id)}`);
+      say(res.ok ? `Recut ready: ${jobName(j.id)}` : `The strong recut didn't work: ${jobName(j.id)}`);
     } catch { /* try again next time */ }
   }
   if (changed) draw();
 }
 const jobName = (id) => { const i = id.includes(":") ? mcache.get(id) : items.get(id); return i?.name || "a photo"; };
-async function askStrong(id, n) {
-  const museum = id.includes(":"), i = museum ? mcache.get(id) : items.get(id); if (!i) return;
-  const from = museum ? (n === 1 ? i.image_path : i.image_path_2) : n === 1 ? i.source_path || i.image_path : i.source_path_2 || i.image_path_2;
-  if (!from) return;
-  recutting = null; draw();
+const jobSrc = (id, n) => { const museum = id.includes(":"), i = museum ? mcache.get(id) : items.get(id); if (!i) return null; return museum ? (n === 1 ? i.image_path : i.image_path_2) : n === 1 ? i.source_path || i.image_path : i.source_path_2 || i.image_path_2; };
+// Recut: three cut-outs side by side. Quick (in this browser, seconds), Strong and Traced (on GitHub, a few minutes, carries on if you leave).
+// The best one is picked for you; tap another to choose it instead. Nothing changes until "Use it".
+async function origBlob(from) {
+  let url = isUrl(from) ? from : urls.get(from);
+  if (!url) { const s2 = await sb.storage.from("uploads").createSignedUrl(from, 600); if (s2.error) throw s2.error; url = s2.data.signedUrl; }
+  const blob = await (await fetch(url, { cache: "no-store" })).blob();
+  if (/gif/i.test(blob.type)) throw new Error("GIFs can't be recut.");
+  return blob;
+}
+// cropped: a photo cropped with "Crop" (the original otherwise); it is saved in your own uploads folder so the GitHub job can cut it too
+async function recutAll(id, n, cropped) {
+  const museum = id.includes(":"), i = museum ? mcache.get(id) : items.get(id), from = jobSrc(id, n); if (!i || !from) return;
+  recutting = null; cutPick = null;
+  const key = id + "|" + n, old = jobs.get(key);
+  if (old?.jid && old.state === "waiting" && !cropped) return draw();   // already on its way
+  if (old) await closeJob(id, n, "dismissed");
+  const j = { id, n, state: "waiting", created: Date.now(), quickBusy: true, cropped: !!cropped };
+  jobs.set(key, j); draw();
   try {
-    const { data, error } = await sb.from("recut_jobs").insert({ item_id: id, photo: n, section: museum ? id.split(":")[0] : i.section, src: from }).select("id,created_at").single();
+    let srcPath = from;
+    if (cropped) {
+      srcPath = `${me}/crop-${crypto.randomUUID()}.jpg`;
+      const up = await sb.storage.from("uploads").upload(srcPath, cropped, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+    }
+    const { data, error } = await sb.from("recut_jobs").insert({ item_id: id, photo: n, section: museum ? id.split(":")[0] : i.section, src: srcPath }).select("id,created_at").single();
     if (error) throw error;
-    jobs.set(id + "|" + n, { jid: data.id, id, n, state: "waiting", created: Date.parse(data.created_at) });
-    draw(); pollJobs();
-  } catch (e) { say("Couldn't start the recut: " + (e.message || e)); }
+    j.jid = data.id; j.created = Date.parse(data.created_at); pollJobs();
+  } catch (e) { j.noStrong = e.message || String(e); }
+  try {   // the quick cut, from the original (or cropped) photo
+    const blob = cropped || await origBlob(from);
+    const cutBlob = await window.momsRecut(blob, 1);
+    if (cutBlob) { const prepared = await window.momsPreparePhoto(new File([cutBlob], "recut.png", { type: "image/png" }), museum ? id.split(":")[0] : i.section); j.quick = { ...prepared, preview: URL.createObjectURL(prepared.blob) }; if (!j.pick) j.pick = "quick"; }
+  } catch (e) { console.warn("quick recut:", e); /* the quick one is optional */ }
+  j.quickBusy = false;
+  if (!j.jid && !j.quick) { jobs.delete(key); say("Couldn't recut that photo." + (j.noStrong ? " " + j.noStrong : "")); }
+  draw();
+}
+// Crop: the original photo with a box over it; drag its four corners (or the box) so only this board is inside, then Recut.
+// For a photo where another board touches this one: the cut-out programs can't tell two touching boards apart.
+let cropping = null;   // { id, n, url, box: [left, top, right, bottom] as 0..1 }
+async function openCrop(id, n) {
+  const from = jobSrc(id, n); if (!from) return;
+  try {
+    const blob = await origBlob(from);
+    if (cropping?.url) URL.revokeObjectURL(cropping.url);
+    cropping = { id, n, url: URL.createObjectURL(blob), box: [0.03, 0.03, 0.97, 0.97] };
+    draw();
+  } catch (e) { say("Couldn't open the photo: " + (e.message || e)); }
+}
+function cropBox(id) {
+  if (!cropping || cropping.id !== id) return "";
+  const [l, t, r, b] = cropping.box, pct = (v) => (v * 100).toFixed(2) + "%";
+  return `<div class="ed-recut ed-crop" data-crop="${esc(id)}|${cropping.n}">
+    <p class="ed-hint" style="margin:0 0 8px">Drag the corners so only this board is inside the box, then Recut. Use it when another board or hand touches this one.</p>
+    <div class="ed-crop-stage"><img src="${esc(cropping.url)}" alt="" draggable="false"><div class="ed-crop-box" style="left:${pct(l)};top:${pct(t)};width:${pct(r - l)};height:${pct(b - t)}"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div>
+    <div class="ed-recut-acts"><button type="button" class="ed-pill dark" data-act="crop-go">Recut</button><button type="button" class="ed-pill" data-act="crop-close">Cancel</button></div></div>`;
+}
+function cropDrag(e) {
+  const box = e.target.closest(".ed-crop-box"); if (!box || !cropping) return;
+  const stage = box.parentElement, c = e.target.dataset.c || "move", r0 = stage.getBoundingClientRect(), start = [e.clientX, e.clientY], b0 = cropping.box.slice(), min = 0.05;
+  e.preventDefault(); box.setPointerCapture?.(e.pointerId);
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const move = (ev) => {
+    const dx = (ev.clientX - start[0]) / r0.width, dy = (ev.clientY - start[1]) / r0.height, b = b0.slice();
+    if (c === "move") { const w = b0[2] - b0[0], h = b0[3] - b0[1]; b[0] = Math.min(1 - w, clamp(b0[0] + dx)); b[1] = Math.min(1 - h, clamp(b0[1] + dy)); b[2] = b[0] + w; b[3] = b[1] + h; }
+    else {
+      if (c.includes("w")) b[0] = Math.min(b0[2] - min, clamp(b0[0] + dx));
+      if (c.includes("e")) b[2] = Math.max(b0[0] + min, clamp(b0[2] + dx));
+      if (c.includes("n")) b[1] = Math.min(b0[3] - min, clamp(b0[1] + dy));
+      if (c.includes("s")) b[3] = Math.max(b0[1] + min, clamp(b0[3] + dy));
+    }
+    cropping.box = b;
+    Object.assign(box.style, { left: b[0] * 100 + "%", top: b[1] * 100 + "%", width: (b[2] - b[0]) * 100 + "%", height: (b[3] - b[1]) * 100 + "%" });
+  };
+  const up = () => { box.removeEventListener("pointermove", move); box.removeEventListener("pointerup", up); box.removeEventListener("pointercancel", up); };
+  box.addEventListener("pointermove", move); box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
+}
+document.addEventListener("pointerdown", (e) => { if (e.target.closest?.(".ed-crop-box")) cropDrag(e); });
+async function cropGo() {
+  const c = cropping; if (!c) return;
+  const img = new Image(); img.src = c.url; await img.decode();
+  const [l, t, r, b] = c.box, W = img.naturalWidth, H = img.naturalHeight, x = Math.round(l * W), y = Math.round(t * H), w = Math.round((r - l) * W), h = Math.round((b - t) * H);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, x, y, w, h, 0, 0, w, h);
+  const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.93));
+  URL.revokeObjectURL(c.url); cropping = null;
+  return recutAll(c.id, c.n, blob);
 }
 function jobBox(id) {
   return [1, 2].map((n) => {
     const j = jobs.get(id + "|" + n); if (!j) return "";
-    const which = n === 2 ? "second photo" : "photo", k = `data-job="${esc(id)}|${n}"`;
-    if (j.state === "waiting") { const m = Math.max(0, Math.round((Date.now() - j.created) / 60000));
-      return `<div class="ed-recut" ${k}><p class="ed-hint" style="margin:0">Recutting this ${which} with the strong cut-out (started ${m ? m + " min ago" : "just now"}). It usually takes 3 to 6 minutes. You can leave this page: it carries on, and it'll be here when you come back to this item.</p>
-        <div class="ed-recut-acts"><button type="button" class="ed-pill" data-act="job-close">Cancel</button></div></div>`; }
-    if (j.state === "failed") return `<div class="ed-recut" ${k}><p class="ed-hint" style="margin:0">The recut of this ${which} didn't work (${esc(j.why)}). Nothing changed.</p><div class="ed-recut-acts"><button type="button" class="ed-pill" data-act="job-close">OK</button></div></div>`;
-    const i = id.includes(":") ? mcache.get(id) : items.get(id), old = id.includes(":") ? (n === 1 ? i?.image_path : i?.image_path_2) : n === 1 ? (i ? photo1(i) : "") : src(i?.image_path_2);
-    return `<div class="ed-recut" ${k}><div class="ed-recut-pair"><figure><div><img src="${esc(old || "")}" alt=""></div><figcaption>Now</figcaption></figure><figure><div><img src="${esc(j.url)}" alt=""></div><figcaption>Strong recut</figcaption></figure></div>
-      <div class="ed-recut-acts"><button type="button" class="ed-pill dark" data-act="job-use">Use recut</button><button type="button" class="ed-pill" data-act="job-close">Keep old</button></div></div>`;
+    const k = `data-job="${esc(id)}|${n}"`, which = n === 2 ? "second photo" : "photo";
+    const i = id.includes(":") ? mcache.get(id) : items.get(id), now = id.includes(":") ? (n === 1 ? i?.image_path : i?.image_path_2) : n === 1 ? (i ? photo1(i) : "") : src(i?.image_path_2);
+    const mins = Math.max(0, Math.round((Date.now() - j.created) / 60000)), later = j.state === "waiting" && (j.jid || !j.noStrong);   // still starting counts as on its way
+    const fig = (kind, label, url, wait) => `<figure class="ed-cut${j.pick === kind ? " on" : ""}"${url ? ` data-act="job-pick" data-kind="${kind}"` : ""}><div>${url ? `<img src="${esc(url)}" alt="">` : `<span class="ed-hint" style="margin:auto;padding:8px;text-align:center">${esc(wait)}</span>`}</div><figcaption>${label}${j.best === kind && url ? " · best" : ""}</figcaption></figure>`;
+    const failed = j.state === "failed" && !j.quick;
+    return `<div class="ed-recut" ${k}>
+      <p class="ed-hint" style="margin:0 0 8px">${failed ? `The recut of this ${which} didn't work (${esc(j.why || "no clear subject")}). Nothing changed.` : later ? `Recutting this ${which}${j.cropped ? " (cropped)" : ""}: ${j.quickBusy ? "the quick one takes a few seconds, " : j.quick ? "the quick one is ready now, " : ""}the strong and traced ones take about 3 to 6 minutes (started ${mins ? mins + " min ago" : "just now"}). You can leave this page; they'll be here when you come back to this item.` : `Pick the one you like (the best one is picked for you), then Use it. Nothing changes until then.`}</p>
+      ${failed ? "" : `<div class="ed-recut-quad">${fig("now", "Now", now, "")}${fig("quick", "Quick", j.quick?.preview, j.quickBusy ? "Cutting…" : "No quick cut")}${fig("strong", "Strong", j.strong, j.noStrong ? "Couldn't start" : later ? "On its way…" : "Didn't work")}${fig("traced", "Traced", j.traced, j.noStrong ? "Couldn't start" : later ? "On its way…" : "Didn't work")}</div>`}
+      <div class="ed-recut-acts">${failed ? "" : `<button type="button" class="ed-pill dark" data-act="job-use"${!j.pick || j.pick === "now" ? " disabled" : ""}>Use it</button>`}<button type="button" class="ed-pill" data-act="job-close">${failed ? "OK" : later ? "Cancel" : "Keep old"}</button><button type="button" class="ed-pill" data-act="crop" data-n="${n}">Crop</button>${recutIsDeck(id) ? `<button type="button" class="ed-pill" data-act="job-deck">Trim to the deck</button>` : ""}${admin ? `<button type="button" class="ed-pill" data-act="dl" data-n="${n}">Download original</button>` : ""}</div></div>`;
   }).join("");
 }
 async function closeJob(id, n, status) {
   const j = jobs.get(id + "|" + n); if (!j) return;
-  jobs.delete(id + "|" + n); draw();
-  try { await sb.from("recut_jobs").update({ status }).eq("id", j.jid); } catch { /* it expires on its own */ }
+  jobs.delete(id + "|" + n); if (j.quick) URL.revokeObjectURL(j.quick.preview); draw();
+  if (j.jid) try { await sb.from("recut_jobs").update({ status }).eq("id", j.jid); } catch { /* it expires on its own */ }
 }
 async function useJob(id, n) {
-  const j = jobs.get(id + "|" + n); if (!j?.url) return;
+  const j = jobs.get(id + "|" + n); if (!j || !j.pick || j.pick === "now") return;
   const museum = id.includes(":"), i = museum ? mcache.get(id) : items.get(id); if (!i) return;
   try {
-    const blob = await (await fetch(j.url, { cache: "no-store" })).blob();
-    const prepared = await window.momsPreparePhoto(new File([blob], "recut.webp", { type: blob.type || "image/webp" }), museum ? id.split(":")[0] : i.section);
-    recutting = { id, n, level: "strong", busy: false, old: "", cut: { ...prepared, preview: URL.createObjectURL(prepared.blob) } };
+    let cut;
+    if (j.pick === "quick") cut = { ...j.quick, preview: URL.createObjectURL(j.quick.blob) };
+    else {
+      const blob = await (await fetch(j[j.pick], { cache: "no-store" })).blob();
+      const prepared = await window.momsPreparePhoto(new File([blob], "recut.webp", { type: blob.type || "image/webp" }), museum ? id.split(":")[0] : i.section);
+      cut = { ...prepared, preview: URL.createObjectURL(prepared.blob) };
+    }
+    recutting = { id, n, level: j.pick, busy: false, old: "", cut };
     await closeJob(id, n, "used");
     await useRecut();
   } catch (e) { say("Couldn't use the recut: " + (e.message || e)); }
@@ -1450,9 +1538,14 @@ root.addEventListener("click", async (e) => {
     case "sugok": return sugDecide(+t.closest("[data-sug]").dataset.sug, true);
     case "sugno": return confirm("Reject this suggestion? Nothing on the museum changes.") && sugDecide(+t.closest("[data-sug]").dataset.sug, false);
     case "sugopen": { const s = sugList[+t.closest("[data-sug]").dataset.sug]; location.href = `/edit.html?mode=museum&type=${s.e.museum_type}&slug=${encodeURIComponent(s.r.slug)}`; return; }
-    case "recut": cutPick = null; recutting = { id: mode === "museum" ? mopen : openId, n: +t.closest("[data-act]").dataset.n, choose: true }; return draw();
-    case "recut-go": { const lv0 = t.closest("[data-act]").dataset.level, lv = lv0 === "deck" ? "deck" : lv0 === "strong" ? "strong" : +lv0, rc = recutting; if (!rc) return; if (rc.cut) URL.revokeObjectURL(rc.cut.preview); return lv === "strong" ? askStrong(rc.id, rc.n) : startRecut(rc.id, rc.n, lv); }
+    case "recut": return recutAll(mode === "museum" ? mopen : openId, +t.closest("[data-act]").dataset.n);
+    case "recut-go": { const lv0 = t.closest("[data-act]").dataset.level, lv = lv0 === "deck" ? "deck" : lv0 === "strong" ? "strong" : +lv0, rc = recutting; if (!rc) return; if (rc.cut) URL.revokeObjectURL(rc.cut.preview); return lv === "strong" ? recutAll(rc.id, rc.n) : startRecut(rc.id, rc.n, lv); }
     case "job-use": { const [id, n] = t.closest("[data-job]").dataset.job.split("|"); return useJob(id, +n); }
+    case "crop": return openCrop(mode === "museum" ? mopen : openId, +t.closest("[data-act]").dataset.n);
+    case "crop-go": return cropGo();
+    case "crop-close": if (cropping) URL.revokeObjectURL(cropping.url); cropping = null; return draw();
+    case "job-pick": { const [id, n] = t.closest("[data-job]").dataset.job.split("|"), j = jobs.get(id + "|" + n); if (j) { j.pick = t.closest("[data-kind]").dataset.kind; j.touched = true; } return draw(); }
+    case "job-deck": { const [id, n] = t.closest("[data-job]").dataset.job.split("|"); return startRecut(id, +n, "deck"); }
     case "job-close": { const [id, n] = t.closest("[data-job]").dataset.job.split("|"); return closeJob(id, +n, "dismissed"); }
     case "recut-use": return useRecut();
     case "cuts": return openCuts(mode === "museum" ? mopen : openId, +t.closest("[data-act]").dataset.n);
