@@ -42,13 +42,13 @@ const MCORE = {
   misc: [["brand", "Brand", "brand"], ["color", "Color", "color"], ["material", "Material", "material"], ["size", "Size", "size"], ["release", "Release", "release"]],
 };
 const MMORE = {
-  decks: [["collab", "Collab brand", "brand"], ["shape", "Shape", "shape"], ["drop_no", "Drop"], ["drop_title", "Drop title"], ["mold_code", "Mold letter"], ["graphic", "Graphic"], ["made_in", "Made in", "madein"], ["description", "Description", null, "text"]],
+  decks: [["collab", "Collab brand", "brand"], ["shape", "Shape", "shape"], ["drop_title", "Drop title"], ["mold_code", "Mold letter"], ["graphic", "Graphic"], ["made_in", "Made in", "madein"], ["description", "Description", null, "text"]],
   trucks: [["collab", "Collab brand", "brand"], ["description", "Description", null, "text"]],
   wheels: [["collab", "Collab brand", "brand"], ["description", "Description", null, "text"]],
   obstacles: [["collab", "Collab brand", "brand"], ["description", "Description", null, "text"]],
   misc: [["collab", "Collab brand", "brand"], ["description", "Description", null, "text"]],
 };
-const MCOLS = { decks: ["name", "color", "size", "molds", "shape", "drop_no", "drop_title", "mold_code", "graphic", "made_in", "description"], trucks: ["name", "color", "size", "description"],
+const MCOLS = { decks: ["name", "color", "size", "molds", "shape", "drop_title", "mold_code", "graphic", "made_in", "description"], trucks: ["name", "color", "size", "description"],
   wheels: ["name", "color", "material", "duro", "description"], obstacles: ["name", "color", "material", "size", "description"], misc: ["name", "color", "material", "size", "description"] };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -111,7 +111,7 @@ try { mview = localStorage.getItem("moms-ed-mview") === "table" ? "table" : "one
 let moreMenu = false;
 // the museum as a table (computers): [key, column name, picker, sort column]
 const TCOLS = {
-  decks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Color", "color", "color"], ["size", "Size", "size", "size"], ["molds", "Mold", "mold", "molds"], ["shape", "Shape", "shape", "shape"], ["drop_no", "Drop", null, "drop_no"], ["release", "Release", null, "release_date"]],
+  decks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Color", "color", "color"], ["size", "Size", "size", "size"], ["molds", "Mold", "mold", "molds"], ["shape", "Shape", "shape", "shape"], ["release", "Release", null, "release_date"]],
   trucks: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Color", "color", "color"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
   wheels: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["collab", "Collab", "brand"], ["color", "Color", "color", "color"], ["material", "Material", "material", "material"], ["duro", "Duro", "duro", "duro"], ["release", "Release", null, "release_date"]],
   obstacles: [["name", "Name", null, "name"], ["brand", "Brand", "brand", "brand(name)"], ["color", "Color", "color", "color"], ["material", "Material", "material", "material"], ["size", "Size", "size", "size"], ["release", "Release", null, "release_date"]],
@@ -477,7 +477,7 @@ function museumForm(r) {
     </div>
     <div class="ed-form">
     <input class="ed-name" data-f="name" value="${esc(r.name)}" placeholder="Name" autocomplete="off" aria-label="Name">
-    <p class="ed-hint">${[r.created_at ? "Added " + new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "", r.drop_no ? "Drop " + r.drop_no : "", r.sort_rank != null ? "Order " + r.sort_rank : "", "#" + r.id].filter(Boolean).map(esc).join(" · ")} · <a class="ed-link" href="${esc(pageUrl(r))}" target="_blank" rel="noopener">Open page ↗</a><br>Changes go live on the museum as you make them.</p>
+    <p class="ed-hint">${[r.created_at ? "Added " + new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "", r.sort_rank != null ? "Order " + r.sort_rank : "", "#" + r.id].filter(Boolean).map(esc).join(" · ")} · <a class="ed-link" href="${esc(pageUrl(r))}" target="_blank" rel="noopener">Open page ↗</a><br>Changes go live on the museum as you make them.</p>
     <div class="ed-photos">${[r.image_path, r.image_path_2].map((u, n) => `<div class="ed-photo">${u ? `<img src="${esc(u)}" alt="">` : `<span>No ${n ? "second " : ""}photo</span>`}<em>${n ? "2" : ""}</em></div>`).join("")}</div>
     ${recutting && recutting.id === key ? recutBox() : ""}
     ${cropBox(key)}${jobBox(key)}

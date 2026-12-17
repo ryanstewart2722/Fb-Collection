@@ -27,5 +27,6 @@ window.momsDate = function (date, precision) {
 window.momsYear = (date) => (date ? date.slice(0, 4) : "");
 
 // A deck's name with its mold letter, e.g. "3078 (d)". The letter is filled in automatically in the database.
-// Dr. M's boards: 'Drop 127, Dr.M x NotCool FB “Medicinal Practice” - 1740 (nc)': the drop number and its title in front, the mold letter after.
-window.momsDeckName = (r) => `${r.drop_no ? `Drop ${r.drop_no}${r.drop_title ? `, ${r.drop_title}` : ""} - ` : ""}${r.name}${r.mold_code ? ` (${r.mold_code})` : ""}`;
+// Dr. M's boards: 'Dr.M x NotCool FB “Medicinal Practice” - 1740 (nc)': the drop's title in front, the mold letter after (Dr. M doesn't want drop numbers shown).
+const momsIsDrM = (r) => r.brand_id === 11 || /^Dr\.? ?M/i.test(r.brands?.name || "");
+window.momsDeckName = (r) => `${r.drop_title && momsIsDrM(r) ? `${r.drop_title} - ` : ""}${r.name}${r.mold_code ? ` (${r.mold_code})` : ""}`;
