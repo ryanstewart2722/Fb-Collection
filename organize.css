@@ -36,7 +36,7 @@
 .lifting { opacity: .3; }
 .o-ghost { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; opacity: .92; box-shadow: 0 8px 24px rgba(0,0,0,.18); border: 1px solid #000; background: #fff; }
 .o-ghost .o-parts { display: none; }
-.o-count { position: absolute; top: -8px; right: -8px; background: #000; color: #fff; font-style: normal; border-radius: 0; padding: 2px 7px; }
+.o-count { position: absolute; top: -8px; right: -8px; background: #000; color: #fff; font-style: normal; border-radius: 9px; padding: 2px 7px; }
 .o-panel { position: fixed; right: 0; top: var(--bar-h); bottom: 0; width: min(300px, 100%); background: #fff; border-left: 1px solid #000; padding: 16px; overflow-y: auto; z-index: 20; display: flex; flex-direction: column; gap: 10px; }
 .o-panel-head { display: flex; justify-content: space-between; margin: 0; }
 .o-panel button:not(.o-btn) { border: 0; background: none; font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 0; }
