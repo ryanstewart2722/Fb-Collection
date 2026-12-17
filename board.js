@@ -34,7 +34,6 @@ function specs(r, extras) {
   ];
   const right = [
     r.release_date && `Release Date: ${momsDate(r.release_date, r.release_precision)}`,
-    r.attributes?.drop && `Drop: ${r.attributes.drop}`,
     r.attributes?.collab && `Collab: ${r.attributes.collab}`,
     r.color && `Color: ${r.color}`,
     r.size && `Size: ${r.size}`,

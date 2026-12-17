@@ -362,7 +362,7 @@ function showAddress() {
 window.addEventListener("hashchange", () => { showAddress(); view = viewOf(); if (state) { applyMode(); paintNow(); window.momsLoader?.begin(); window.scrollTo({ top: 0, behavior: "instant" }); } });   // a different view starts at the top
 
 /* ---------- favorites: the museum products a person has starred, shown like a collection ---------- */
-const FAV_SEL = { decks: "id,name,slug,image_path,color,size,molds,drop_no,drop_title,mold_code,release_date,brands(name)", wheels: "id,name,slug,image_path,color,material,duro,release_date,brands(name)", trucks: "id,name,slug,image_path,color,size,release_date,brands(name)", obstacles: "id,name,slug,image_path,material,release_date,brands(name)", misc: "id,name,slug,image_path,material,release_date,brands(name)" };
+const FAV_SEL = { decks: "id,brand_id,name,slug,image_path,color,size,molds,drop_no,drop_title,mold_code,release_date,brands(name)", wheels: "id,name,slug,image_path,color,material,duro,release_date,brands(name)", trucks: "id,name,slug,image_path,color,size,release_date,brands(name)", obstacles: "id,name,slug,image_path,material,release_date,brands(name)", misc: "id,name,slug,image_path,material,release_date,brands(name)" };
 async function loadFavs() {
   state.favItems = [];
   try {
