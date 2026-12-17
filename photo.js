@@ -262,9 +262,9 @@ function tiltOf(d, w, h) {
   return a;
 }
 
-window.momsPreparePhoto = async function (file, section) {
+window.momsPreparePhoto = async function (file, section, opts) {
   if (file.size > 25 * 1024 * 1024) throw new Error("That photo is too big (25 MB max).");
-  const skip = document.getElementById("skip-cut")?.checked;   // the museum owner's "skip cutout" box (transparent PNGs only)
+  const skip = !opts?.recut && document.getElementById("skip-cut")?.checked;   // a recut's result is never "as uploaded"   // the museum owner's "skip cutout" box (transparent PNGs only)
   let bmp;
   try { bmp = await createImageBitmap(file); } catch { throw new Error("Couldn't read that photo. Try a JPG or PNG."); }
   const k0 = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));   // working copy for finding the outline
@@ -394,9 +394,11 @@ window.momsPreparePhoto = async function (file, section) {
     mx.drawImage(M, B.x, B.y, B.w, B.h, dx, dy, dw, dh);   // the rough cut-out, stretched into the frame
     const md = mx.getImageData(0, 0, W, H).data, rough = new Float32Array(W * H);
     for (let i = 0; i < rough.length; i++) rough[i] = md[i * 4 + 3] / 255;
-    const shape = solidSilhouette(rough, W, H), od = o.getImageData(0, 0, W, H);
-    for (let i = 0; i < shape.length; i++) od.data[i * 4 + 3] = Math.round(255 * shape[i]);
-    o.putImageData(od, 0, 0);
+    if (!preCut) {   // a ready-made cut-out keeps its own see-through parts (the gaps in a cart or rail); only our own cut is made solid
+      const shape = solidSilhouette(rough, W, H), od = o.getImageData(0, 0, W, H);
+      for (let i = 0; i < shape.length; i++) od.data[i * 4 + 3] = Math.round(255 * shape[i]);
+      o.putImageData(od, 0, 0);
+    }
     return { blob: await new Promise((r) => out.toBlob(r, "image/png")), ext: "png", type: "image/png", cut: true, source };
   }
   out.width = w; out.height = h; o.fillStyle = "#fff"; o.fillRect(0, 0, w, h); o.drawImage(bmp, 0, 0, w, h);

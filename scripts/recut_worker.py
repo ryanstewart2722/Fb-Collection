@@ -305,7 +305,7 @@ def cut(data, section, sess):
         rgba = raw.convert("RGBA")
         if (np.asarray(rgba.getchannel("A")) < 250).mean() > 0.02:
             wk = rgba.copy(); wk.thumbnail((1600, 1600))
-            keep = ndi.binary_fill_holes(np.asarray(wk.getchannel("A")) > 128)
+            keep = np.asarray(wk.getchannel("A")) > 128                  # keep its own see-through gaps (a cart, a rail); don't fill them
             im = rgba.convert("RGB"); done = True
             if not keep.any():
                 return None
