@@ -5896,6 +5896,12 @@
 "src": "64add218-2734-4884-9f3f-9068430c5692/47d0b6a2-f878-4d0f-ab2e-cb173829170d.png",
 "w": 273
 },
+"9f4af9fe-b01b-412a-b9dc-e66a03f42ee9": {
+"file": "user-cuts/tight/9f4af9fe-b01b-412a-b9dc-e66a03f42ee9-40b71570.webp",
+"h": 600,
+"src": "8c268bda-9d5e-4fd9-a4b7-d138be335601/1a591a3a-9b71-415e-9d30-8e3e3ca7184c.png",
+"w": 199
+},
 "9fbca51b-d546-4df3-8a37-5aca347405fc": {
 "file": "user-cuts/tight/9fbca51b-d546-4df3-8a37-5aca347405fc-326a6042.webp",
 "h": 600,
@@ -13209,6 +13215,10 @@
 1200
 ],
 "user-cuts/9f32ff26-6a27-4e24-a274-044676d98ca7-9cacbdb7-v2.webp": [
+530,
+1200
+],
+"user-cuts/9f4af9fe-b01b-412a-b9dc-e66a03f42ee9-7fe07a6a-v2.webp": [
 530,
 1200
 ],
