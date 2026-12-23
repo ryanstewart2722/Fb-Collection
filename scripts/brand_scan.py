@@ -59,6 +59,11 @@ def words(text, extra=frozenset()):
     return {w for w in found if w not in STOP and w not in extra and not re.fullmatch(r"\d+(mm)?", w)}
 
 
+def shop_name(row):
+    """The shop's longer name, kept when the museum name was shortened (no brand, mold or size in names)."""
+    return (row.get("attributes") or {}).get("shop_name") or ""
+
+
 def newer(listed, released):
     """True when the shop listed it more than four months after the museum's item came out (a new run)."""
     if not listed or not released:
@@ -228,7 +233,7 @@ def main():
             if not value:
                 continue
             wanted = words(value)
-            if any(wanted <= words(f"{r['name']} {r.get('color') or ''} {r.get('size') or ''}") for r in in_museum[handle]):
+            if any(wanted <= words(f"{r['name']} {shop_name(r)} {r.get('color') or ''} {r.get('size') or ''}") for r in in_museum[handle]):
                 continue
         # Dr. M's numbers every board, so the number says whether the museum has it
         if item["shop"].startswith("Dr.") and re.fullmatch(r"\d{3,4}", value) and value in numbers:
@@ -244,7 +249,8 @@ def main():
                 continue
             name = words(row["name"], extra)
             both = name | words(row.get("color"), extra)
-            score = max(len(mine & t) / max(1, len(mine | t)) for t in (name, both))
+            listed = words(shop_name(row), extra) or name
+            score = max(len(mine & t) / max(1, len(mine | t)) for t in (name, both, listed))
             if score > best:
                 best, like = score, row["name"] + (f" / {row['color']}" if row.get("color") else "")
             # same name and not a clearly newer release (shops reuse names for new runs)
