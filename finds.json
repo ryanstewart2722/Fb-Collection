@@ -13,7 +13,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard Angelow Pro Model",
+"like": "Angelow Pro Model",
 "have": true
 },
 {
@@ -30,7 +30,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - Wu Willi / Yellow",
+"like": "Wu Willi / Yellow",
 "have": true
 },
 {
@@ -47,7 +47,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard Afrobi Pro Model / Multicolor",
+"like": "Afrobi Pro Model / Multicolor",
 "have": true
 },
 {
@@ -64,7 +64,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - Ape Grindstone / Multicolor",
+"like": "Ape Grindstone / Multicolor",
 "have": true
 },
 {
@@ -81,7 +81,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard – Assmuth Retro Collector’s Deck / Natural",
+"like": "Assmuth Retro Collector’s Deck / Natural",
 "have": true
 },
 {
@@ -98,7 +98,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - Cinema Watcher / Multicolor",
+"like": "Cinema Watcher / Multicolor",
 "have": true
 },
 {
@@ -115,7 +115,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard – Fort Hahneberg | Spandau Series / White/Gray",
+"like": "Fort Hahneberg | Spandau Series / White/Gray",
 "have": true
 },
 {
@@ -132,7 +132,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard Hooligan Pro Model / Multicolor",
+"like": "Hooligan Pro Model / Multicolor",
 "have": true
 },
 {
@@ -149,7 +149,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard Linehan Pro Model - Walker / Multicolor",
+"like": "Linehan Pro Model - Walker / Multicolor",
 "have": true
 },
 {
@@ -166,7 +166,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - Old School / Multicolor",
+"like": "Old School / Multicolor",
 "have": true
 },
 {
@@ -183,7 +183,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - Rasta / Multicolor",
+"like": "Rasta / Multicolor",
 "have": true
 },
 {
@@ -200,7 +200,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - Rasta Rally / Multicolor",
+"like": "Rasta Rally / Multicolor",
 "have": true
 },
 {
@@ -217,7 +217,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard Senges Pro Model - Pirate / Natural",
+"like": "Senges Pro Model - Pirate / Natural",
 "have": true
 },
 {
@@ -234,7 +234,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - Skyline / Brown/Green",
+"like": "Skyline / Brown/Green",
 "have": true
 },
 {
@@ -251,7 +251,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard – St. Nicolai Kirche | Spandau Series / Multicolor",
+"like": "St. Nicolai Kirche | Spandau Series / Multicolor",
 "have": true
 },
 {
@@ -268,7 +268,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard Ulpts Pro Model / Pink",
+"like": "Ulpts Pro Model / Pink",
 "have": true
 },
 {
@@ -285,7 +285,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood X En Voyage Pro Fingerboard - Metallic Glove Hearts / White",
+"like": "En Voyage - Metallic Glove Hearts / White",
 "have": true
 },
 {
@@ -302,7 +302,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood X En Voyage Pro Fingerboard - Mini Pattern / White/Gray",
+"like": "En Voyage - Mini Pattern / White/Gray",
 "have": true
 },
 {
@@ -321,8 +321,7 @@
 "with": [
 "Flatface"
 ],
-"like": "Berlinwood X Flatface Pro Fingerboard - Crystal / Multicolor",
-"have": true
+"like": null
 },
 {
 "shop": "Berlinwood",
@@ -338,8 +337,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood X Kacer One Pro Fingerboard - Kacer Calligraphy / Black/Natural",
-"have": true
+"like": "Kacer Calligraphy / Black/Natural"
 },
 {
 "shop": "Berlinwood",
@@ -355,7 +353,7 @@
 "shared": false,
 "brand": "Berlinwood",
 "with": [],
-"like": "Berlinwood Pro Fingerboard - History Mystery - Graphic 1 / Blue"
+"like": "History Mystery - Graphic 1 / Blue"
 },
 {
 "shop": "Berlinwood",
@@ -389,7 +387,7 @@
 "with": [
 "Stoned Obstacles"
 ],
-"like": "Berlinwood x Stoned Obstacles Pro Fingerboard - Graffiti / Yellow/Red",
+"like": "Stoned Obstacles - Graffiti / Yellow/Red",
 "have": true
 },
 {
@@ -425,6 +423,204 @@
 "with": [],
 "like": "Candle / Black",
 "have": true
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Checker (Airbrush) - 1 (32mm) (Freshwater Deep)",
+"url": "https://www.catfishbbq.com/products/cowply-checker-airbrush?variant=46038311502001",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/checkerall.png?v=1752603751",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "1 (32mm) (Freshwater Deep)",
+"also": "Cowply C2",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Checker (Airbrush) - 2 (34mm) (Freshwater Deep)",
+"url": "https://www.catfishbbq.com/products/cowply-checker-airbrush?variant=46038311534769",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/checkerall.png?v=1752603751",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "2 (34mm) (Freshwater Deep)",
+"also": "Cowply C2",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Checker (Airbrush) - 3 (32.5mm) (Cowply C3)",
+"url": "https://www.catfishbbq.com/products/cowply-checker-airbrush?variant=46038311567537",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/checkerall.png?v=1752603751",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "3 (32.5mm) (Cowply C3)",
+"also": "Cowply C2",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Checker (Airbrush) - 4 (34mm) (Freshwater Deep)",
+"url": "https://www.catfishbbq.com/products/cowply-checker-airbrush?variant=46038311600305",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/checkerall.png?v=1752603751",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "4 (34mm) (Freshwater Deep)",
+"also": "Cowply C2",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Checker (Airbrush) - 5 (34mm) (Cowply C1)",
+"url": "https://www.catfishbbq.com/products/cowply-checker-airbrush?variant=46038311633073",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/checkerall.png?v=1752603751",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "5 (34mm) (Cowply C1)",
+"also": "Cowply C2",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Checker (Airbrush) - 6 (34mm) (Cowply C1)",
+"url": "https://www.catfishbbq.com/products/cowply-checker-airbrush?variant=46038579249329",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/checkerall.png?v=1752603751",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "6 (34mm) (Cowply C1)",
+"also": "Cowply C2",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": null
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Hug (Mixed Media) - 1 (34mm) (Cowply C2)",
+"url": "https://www.catfishbbq.com/products/cowply-hug-mixed-media?variant=46038067642545",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/hugall.png?v=1752602785",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "1 (34mm) (Cowply C2)",
+"also": "",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": "Hug (Mixed Media) - 1 / Blue"
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Hug (Mixed Media) - 2 (34mm) (Cowply C2)",
+"url": "https://www.catfishbbq.com/products/cowply-hug-mixed-media?variant=46038067675313",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/hugall.png?v=1752602785",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "2 (34mm) (Cowply C2)",
+"also": "",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": "Hug (Mixed Media) - 1 / Blue"
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Hug (Mixed Media) - 3 (32mm) (Cowply C2)",
+"url": "https://www.catfishbbq.com/products/cowply-hug-mixed-media?variant=46038067708081",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/hugall.png?v=1752602785",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "3 (32mm) (Cowply C2)",
+"also": "",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": "Hug (Mixed Media) - 1 / Blue"
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Hug (Mixed Media) - 4 (34mm) (Cowply C2)",
+"url": "https://www.catfishbbq.com/products/cowply-hug-mixed-media?variant=46038067740849",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/hugall.png?v=1752602785",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "4 (34mm) (Cowply C2)",
+"also": "",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": "Hug (Mixed Media) - 1 / Blue"
+},
+{
+"shop": "CATFISHBBQ",
+"title": "Cowply Hug (Mixed Media) - 5 (34mm) (Cowply C1)",
+"url": "https://www.catfishbbq.com/products/cowply-hug-mixed-media?variant=46038067773617",
+"img": "https://cdn.shopify.com/s/files/1/0071/7075/2573/files/hugall.png?v=1752602785",
+"date": "2025-07-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "5 (34mm) (Cowply C1)",
+"also": "",
+"shared": true,
+"brand": "CATFISHBBQ",
+"with": [
+"Cowply"
+],
+"like": "Hug (Mixed Media) - 1 / Blue"
 },
 {
 "shop": "CATFISHBBQ",
@@ -1340,7 +1536,7 @@
 "shared": false,
 "brand": "Dynamic",
 "with": [],
-"like": "Dynamic Schoolyard Picnic Table / Natural/White",
+"like": "Schoolyard Picnic Table / Natural/White",
 "have": true
 },
 {
@@ -1498,6 +1694,590 @@
 },
 {
 "shop": "FlatFace shop",
+"title": "\"Campfire Dream\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/campfire-dream-on-black-duck-deck-polycarbonate-34mm?variant=48054804742233",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-26.jpg?v=1796159274",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Campfire Dream\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/campfire-dream-on-black-duck-deck-polycarbonate-34mm?variant=48054804775001",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-26.jpg?v=1796159274",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Campfire Dream\" on Black Polycarbonate / Black"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Cig\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/cig-on-white-duck-deck-polycarbonate-34mm?variant=48055990648921",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-22.jpg?v=1796174557",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Cig\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/cig-on-white-duck-deck-polycarbonate-34mm?variant=48055990681689",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-22.jpg?v=1796174557",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Deja Duck\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/deja-duck-on-white-duck-deck-polycarbonate-34mm?variant=48056010145881",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-25.jpg?v=1796174852",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Deja Duck\" on White Polycarbonate / White"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Deja Duck\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/deja-duck-on-white-duck-deck-polycarbonate-34mm?variant=48056010178649",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-25.jpg?v=1796174852",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Deja Duck\" on White Polycarbonate / White"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Duck Decks Logo\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/duck-decks-logo-on-black-duck-deck-polycarbonate-34mm?variant=48055873601625",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-19.jpg?v=1796171708",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "Matte \"Blackriver x Duck\" Black Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Duck Decks Logo\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/duck-decks-logo-on-black-duck-deck-polycarbonate-34mm?variant=48055873634393",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-19.jpg?v=1796171708",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Hug\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/hug-on-white-duck-deck-polycarbonate-34mm?variant=48056009359449",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-24.jpg?v=1796174823",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Hug\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/hug-on-white-duck-deck-polycarbonate-34mm?variant=48056009392217",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-24.jpg?v=1796174823",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Negative Ions\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/negative-ions-black-duck-deck-polycarbonate-34mm?variant=48054804021337",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-21.jpg?v=1796159207",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Negative Ions\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/negative-ions-black-duck-deck-polycarbonate-34mm?variant=48054804054105",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-21.jpg?v=1796159207",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Negative Ions\" on Black Polycarbonate / Black"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Pink Blackriver\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/pink-blackriver-on-white-duck-deck-polycarbonate-34mm?variant=48055990911065",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-23.jpg?v=1796174595",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Pink Blackriver\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/pink-blackriver-on-white-duck-deck-polycarbonate-34mm?variant=48055990943833",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-23.jpg?v=1796174595",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": "\"Pink Blackriver\" on White Polycarbonate / Pink/White"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Sitting in Chaos\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/sitting-in-chaos-on-black-duck-deck-polycarbonate-34mm?variant=48055877894233",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-20.jpg?v=1796171817",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Sitting in Chaos\" on Black Polycarbonate / Black"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Sitting in Chaos\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/sitting-in-chaos-on-black-duck-deck-polycarbonate-34mm?variant=48055877927001",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Bods-20.jpg?v=1796171817",
+"date": "2026-12-01",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Sitting in Chaos\" on Black Polycarbonate / Black"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Apple Cider\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/apple-cider-on-white-duck-deck-polycarbonate-34mm?variant=48069496340569",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-8.jpg?v=1796238904",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Apple Cider\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/apple-cider-on-white-duck-deck-polycarbonate-34mm?variant=48069496373337",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-8.jpg?v=1796238904",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Apple Cider\" on White Polycarbonate / White"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Apple\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/apple-on-black-duck-deck-polycarbonate-34mm?variant=48069527208025",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-15.jpg?v=1796239230",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "Matte \"Blackriver x Duck\" Black Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Apple\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/apple-on-black-duck-deck-polycarbonate-34mm?variant=48069527240793",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-15.jpg?v=1796239230",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Bank of the River\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/bank-of-the-river-on-black-duck-deck-polycarbonate-34mm?variant=48069520064601",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-13.jpg?v=1796239132",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Bank of the River\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/bank-of-the-river-on-black-duck-deck-polycarbonate-34mm?variant=48069520097369",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-13.jpg?v=1796239132",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Bank of the River\" on Black Polycarbonate / Black"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Chamomile\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/chamomile-on-black-duck-deck-polycarbonate-34mm?variant=48069511708761",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-11.jpg?v=1796239051",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "Matte \"Blackriver x Duck\" Black Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Chamomile\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/chamomile-on-black-duck-deck-polycarbonate-34mm?variant=48069511741529",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-11.jpg?v=1796239051",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Do Aliens Have Stuffed Animals Too?\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/do-aliens-have-stuffed-animals-too-on-black-duck-deck-polycarbonate-34mm?variant=48069524652121",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-14.jpg?v=1796239197",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Do Aliens Have Stuffed Animals Too?\" on Black Polycarbonate / Black"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Do Aliens Have Stuffed Animals Too?\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/do-aliens-have-stuffed-animals-too-on-black-duck-deck-polycarbonate-34mm?variant=48069524684889",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-14.jpg?v=1796239197",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Do Aliens Have Stuffed Animals Too?\" on Black Polycarbonate / Black"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Gradient Blackriver\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/gradient-blackriver-on-white-duck-deck-polycarbonate-34mm?variant=48069504565337",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-10.jpg?v=1796238990",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Gradient Blackriver\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/gradient-blackriver-on-white-duck-deck-polycarbonate-34mm?variant=48069504598105",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-10.jpg?v=1796238990",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": "\"Gradient Blackriver\" on White Polycarbonate / White"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Happy Angels\" on Black Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/happy-angels-on-black-duck-deck-polycarbonate-34mm?variant=48069517049945",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-12.jpg?v=1796239096",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Happy Angels\" on Black Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/happy-angels-on-black-duck-deck-polycarbonate-34mm?variant=48069517082713",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-12.jpg?v=1796239096",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Happy Angels\" on Black Polycarbonate / Black"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Knitting\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/knitting-on-white-duck-deck-polycarbonate-34mm?variant=48069440602201",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-7.jpg?v=1796238448",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Knitting\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/knitting-on-white-duck-deck-polycarbonate-34mm?variant=48069440634969",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-7.jpg?v=1796238448",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Nature\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/nature-on-white-duck-deck-polycarbonate-34mm?variant=48069431361625",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-6.jpg?v=1796238361",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Nature\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/nature-on-white-duck-deck-polycarbonate-34mm?variant=48069431394393",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-6.jpg?v=1796238361",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Sarah's Dream\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/sarahs-dream-on-white-duck-deck-polycarbonate-34mm?variant=48069499715673",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-9.jpg?v=1796238944",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Sarah's Dream\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/sarahs-dream-on-white-duck-deck-polycarbonate-34mm?variant=48069499748441",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Dux-9.jpg?v=1796238944",
+"date": "2026-12-06",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Sarah's Dream\" on White Polycarbonate / White"
+},
+{
+"shop": "FlatFace shop",
 "title": "Berlinwood Complete - FlatFace Crystal - X-Wide 36mm",
 "url": "https://flatfacefingerboards.com/products/berlinwood-complete-flatface-crystal-x-wide-36mm",
 "img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Screen_Shot_2020-05-17_at_12.37.57_PM__94423.1767043829.386.513.png?v=1775686783",
@@ -1512,7 +2292,171 @@
 "with": [
 "Flatface"
 ],
-"like": "Berlinwood X Flatface Pro Fingerboard - Crystal / Multicolor"
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Blackriver x Duck\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/blackriver-x-duck-on-white-duck-deck-polycarbonate-34mm?variant=44727905779801",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/IMG_0829__21000.1769534920.1280.1280.jpg?v=1775686897",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": "\"Blackriver x Duck\" on White Polycarbonate / White"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Blackriver x Duck\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/blackriver-x-duck-on-white-duck-deck-polycarbonate-34mm?variant=44727905812569",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/IMG_0829__21000.1769534920.1280.1280.jpg?v=1775686897",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": "\"Blackriver x Duck\" on White Polycarbonate / White"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Computer 96\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/computer-96-on-white-duck-deck-polycarbonate-34mm?variant=48356446109785",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-2.jpg?v=1797363431",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Computer 96\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/computer-96-on-white-duck-deck-polycarbonate-34mm?variant=48356446142553",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-2.jpg?v=1797363431",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Dawn\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/dawn-on-white-duck-deck-polycarbonate-34mm?variant=48357098520665",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-4.jpg?v=1797360850",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Dawn\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/dawn-on-white-duck-deck-polycarbonate-34mm?variant=48357098553433",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-4.jpg?v=1797360850",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Holmes Tar\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/holmes-tar-on-white-duck-deck-polycarbonate-34mm?variant=48354137505881",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-1.jpg?v=1797356124",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Holmes Tar\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/holmes-tar-on-white-duck-deck-polycarbonate-34mm?variant=48354137538649",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-1.jpg?v=1797356124",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Holmes Tar\" on White Polycarbonate / White/Green/Blue"
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Institution\" on White Duck Deck Polycarbonate - 34mm - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/institution-on-white-duck-deck-polycarbonate-34mm?variant=48356811210841",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-3.jpg?v=1797360456",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "\"Institution\" on White Duck Deck Polycarbonate - 34mm - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/institution-on-white-duck-deck-polycarbonate-34mm?variant=48356811243609",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-3.jpg?v=1797360456",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -1534,6 +2478,334 @@
 },
 {
 "shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - A Peaceful Moment - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-a-peaceful-moment?variant=48357707120729",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-9_a9eb1dce-273a-4134-91af-790d07b08f70.jpg?v=1797362371",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - A Peaceful Moment - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-a-peaceful-moment?variant=48357707153497",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-9_a9eb1dce-273a-4134-91af-790d07b08f70.jpg?v=1797362371",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate / Runner (Steep)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Blackriver Blue - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-blackriver-blue?variant=48357693259865",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-11.jpg?v=1797362301",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": "Matte \"Blackriver x Duck\" Black Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Blackriver Blue - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-blackriver-blue?variant=48357693292633",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-11.jpg?v=1797362301",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": "Matte \"Blackriver x Duck\" Black Polycarbonate / Runner (Steep)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Brick Phone or Building - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-brick-phone-or-building?variant=48357639356505",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-9.jpg?v=1797362023",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate - Brick Phone or Building - Real Wear / Black/Red"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Brick Phone or Building - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-brick-phone-or-building?variant=48357639389273",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-9.jpg?v=1797362023",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate - Brick Phone or Building - Real Wear / Black/Red"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Bubbles - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-bubbles?variant=48357681627225",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-12.jpg?v=1797362264",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Bubbles - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-bubbles?variant=48357681659993",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-12.jpg?v=1797362264",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate / Runner (Steep)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Same - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-same?variant=48357699977305",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-10.jpg?v=1797362337",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Same - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-same?variant=48357700010073",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-10.jpg?v=1797362337",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate / Runner (Steep)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Seven Stars - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-seven-stars?variant=48357675958361",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-13.jpg?v=1797362223",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Black Hole\" Duck Deck Polycarbonate - 34mm - Seven Stars - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-black-hole-duck-deck-polycarbonate-34mm-seven-stars?variant=48357675991129",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-13.jpg?v=1797362223",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Black Hole\" Polycarbonate / Runner (Steep)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Blue Jolly Rancher\" Duck Deck Polycarbonate - 34mm - Pink Duck w Flowers - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-blue-jolly-rancher-duck-deck-polycarbonate-34mm-pink-duck-w-flowers?variant=48357607702617",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-6.jpg?v=1797361773",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Blue Jolly Rancher\" Polycarbonate - Pink Duck W/ Flowers - Real Wear / Blue/Pink"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Blue Jolly Rancher\" Duck Deck Polycarbonate - 34mm - Pink Duck w Flowers - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-blue-jolly-rancher-duck-deck-polycarbonate-34mm-pink-duck-w-flowers?variant=48357607735385",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-6.jpg?v=1797361773",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Blue Jolly Rancher\" Polycarbonate - Pink Duck W/ Flowers - Real Wear / Blue/Pink"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Blue Jolly Rancher\" Duck Deck Polycarbonate - 34mm - Snow - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-blue-jolly-rancher-duck-deck-polycarbonate-34mm-snow?variant=48357582274649",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-5.jpg?v=1797361656",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Blue Jolly Rancher\" Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Blue Jolly Rancher\" Duck Deck Polycarbonate - 34mm - Snow - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-blue-jolly-rancher-duck-deck-polycarbonate-34mm-snow?variant=48357582307417",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-5.jpg?v=1797361656",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Blue Jolly Rancher\" Polycarbonate / Runner (Steep)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Fruit Punch\" Duck Deck Polycarbonate - 34mm - Duck Face - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-fruit-punch-duck-deck-polycarbonate-34mm-duck-face?variant=48357618319449",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-7.jpg?v=1797361885",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Fruit Punch\" Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Fruit Punch\" Duck Deck Polycarbonate - 34mm - Duck Face - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-fruit-punch-duck-deck-polycarbonate-34mm-duck-face?variant=48357618352217",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-7.jpg?v=1797361885",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [],
+"like": "\"Fruit Punch\" Polycarbonate / Runner (Steep)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Orange Soda\" Duck Deck Polycarbonate - 34mm - Blackriver x Duck - Pekin V2 (Mellow)",
+"url": "https://flatfacefingerboards.com/products/real-wear-orange-soda-duck-deck-polycarbonate-34mm-blackriver-x-duck?variant=48357324390489",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-8.jpg?v=1797361207",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Pekin V2 (Mellow)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": "\"Orange Soda\" Polycarbonate / Pekin V2 (Mellow)"
+},
+{
+"shop": "FlatFace shop",
+"title": "Real Wear \"Orange Soda\" Duck Deck Polycarbonate - 34mm - Blackriver x Duck - Runner (Steep)",
+"url": "https://flatfacefingerboards.com/products/real-wear-orange-soda-duck-deck-polycarbonate-34mm-blackriver-x-duck?variant=48357324423257",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Duckdej-8.jpg?v=1797361207",
+"date": "2026-12-15",
+"section": "decks",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "Runner (Steep)",
+"also": "",
+"shared": true,
+"brand": "Duck Decks",
+"with": [
+"Blackriver"
+],
+"like": "\"Orange Soda\" Polycarbonate / Runner (Steep)"
+},
+{
+"shop": "FlatFace shop",
 "title": "FlatFace G16 Deck - Deja Vu 3 - 29mm - Real Wear",
 "url": "https://flatfacefingerboards.com/products/flatface-g16-deck-deja-vu-3-29mm-real-wear",
 "img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/IMG_5876.jpg?v=1781214224",
@@ -1546,8 +2818,7 @@
 "shared": false,
 "brand": "Flatface",
 "with": [],
-"like": "FlatFace G16 Deck - Deja Vu 3 - 29.7mm - Real Wear / Blue/Pink",
-"have": true
+"like": "Deja Vu Real Wear / Multicolor"
 },
 {
 "shop": "FlatFace shop",
@@ -1596,7 +2867,7 @@
 "shared": false,
 "brand": "Flatface",
 "with": [],
-"like": "FlatFace Beanie / Black",
+"like": "Beanie / Black",
 "have": true
 },
 {
@@ -1694,7 +2965,7 @@
 "shared": false,
 "brand": "Blackriver",
 "with": [],
-"like": "+Blackriver+ Trucks First Aid Bushings - Medium White / White"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -1904,7 +3175,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Bike Rack / Silver"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -1940,7 +3211,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ironrail Round - Gold / Gold"
+"like": "Ironrail Round - Gold / Gold"
 },
 {
 "shop": "FlatFace shop",
@@ -1994,7 +3265,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Rainbow Rail Round"
+"like": "Rainbow Rail Round"
 },
 {
 "shop": "FlatFace shop",
@@ -2012,7 +3283,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Rainbow Rail Square"
+"like": "Rainbow Rail Square"
 },
 {
 "shop": "FlatFace shop",
@@ -2028,7 +3299,7 @@
 "shared": false,
 "brand": "Flatface",
 "with": [],
-"like": "Flatface Black Granite Bench / Black"
+"like": "Black Granite Bench / Black"
 },
 {
 "shop": "FlatFace shop",
@@ -2044,7 +3315,7 @@
 "shared": false,
 "brand": "Flatface",
 "with": [],
-"like": "FlatFace Dark Brown Granite Bench / Brown"
+"like": "Dark Brown Granite Bench / Brown"
 },
 {
 "shop": "FlatFace shop",
@@ -2276,8 +3547,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Schneider 4 Pro Full Rail Solo / Silver",
-"have": true
+"like": "Schneider 4 Pro Full Rail Solo / Silver"
 },
 {
 "shop": "FlatFace shop",
@@ -2295,8 +3565,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Schneider 4 Pro Half Rail Solo / Silver",
-"have": true
+"like": "Schneider 4 Pro Half Rail Solo / Silver"
 },
 {
 "shop": "FlatFace shop",
@@ -2314,7 +3583,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ramps Stair Set / Natural/Black"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2332,7 +3601,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ramps Box 1 / Natural"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2350,7 +3619,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Box 2 - Diamond Coping / Natural/Black"
+"like": "Box 2 - Diamond Coping / Natural/Black"
 },
 {
 "shop": "FlatFace shop",
@@ -2368,8 +3637,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ramps Box 1 / Natural",
-"have": true
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2387,7 +3655,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ramps Box 1 / Natural"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2405,8 +3673,25 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ramps Box 1 / Natural",
-"have": true
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "+blackriver-ramps+ Brick Box",
+"url": "https://flatfacefingerboards.com/products/blackriver-ramps-brick-box",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/tempbrickbox_1280x1280__70019.1770416463.386.513.jpg?v=1775685585",
+"date": "2026-12-23",
+"section": "obstacles",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "",
+"also": "",
+"shared": false,
+"brand": "Flatface",
+"with": [
+"Blackriver"
+],
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2424,7 +3709,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Brick Curb / Natural/Orange"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2442,7 +3727,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver x Sorry Ramps Spine / Natural/Black"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2460,7 +3745,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Funbox Ledge / Natural/Black"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2496,7 +3781,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Jay Ramp Dos"
+"like": "Jay Ramp Dos"
 },
 {
 "shop": "FlatFace shop",
@@ -2507,6 +3792,24 @@
 "section": "obstacles",
 "src": "on sale shop",
 "found": "2026-12-23",
+"value": "",
+"also": "",
+"shared": false,
+"brand": "Flatface",
+"with": [
+"Blackriver"
+],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "+blackriver-ramps+ Low Black Granite Box",
+"url": "https://flatfacefingerboards.com/products/blackriver-ramps-low-black-granite-box",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Marble_Box_Black_Low_1920x1920__63625.1772138846.386.513.jpg?v=1775687011",
+"date": "2026-12-23",
+"section": "obstacles",
+"src": "on sale shop",
+"found": "2026-12-24",
 "value": "",
 "also": "",
 "shared": false,
@@ -2532,7 +3835,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Pocket Kicker / Natural"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2550,7 +3853,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Pocket Quarter / Natural/Black"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2568,7 +3871,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ramps Fingerboard XL Pocket Quarter Pipe - DIAMOND COPING / Natural/Black"
+"like": "Diamond Coping Pocket Quarter XL / Natural/Black"
 },
 {
 "shop": "FlatFace shop",
@@ -2586,7 +3889,25 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Diamond Coping Polebank Diamond Coping"
+"like": "Diamond Coping Polebank Diamond Coping"
+},
+{
+"shop": "FlatFace shop",
+"title": "+blackriver-ramps+ Quarter Low",
+"url": "https://flatfacefingerboards.com/products/blackriver-ramps-quarter-low",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Screen_Shot_2020-12-03_at_4.18.44_PM__27148.1607030466.386.513.png?v=1775685550",
+"date": "2026-12-23",
+"section": "obstacles",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "",
+"also": "",
+"shared": false,
+"brand": "Flatface",
+"with": [
+"Blackriver"
+],
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2604,7 +3925,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Street Bench / Natural/Black"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2622,7 +3943,43 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Street-Kicker"
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "+blackriver-ramps+ Wallride",
+"url": "https://flatfacefingerboards.com/products/blackriver-ramps-wallride",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/Screen_Shot_2019-11-19_at_9.58.38_PM__43739.1574219101.386.513.png?v=1775685883",
+"date": "2026-12-23",
+"section": "obstacles",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "",
+"also": "",
+"shared": false,
+"brand": "Flatface",
+"with": [
+"Blackriver"
+],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "+Blackriver-Ramps+ Winkler Mini Dos",
+"url": "https://flatfacefingerboards.com/products/blackriver-ramps-winkler-mini-dos",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/mini_dos-1_1280x1280_2ce8b745-7218-403f-a160-fe7830e1197a.jpg?v=1777574344",
+"date": "2026-12-23",
+"section": "obstacles",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "",
+"also": "",
+"shared": false,
+"brand": "Flatface",
+"with": [
+"Blackriver"
+],
+"like": "Winkler Mini Dos"
 },
 {
 "shop": "FlatFace shop",
@@ -2640,7 +3997,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Winkler Pocket"
+"like": null
 },
 {
 "shop": "FlatFace shop",
@@ -2657,6 +4014,24 @@
 "brand": "Flatface",
 "with": [
 "Blackriver"
+],
+"like": null
+},
+{
+"shop": "FlatFace shop",
+"title": "Brooskie Concrete - Less Than Local Ashtray V Ledge",
+"url": "https://flatfacefingerboards.com/products/brooskie-concrete-less-than-local-ashtray",
+"img": "https://cdn.shopify.com/s/files/1/0729/6568/5337/files/image000001.jpg?v=1798061921",
+"date": "2026-12-23",
+"section": "obstacles",
+"src": "on sale shop",
+"found": "2026-12-24",
+"value": "",
+"also": "",
+"shared": false,
+"brand": "Flatface",
+"with": [
+"Brooskie"
 ],
 "like": null
 },
@@ -4477,7 +5852,8 @@
 "shared": false,
 "brand": "Letterstore",
 "with": [],
-"like": "CATFISHBBQ x Letter Store Pool Tee (Black) / Black"
+"like": "Pool Tee (Black) / Black",
+"have": true
 },
 {
 "shop": "Letterstore",
@@ -4621,7 +5997,7 @@
 "shared": false,
 "brand": "Dynamic",
 "with": [],
-"like": "Dynamic Tape - 4 Pack / Gray"
+"like": "Grip Tape - 5 Pack / Multicolor"
 },
 {
 "shop": "Letterstore",
@@ -5246,7 +6622,7 @@
 "shared": false,
 "brand": "Letterstore",
 "with": [],
-"like": null
+"like": "“Cat” / Pink"
 },
 {
 "shop": "Letterstore",
@@ -5470,7 +6846,7 @@
 "shared": true,
 "brand": "Letterstore",
 "with": [],
-"like": null
+"like": "RED Bushings / Red"
 },
 {
 "shop": "Letterstore",
@@ -6822,8 +8198,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Box 2 / Natural/Black",
-"have": true
+"like": null
 },
 {
 "shop": "Letterstore",
@@ -6841,8 +8216,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Brick Curb / Natural/Orange",
-"have": true
+"like": "Brick Curb / Natural/Orange"
 },
 {
 "shop": "Letterstore",
@@ -6860,8 +8234,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Brick'n'Rail / Natural/Orange",
-"have": true
+"like": null
 },
 {
 "shop": "Letterstore",
@@ -6879,8 +8252,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ceramic Quarter",
-"have": true
+"like": "Ceramic Quarter"
 },
 {
 "shop": "Letterstore",
@@ -6898,8 +8270,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Concrete Barrier Low to High / Gray",
-"have": true
+"like": "Concrete Barrier Low to High / Gray"
 },
 {
 "shop": "Letterstore",
@@ -6917,8 +8288,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Concrete Elevator Barrier / Gray",
-"have": true
+"like": "Concrete Elevator Barrier / Gray"
 },
 {
 "shop": "Letterstore",
@@ -6936,8 +8306,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Concrete Jersey Barrier / Gray",
-"have": true
+"like": "Concrete Jersey Barrier / Gray"
 },
 {
 "shop": "Letterstore",
@@ -6955,7 +8324,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Diamond Coping Pocket Quarter XL / Natural/Black"
+"like": "Diamond Coping Pocket Quarter XL / Natural/Black"
 },
 {
 "shop": "Letterstore",
@@ -6971,7 +8340,7 @@
 "shared": false,
 "brand": "Blackriver",
 "with": [],
-"like": "Blackriver Ramps Box 1 / Natural"
+"like": null
 },
 {
 "shop": "Letterstore",
@@ -6989,8 +8358,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Diamond Coping Table / Natural/Black",
-"have": true
+"like": "Diamond Coping Table / Natural/Black"
 },
 {
 "shop": "Letterstore",
@@ -7008,8 +8376,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Marble Box / White/Blue",
-"have": true
+"like": "Marble Box / White/Blue"
 },
 {
 "shop": "Letterstore",
@@ -7027,8 +8394,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Pocket Quarter / Natural/Black",
-"have": true
+"like": "Pocket Quarter / Natural/Black"
 },
 {
 "shop": "Letterstore",
@@ -7046,8 +8412,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver School Bench / Natural",
-"have": true
+"like": "School Bench / Natural"
 },
 {
 "shop": "Letterstore",
@@ -7065,8 +8430,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Table Mini / Natural",
-"have": true
+"like": "Mini Table / Natural"
 },
 {
 "shop": "Letterstore",
@@ -7503,8 +8867,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Concrete Parking Block / Gray",
-"have": true
+"like": "Concrete Parking Block / Gray"
 },
 {
 "shop": "Letterstore",
@@ -7522,8 +8885,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Diamond Coping Polebank Diamond Coping",
-"have": true
+"like": "Diamond Coping Polebank Diamond Coping"
 },
 {
 "shop": "Letterstore",
@@ -7541,8 +8903,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Linehan Pro 2 / Natural/Black",
-"have": true
+"like": null
 },
 {
 "shop": "Letterstore",
@@ -7560,8 +8921,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Brick Block / Natural/Black",
-"have": true
+"like": "Brick Block / Natural/Black"
 },
 {
 "shop": "Letterstore",
@@ -7579,7 +8939,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ironrail Kink Round"
+"like": null
 },
 {
 "shop": "Letterstore",
@@ -7597,8 +8957,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ironrail Round",
-"have": true
+"like": "Ironrail Round"
 },
 {
 "shop": "Letterstore",
@@ -7616,8 +8975,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Pocket Mini",
-"have": true
+"like": "Pocket Mini"
 },
 {
 "shop": "Letterstore",
@@ -7635,8 +8993,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Pylon 2.0 / Natural/Black",
-"have": true
+"like": null
 },
 {
 "shop": "Letterstore",
@@ -7654,8 +9011,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Schneider Pro 3 Loading Dock / Natural/Black",
-"have": true
+"like": "Schneider Pro 3 Loading Dock / Natural/Black"
 },
 {
 "shop": "Letterstore",
@@ -7673,8 +9029,7 @@
 "with": [
 "Blackriver"
 ],
-"like": "Blackriver Ulpts Pro / Natural/Gray",
-"have": true
+"like": null
 },
 {
 "shop": "Letterstore",
@@ -8154,7 +9509,7 @@
 "shared": false,
 "brand": "Letterstore",
 "with": [],
-"like": null
+"like": "Riser Pads"
 },
 {
 "shop": "Letterstore",
