@@ -2020,6 +2020,12 @@
 "src": "bb422206-fb21-4277-9651-e9ed32dd1ad4/badd4059-2e7f-40dc-8fe9-fc71494fbd4c.png",
 "w": 220
 },
+"379ee9e1-d64a-4765-9f1c-2246a8f26cbe": {
+"file": "user-cuts/tight/379ee9e1-d64a-4765-9f1c-2246a8f26cbe-2f0de24c.webp",
+"h": 600,
+"src": "e4bfa2b8-6013-4168-b98a-c06c203c84be/b44ffcbb-8207-41a0-bd3f-62d1a27a8be3.png",
+"w": 220
+},
 "37b7646c-b24b-4aaa-8a1d-78393fe06541": {
 "file": "user-cuts/tight/37b7646c-b24b-4aaa-8a1d-78393fe06541-6490e68e.webp",
 "h": 600,
@@ -10641,6 +10647,10 @@
 800
 ],
 "user-cuts/376a2e4c-e882-4ec4-b213-89b99f841d0c-a87e5fe2-v2.webp": [
+530,
+1200
+],
+"user-cuts/379ee9e1-d64a-4765-9f1c-2246a8f26cbe-e57f6c6b-v2.webp": [
 530,
 1200
 ],
